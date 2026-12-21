@@ -2,6 +2,7 @@ import './lists.css'
 import { useEffect, useState } from 'preact/hooks'
 import { clearGroceryRefusals, groceryRefusals } from '../../data/groceries'
 import { clearTodoRefusals, todoRefusals } from '../../data/todos'
+import { kindOfTab } from '../../lists/kinds'
 import { LISTS_CHANGED } from '../../lists/events'
 import { TodoHero, Todos, type TodoSummary } from './Todos'
 
@@ -14,8 +15,8 @@ type Props = { tab?: string; params?: Record<string, string> }
 
 /**
  * 21.12: one screen, no To-dos / Groceries tabs: Tasks, Partner, Recommendations and Groceries are
- * 4 buttons on it. The hero always shows the to-dos. `tab` comes from the route: groceries opens
- * Groceries; todos (or none) opens Tasks.
+ * 4 buttons on it. The hero always shows the to-dos. `tab` comes from the route: partner,
+ * recommendations and groceries open that list; todos (or none) opens Tasks.
  */
 export function Lists({ tab: routeTab, params = {} }: Props = {}) {
   const [todoHero, setTodoHero] = useState<TodoSummary | null>(null)
@@ -46,7 +47,7 @@ export function Lists({ tab: routeTab, params = {} }: Props = {}) {
         </div>
       )}
       <section class="lists__panel">
-        <Todos params={params} onHero={setTodoHero} initial={routeTab === 'groceries' ? 'Groceries' : 'Task'} />
+        <Todos params={params} onHero={setTodoHero} initial={kindOfTab(routeTab)} />
       </section>
     </main>
   )

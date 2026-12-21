@@ -107,6 +107,11 @@ export function dueWithin7(todos: Todo[], today: string): Todo[] {
   return todos.filter((t) => t.category === 'Task' && !t.done && t.due && t.due <= last).sort(order)
 }
 
+/** Every open task with a deadline, however far away: late first, then soonest first (Today's cards, 21.12). */
+export function withDeadline(todos: Todo[]): Todo[] {
+  return todos.filter((t) => !t.done && dueOf(t)).sort(order)
+}
+
 /** The one friend whose circle is "Partner" (any case, review 20.12), or null when there is none or more than one (20.12). */
 export function partnerId(friends: Pick<Friend, 'id' | 'circle'>[]): string | null {
   const xs = friends.filter((f) => isPartner(f.circle))

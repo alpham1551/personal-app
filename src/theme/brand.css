@@ -86,7 +86,8 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
   position: fixed; z-index: 11; left: 18px; right: 18px; bottom: calc(12px + 64px + env(safe-area-inset-bottom));
   min-height: var(--console-h); padding: 12px 8px 12px 14px; border-radius: 22px;
 }
-.screen:has(.today > .first-thing) { padding-bottom: calc(106px + var(--console-h) + 24px); }
+/* 21.12 fix: .today is the .screen itself, so the last rows scroll clear of the console. */
+.screen.today:has(> .first-thing) { padding-bottom: calc(106px + var(--console-h) + 24px); }
 body:has(.today > .first-thing) .bottom-bar { padding-top: calc(var(--console-h) + 16px); }
 .first-thing__title { font-weight: 650; font-size: 21px; letter-spacing: -0.015em; }
 .first-thing__due { font-size: 14px; color: #FFFFFF; }

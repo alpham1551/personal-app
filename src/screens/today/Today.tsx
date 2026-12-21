@@ -8,11 +8,12 @@ import { isBirthdayTodo, isSpecialDateTodo } from '../../friends/friends'
 import { useSaved } from '../../data/useSaved'
 import { listWorkouts, peekWorkouts, WORKOUTS_CHANGED } from '../../data/workouts'
 import { weekState, weekTarget, workoutDays } from '../../health/workouts'
-import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
+import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { LISTS_CHANGED } from '../../lists/events'
 import type { Item } from '../../lists/groceries'
-import { listsSummary } from '../../lists/summary'
-import { daysBetween, dueWithin7, shortDay, todoStatus } from '../../lists/todos'
+import { LIST_ICON, LIST_KINDS, LIST_TAB, type ListKind } from '../../lists/kinds'
+import { leftPerList, listsSummary } from '../../lists/summary'
+import { daysBetween, longDay, shortDay, shortNames, withDeadline } from '../../lists/todos'
 import { listWeeks, peekWeeks, type Week } from '../../data/measurements'
 import { energyDay, type CheckId } from '../../health/checks'
 import { bucharestDate, currentWeek, MEASURE_KEYS, measureStart, type Measures } from '../../health/measure'
@@ -37,9 +38,12 @@ function dueText(t: Todo): string {
 
 type ListsData = { items: Item[]; todos: ListTodo[] }
 
-function nextChip(t: ListTodo, today: string): string {
+/** "2d late", "Today", "Tue 22" within a week, "Fri 22 Jan" after it, with the year from about a year on. */
+function deadlineChip(t: ListTodo, today: string): string {
   const n = daysBetween(today, t.due!)
-  return n < 0 ? `${-n}d late` : n === 0 ? 'Today' : shortDay(t.due!)
+  if (n < 0) return `${-n}d late`
+  if (n === 0) return 'Today'
+  return n < 7 ? shortDay(t.due!) : n < 330 ? longDay(t.due!).replace(/ \d{4}$/, '') : longDay(t.due!)
 }
 
 const measuresOf = (w: Week | undefined): Measures =>
@@ -127,7 +131,9 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const energy = energyDay(day, today, now, wdays, items).share
     const ls = lists && listsSummary(lists.items, lists.todos)
     const wk = weekState(workouts, today, target)
-    const next = lists ? dueWithin7(lists.todos, today) : []
+    const left = lists && leftPerList(lists.items, lists.todos)
+    const names: Record<ListKind, string> = { ...shortNames(partnerLabel(s)), Groceries: 'Groceries' }
+    const deadlines = lists ? withDeadline(lists.todos) : []
     const meas = measurementsCard(curM, now)
     // A hand check gets a tick box; Workout gets an arrow (it is ticked by logging a workout).
     const end = (t: Todo) => t.check
@@ -187,21 +193,28 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
           </>
         )}
         {listsError && <p class="alert" role="alert">{listsError}</p>}
-        {next.length > 0 && (
+        {/* 21.12: how many are left in each list; a tap opens that list. */}
+        <SectionLabel text="Lists" />
+        <div class="list-counts" data-testid="list-counts">
+          {LIST_KINDS.map((k) => (
+            <a key={k} class="list-counts__item" href={`#/lists/${LIST_TAB[k]}`} aria-label={left ? `${names[k]}: ${left[k]} left` : names[k]}>
+              <Icon name={LIST_ICON[k]} size={20} />
+              <b>{left ? left[k] : '…'}</b>
+            </a>
+          ))}
+        </div>
+        {deadlines.length > 0 && (
           <>
-            <SectionLabel text="Next 7 days" />
-            <div class="next7" data-testid="next7">
-              {next.map((t) => {
-                const st = todoStatus(t, today)
-                // Birthdays get a cake, special dates a heart, so they stand out (20.12).
-                return (
-                  <a key={t.id} class={`next7__row${st === 'late' ? ' next7__row--late' : st === 'soon' ? ' next7__row--soon' : ''}`} href={`#/lists/todos?item=${t.id}`}>
-                    <span class="icon-box"><Icon name={isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : 'lists'} size={20} /></span>
-                    <span class="next7__title">{t.title}</span>
-                    <span class="next7__due">{nextChip(t, today)}</span>
-                  </a>
-                )
-              })}
+            <SectionLabel text="Deadlines" />
+            <div class="next7" data-testid="deadlines">
+              {deadlines.map((t) => (
+                // 21.12: every task with a deadline is a yellow card, red once late. Birthdays get a cake, special dates a heart (20.12).
+                <a key={t.id} class={`next7__row next7__row--${t.due! < today ? 'late' : 'soon'}`} href={`#/lists/todos?item=${t.id}`}>
+                  <span class="icon-box"><Icon name={isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : 'lists'} size={20} /></span>
+                  <span class="next7__title">{t.title}</span>
+                  <span class="next7__due">{deadlineChip(t, today)}</span>
+                </a>
+              ))}
             </div>
           </>
         )}

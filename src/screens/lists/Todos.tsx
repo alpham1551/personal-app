@@ -2,8 +2,9 @@ import './todos.css'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, listTodos, peekTodos, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
 import { bucharestDate } from '../../health/measure'
+import { LIST_ICON, LIST_KINDS, type ListKind } from '../../lists/kinds'
 import { LISTS_CHANGED } from '../../lists/events'
-import { categoryRings, dueChip, dueOf, groupNames, groups, longDay, shortNames, todoStatus, withPartner, TODO_CATEGORIES } from '../../lists/todos'
+import { categoryRings, dueChip, dueOf, groupNames, groups, longDay, shortNames, todoStatus, withPartner } from '../../lists/todos'
 import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { isExpired, ringShare } from '../../lists/archive'
 import { Archive } from '../../ui/Archive'
@@ -20,13 +21,9 @@ import { FRIENDS_CHANGED, listFriends, peekFriends, runBirthdays } from '../../d
 import { useSaved } from '../../data/useSaved'
 import { firstName, isBirthdayTodo, isSpecialDateTodo } from '../../friends/friends'
 
-/** 21.12: Groceries is the 4th list on this screen (the To-dos / Groceries tabs are gone). */
-type ListKind = TodoCategory | 'Groceries'
-const KINDS: readonly ListKind[] = [...TODO_CATEGORIES, 'Groceries']
-const ICON: Record<ListKind, IconName> = { Task: 'check', Partner: 'chat', Recommendation: 'star', Groceries: 'cart' }
 const noHero = () => {} // the Lists screen shows the to-dos hero only, also on Groceries (21.12)
 /** Birthday tasks a cake, special dates a heart (also in the archive), else the list's icon. */
-const todoIcon = (t: Todo): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : ICON[t.category])
+const todoIcon = (t: Todo): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : LIST_ICON[t.category])
 /** Items left across all 3 to-do lists (20.12 rule A). `loading` = no list yet: an empty ring, never a full one. */
 export type TodoSummary = { left: number; late: number; loading?: true }
 
@@ -47,7 +44,7 @@ export function TodoHero({ left, late, loading }: TodoSummary) {
 type Props = {
   params?: Record<string, string>; now?: Date
   /** Lists draws the hero above; without it the screen draws its own. */ onHero?: (s: TodoSummary | null) => void
-  /** The list shown first: the route #/lists/groceries opens Groceries. */ initial?: ListKind
+  /** The list shown first: from the route, e.g. #/lists/groceries. */ initial?: ListKind
 }
 
 export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: Props) {
@@ -286,12 +283,12 @@ export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: P
   // 21.12: 4 lists, so the buttons show an icon and the count; the name is the button's label.
   const chips = (
     <div class="todo-seg" role="group" aria-label="Show">
-      {KINDS.map((k) => {
+      {LIST_KINDS.map((k) => {
         const n = count(k)
         return (
           <button key={k} type="button" class={`todo-seg__btn${filter === k ? ' is-on' : ''}`} aria-pressed={filter === k ? 'true' : 'false'}
             aria-label={n == null ? NAME[k] : `${NAME[k]} ${n}`} onClick={() => setFilter(k)}>
-            <Icon name={ICON[k]} size={20} color={filter === k ? '#0B0C0C' : '#FFFFFF'} />
+            <Icon name={LIST_ICON[k]} size={20} color={filter === k ? '#0B0C0C' : '#FFFFFF'} />
             {n != null && <span class="count">{n}</span>}
           </button>
         )
@@ -305,10 +302,10 @@ export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: P
 
       <div class="todos__rings" data-testid="todo-rings">
         {rings.map((r) => (
-          <Ring key={r.category} share={todos ? r.share : 0} size={58} icon={ICON[r.category]} label={SHORT[r.category]}
+          <Ring key={r.category} share={todos ? r.share : 0} size={58} icon={LIST_ICON[r.category]} label={SHORT[r.category]}
             sub={todos ? `${r.left} left` : ''} pressed={filter === r.category} onClick={() => setFilter(r.category)} />
         ))}
-        <Ring share={toBuy == null ? 0 : ringShare(toBuy)} size={58} icon={ICON.Groceries} label={NAME.Groceries}
+        <Ring share={toBuy == null ? 0 : ringShare(toBuy)} size={58} icon={LIST_ICON.Groceries} label={NAME.Groceries}
           sub={toBuy == null ? '' : `${toBuy} left`} pressed={filter === 'Groceries'} onClick={() => setFilter('Groceries')} />
       </div>
 

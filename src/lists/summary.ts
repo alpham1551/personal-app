@@ -1,5 +1,6 @@
 import type { Todo } from '../data/todos'
 import { ringShare } from './archive'
+import type { ListKind } from './kinds'
 import type { Item } from './groceries'
 import { dueWithin7 } from './todos'
 
@@ -10,6 +11,12 @@ const toBuy = (items: Item[]) => items.filter((i) => i.qty > 0).length
 /** D8: grocery items to buy + open tasks due within 7 days (late included). */
 export function listsBadge(items: Item[], todos: Todo[], today: string): number {
   return toBuy(items) + dueWithin7(todos, today).length
+}
+
+/** What is left in each of the 4 lists (Today's counts row, 21.12). */
+export function leftPerList(items: Item[], todos: Todo[]): Record<ListKind, number> {
+  const open = (c: Todo['category']) => todos.filter((t) => t.category === c && !t.done).length
+  return { Task: open('Task'), Partner: open('Partner'), Recommendation: open('Recommendation'), Groceries: toBuy(items) }
 }
 
 /**

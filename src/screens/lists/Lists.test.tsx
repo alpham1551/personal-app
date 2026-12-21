@@ -123,3 +123,11 @@ test('refused saves shown with Dismiss', async () => {
   expect(clearTodoRefusals).toHaveBeenCalledTimes(1)
   expect(screen.queryByText('Not saved:')).toBeNull()
 })
+
+test('21.12: #/lists/recommendations and #/lists/partner open that list (links from Today)', async () => {
+  const first = render(<Lists tab="recommendations" />)
+  expect(show().getByRole('button', { name: /^Recommendations/ })).toHaveAttribute('aria-pressed', 'true')
+  first.unmount()
+  render(<Lists tab="partner" />)
+  expect(show().getByRole('button', { name: /^Test Partner/ })).toHaveAttribute('aria-pressed', 'true')
+})

@@ -88,37 +88,40 @@ test('Today runs the weekly grocery auto-add', async () => {
   expect(runAutoAdd).toHaveBeenCalledWith(local('14:20'))
 })
 
-test('task due in 3 days shows in Next 7 days; due in 8 days does not', async () => {
+test('21.12 Deadlines: every open task with a date, late first (red), the rest yellow, however far', async () => {
   listTodos.mockResolvedValue([
     task('soon', 'Test call', '2026-12-22'),
-    task('far', 'Test dentist', '2026-12-27'),
+    task('far', 'Test dentist', '2027-01-22'),
     task('late', 'Test form', '2026-12-17'),
-    task('calm', 'Test visit', '2026-12-25'),
+    task('week', 'Test visit', '2026-12-26'),
     task('now', 'Test today', '2026-12-19'),
+    task('undated', 'Test someday', null),
+    task('done', 'Test done', '2026-12-20', { done: true, done_at: '2026-12-19T09:00:00Z' }),
     { ...task('film', 'Film A', null), category: 'Recommendation' },
   ])
   render(<Today now={local('14:20')} />)
-  const next = await screen.findByTestId('next7')
-  expect(screen.getByRole('heading', { name: 'Next 7 days' })).toBeInTheDocument()
-  const rows = within(next).getAllByRole('link')
-  expect(rows.map((r) => r.querySelector('.next7__title')?.textContent)).toEqual(['Test form', 'Test today', 'Test call', 'Test visit'])
+  const rows = within(await screen.findByTestId('deadlines')).getAllByRole('link')
+  expect(rows.map((r) => [r.querySelector('.next7__title')?.textContent, r.querySelector('.next7__due')?.textContent])).toEqual([
+    ['Test form', '2d late'], ['Test today', 'Today'], ['Test call', 'Tue 22'], ['Test visit', 'Sat 26 Dec'], ['Test dentist', 'Fri 22 Jan'],
+  ])
   expect(rows[0]).toHaveAttribute('href', '#/lists/todos?item=late')
   expect(rows[0]).toHaveClass('next7__row--late')
-  expect(rows[0]).toHaveTextContent('2d late')
-  expect(rows[1]).toHaveClass('next7__row--soon')
-  expect(rows[1]).toHaveTextContent('Today')
-  expect(rows[2]).toHaveClass('next7__row--soon')
-  expect(rows[2]).toHaveTextContent('Tue 22')
-  expect(rows[3]).not.toHaveClass('next7__row--soon')
-  expect(rows[3]).toHaveTextContent('Fri 25')
-  expect(within(next).queryByText('Test dentist')).toBeNull()
+  for (const r of rows.slice(1)) expect(r).toHaveClass('next7__row--soon')
 })
 
-test('no tasks due within 7 days → no Next 7 days section', async () => {
-  listTodos.mockResolvedValue([task('far', 'Test dentist', '2026-12-27')])
+test('21.12 Lists: what is left in each list, a tap opens it; no dates = no Deadlines section', async () => {
+  loadGroceries.mockResolvedValue({ groups: [], items: [gItem('a', 2), gItem('b', 0), gItem('c', 1)], autoaddWeek: null, lines: [] })
+  listTodos.mockResolvedValue([
+    task('x', 'Test call', null),
+    task('z', 'Test done', null, { done: true, done_at: '2026-12-19T09:00:00Z' }),
+    { ...task('film', 'Film A', null), category: 'Recommendation' },
+  ])
   render(<Today now={local('14:20')} />)
-  await screen.findByRole('img', { name: 'Lists: 83%' })
-  expect(screen.queryByTestId('next7')).toBeNull()
+  const row = await screen.findByTestId('list-counts')
+  await waitFor(() => expect(within(row).getAllByRole('link').map((l) => l.textContent)).toEqual(['1', '0', '1', '2']))
+  expect(within(row).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['#/lists/todos', '#/lists/partner', '#/lists/recommendations', '#/lists/groceries'])
+  expect(within(row).getByRole('link', { name: 'Groceries: 2 left' })).toBeInTheDocument()
+  expect(screen.queryByTestId('deadlines')).toBeNull()
 })
 
 test('a lists loading error is shown verbatim, the rest of Today stays', async () => {
@@ -395,13 +398,13 @@ test('a taken week shows no card, even on Sunday', async () => {
   expect(screen.queryByTestId('meas-card')).toBeNull()
 })
 
-test('order on the page: calories, first thing, Then, Next 7 days, Measurements', async () => {
+test('order on the page: calories, first thing, Then, Lists, Deadlines, Measurements', async () => {
   listTodos.mockResolvedValue([task('x', 'Test call', '2026-12-28')])
   render(<Today now={at('2026-12-26')} />)
-  await screen.findByTestId('next7')
-  const order = [...document.querySelectorAll('[data-testid="first-thing"], [data-testid="then-list"], [data-testid="calorie-card"], [data-testid="next7"], [data-testid="meas-card"]')]
+  await screen.findByTestId('deadlines')
+  const order = [...document.querySelectorAll('[data-testid="first-thing"], [data-testid="then-list"], [data-testid="calorie-card"], [data-testid="list-counts"], [data-testid="deadlines"], [data-testid="meas-card"]')]
     .map((e) => e.getAttribute('data-testid'))
-  expect(order).toEqual(['calorie-card', 'first-thing', 'then-list', 'next7', 'meas-card'])
+  expect(order).toEqual(['calorie-card', 'first-thing', 'then-list', 'list-counts', 'deadlines', 'meas-card'])
 })
 
 // --- 20.12: the Calories ring counts meals logged today, out of 3 ---
@@ -427,7 +430,7 @@ test('calories ring: 2 meals = 2 of 3; 4 meals = 4 of 3 with a full ring', async
   expect(screen.getByText('4 of 3')).toBeInTheDocument()
 })
 
-test('Next 7 days: a special-date to-do gets a heart, a birthday one a cake, the rest the list icon (20.12)', async () => {
+test('Deadlines: a special-date to-do gets a heart, a birthday one a cake, the rest the list icon (20.12)', async () => {
   const { birthdayTodoId, specialTodoId } = await import('../../friends/friends')
   const { Icon } = await import('../../ui/icons')
   const fid = 'f0000000-0000-4000-8000-000000000042'
@@ -437,7 +440,7 @@ test('Next 7 days: a special-date to-do gets a heart, a birthday one a cake, the
     task('plain', 'Test call', '2026-12-23', { friend_id: null }),
   ])
   render(<Today now={local('14:20')} />)
-  const next = await screen.findByTestId('next7')
+  const next = await screen.findByTestId('deadlines')
   const d = (name: 'heart' | 'cake' | 'lists') => render(<Icon name={name} />).container.querySelector('path')!.getAttribute('d')
   const icons = within(next).getAllByRole('link').map((r) => r.querySelector('path')!.getAttribute('d'))
   expect(icons).toEqual([d('heart'), d('cake'), d('lists')])
