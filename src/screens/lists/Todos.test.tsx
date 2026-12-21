@@ -125,7 +125,10 @@ test('type, Enter, then one tap on Task / Recommendation saves it; no category o
   enter()
   const dialog = screen.getByRole('dialog', { name: 'What is it?' })
   expect(within(dialog).getByText('Test plumber')).toBeInTheDocument()
-  expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Task', 'Test Partner conversations', 'Recommendation'])
+  // 21.12: icons only; the list name is the button's label (screen readers, tooltip), no visible text.
+  const opts = within(dialog).getAllByRole('button').slice(1)
+  expect(opts.map((b) => b.getAttribute('aria-label'))).toEqual(['Task', 'Test Partner conversations', 'Recommendation'])
+  expect(opts.map((b) => b.textContent)).toEqual(['', '', ''])
   expect(saveTodo).not.toHaveBeenCalled()
   pick('Task')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))

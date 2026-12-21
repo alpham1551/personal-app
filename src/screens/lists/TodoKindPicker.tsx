@@ -6,7 +6,7 @@ import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../.
 import { useSaved } from '../../data/useSaved'
 
 /** Health-style colour per list: a round tile with a white glyph (21.12). */
-const KIND_LOOK: Record<TodoCategory, { icon: IconName; color: string }> = {
+export const KIND_LOOK: Record<TodoCategory, { icon: IconName; color: string }> = {
   Task: { icon: 'check', color: '#1666E0' },
   Partner: { icon: 'chat', color: '#E0245E' },
   Recommendation: { icon: 'star', color: '#E07A0B' },
@@ -23,7 +23,8 @@ type Props = {
 
 /**
  * 21.12: after Enter, the choice drops down under the add bar (was a bottom sheet). One tap saves.
- * Escape, Cancel or a tap outside cancels; ↑ ↓ move between the 3 rows.
+ * Escape, Cancel or a tap outside cancels; arrow keys move between the 3 choices.
+ * 21.12: icons only, in one row; the list name is the button's label for screen readers and the tooltip.
  */
 export function TodoKindPicker({ name, anchor, onPick, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null)
@@ -58,11 +59,12 @@ export function TodoKindPicker({ name, anchor, onPick, onClose }: Props) {
     panel.current?.querySelector<HTMLElement>('.kind__opt')?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onClose()
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+      if (!fwd && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft') return
       const opts = [...(panel.current?.querySelectorAll<HTMLElement>('.kind__opt') ?? [])]
       const i = opts.indexOf(document.activeElement as HTMLElement)
       e.preventDefault()
-      opts[(i + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length]?.focus()
+      opts[(i + (fwd ? 1 : opts.length - 1)) % opts.length]?.focus()
     }
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('keydown', onKey); opener?.focus?.() }
@@ -80,11 +82,10 @@ export function TodoKindPicker({ name, anchor, onPick, onClose }: Props) {
         <div class="kind__list" role="group" aria-label={`What is it? ${name}`}>
           {TODO_CATEGORIES.map((c) => (
             <button key={c} type="button" class="kind__opt" style={{ '--kind': KIND_LOOK[c].color }} onClick={() => onPick(c)}
+              aria-label={KIND_LABEL[c]} title={KIND_LABEL[c]}
               // The Enter that opened the card, held down, must not pick the first choice by key repeat.
               onKeyDown={(e) => { if (e.repeat) e.preventDefault() }}>
-              <span class="kind__tile" aria-hidden="true"><Icon name={KIND_LOOK[c].icon} size={20} /></span>
-              <span class="kind__label">{KIND_LABEL[c]}</span>
-              <span class="kind__chev" aria-hidden="true"><Icon name="right" size={18} color="#6B7280" /></span>
+              <span class="kind__tile" aria-hidden="true"><Icon name={KIND_LOOK[c].icon} size={26} /></span>
             </button>
           ))}
         </div>

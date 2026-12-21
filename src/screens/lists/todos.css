@@ -86,18 +86,25 @@
 .kind__title { margin: 0; font: 600 13px/1 Geist, sans-serif; letter-spacing: 0; color: #9BA3AF; }
 .kind__cancel { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #2F8CFF; font: 600 15px Geist, sans-serif; cursor: pointer; }
 .kind__name { margin: 0 8px 10px; font: 700 20px/1.2 Geist, sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.kind__list { display: flex; flex-direction: column; gap: 6px; }
+.kind__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kind__opt {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0 12px 0 10px;
-  border: 0; border-radius: 16px; background: #202328; color: #FFFFFF; text-align: left; cursor: pointer;
+  display: grid; place-items: center; width: 100%; min-height: 76px; padding: 0;
+  border: 0; border-radius: 16px; background: #202328; color: #FFFFFF; cursor: pointer;
   font: 600 17px Geist, sans-serif; letter-spacing: -0.01em;
   transition: transform .12s var(--ease, ease), background-color .12s;
 }
 .kind__opt:active { transform: scale(.98); background: #2C3038; }
 .kind__opt:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
-.kind__tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--kind); }
-.kind__label { flex: 1; min-width: 0; }
-.kind__chev { flex: none; display: grid; place-items: center; }
+.kind__tile { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--kind); }
+
+/* Edit sheet: the list as three icon buttons (21.12). Off = grey tile, on = the list's colour with a white ring. */
+.todo-kinds { display: flex; gap: 12px; }
+.todo-kind {
+  display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+  background: #2C3038; cursor: pointer; opacity: .55; transition: opacity .12s, background-color .12s, box-shadow .12s;
+}
+.todo-kind.is-on { background: var(--kind); opacity: 1; box-shadow: 0 0 0 2px #16181B, 0 0 0 4px #FFFFFF; }
+.todo-kind:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 4px; }
 
 /* 21.12: 4 list buttons, icon + count, equal width. */
 .todo-seg__btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

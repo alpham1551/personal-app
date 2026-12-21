@@ -4,6 +4,8 @@ import { addDays, partnerId, shortNames, TODO_CATEGORIES } from '../../lists/tod
 import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { FRIENDS_CHANGED, listFriends, peekFriends } from '../../data/friends'
 import { useSaved } from '../../data/useSaved'
+import { Icon } from '../../ui/icons'
+import { KIND_LOOK } from './TodoKindPicker'
 import { bucharestDate } from '../../health/measure'
 
 type Props = { todo: Todo; now?: Date; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
@@ -91,10 +93,12 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
           <label class="todo-form__field">Title
             <input ref={titleRef} value={title} maxLength={200} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
           </label>
-          <div class="todo-seg" role="group" aria-label="Category">
+          {/* 21.12: the list is an icon only, the same three as the add drop-down. */}
+          <div class="todo-kinds" role="group" aria-label="Category">
             {TODO_CATEGORIES.map((c) => (
-              <button key={c} type="button" class={`todo-seg__btn${category === c ? ' is-on' : ''}`} aria-pressed={category === c ? 'true' : 'false'}
-                onClick={() => pickCategory(c)}>{SHORT[c]}</button>
+              <button key={c} type="button" class={`todo-kind${category === c ? ' is-on' : ''}`} style={{ '--kind': KIND_LOOK[c].color }}
+                aria-label={SHORT[c]} title={SHORT[c]} aria-pressed={category === c ? 'true' : 'false'}
+                onClick={() => pickCategory(c)}><Icon name={KIND_LOOK[c].icon} size={22} /></button>
             ))}
           </div>
           {/* 21.12: tasks have no Friend field; a friend linked earlier (birthdays, special dates) stays saved. */}
