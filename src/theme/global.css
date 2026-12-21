@@ -402,6 +402,8 @@ button.cb { flex: none; width: 56px; min-height: 44px; align-self: stretch; padd
 .cal-hist__bar--good.is-today { background: #7DB6FF; }
 .cal-hist__col.is-sel .cal-hist__bar { box-shadow: 0 0 0 2px #FFFFFF; }
 .cal-hist__col.is-sel .cal-hist__v { color: #FFFFFF; }
+.cal-history .ya__grid i[data-day] { cursor: pointer; }
+.cal-history .ya__grid i.is-sel { outline: 2px solid #FFFFFF; position: relative; z-index: 2; }
 .cal-hist--month { gap: 2px; }
 .cal-hist--month .cal-hist__bar { border-radius: 3px 3px 1px 1px; }
 .cal-hist__days small { display: block; font-size: 10px; color: #6B7280; }

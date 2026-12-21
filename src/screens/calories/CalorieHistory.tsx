@@ -18,14 +18,16 @@ type Props = {
   first: string
   /** Today's kcal from the live meal list (it already holds unsent changes); undefined = use the server total. */
   todayKcal?: number
-  selected: string | null
+  /** The day whose meals are listed. */
+  selected: string
   onSelect: (day: string | null) => void
 }
 
 /**
  * 21.12 calories history inside the pop-up: Week (Mon–Sun bars), Month (one bar per day), Year (one
  * square per day, GitHub style). Blue = at or under the budget, yellow = over, grey = no meals.
- * Opens on Week, the current week. Tapping a bar picks that day; the pop-up shows its meals.
+ * Opens on Week, the current week. Tapping a bar or square picks that day, tapping it again goes back
+ * to the default day; the pop-up lists its meals.
  */
 export function CalorieHistory({ today, budget, first, todayKcal, selected, onSelect }: Props) {
   const [view, setView] = useState<HistoryView>('week')
@@ -48,6 +50,8 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
   const value = (d: string) => (d === today && todayKcal !== undefined ? todayKcal : totals[d] ?? 0)
   const state = (d: string) => (d > today ? 'none' : dayState(value(d), budget))
   const prevOff = p.start <= first, nextOff = p.end >= today
+  const off = (d: string) => d > today || d < first
+  const tap = (d: string) => onSelect(d === selected ? null : d)
   const go = (dir: -1 | 1) => { setAnchor(move(view, anchor, dir)); onSelect(null) }
   const scale = LINE / budget
 
@@ -57,8 +61,9 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
     chart = (
       <div class="ya" role="img" aria-label={`${p.title}, one square per day`} data-testid="cal-year">
         {MONTH_SHORT.map((m, k) => <span key={m} class="ya__m" style={{ left: `${(y.monthCol[k] / y.cols * 100).toFixed(2)}%` }}>{m[0]}</span>)}
-        <div class="ya__grid" style={{ gridTemplateColumns: `repeat(${y.cols}, minmax(0, 1fr))` }}>
-          {y.cells.map((d, i) => <i key={i} class={d ? `c-${state(d)}${d === today ? ' c-today' : ''}` : 'c-out'} data-day={d ?? undefined} data-state={d ? state(d) : undefined} />)}
+        <div class="ya__grid" style={{ gridTemplateColumns: `repeat(${y.cols}, minmax(0, 1fr))` }}
+          onClick={(e) => { const d = (e.target as HTMLElement).dataset.day; if (d && !off(d)) tap(d) }}>
+          {y.cells.map((d, i) => <i key={i} class={d ? `c-${state(d)}${d === today ? ' c-today' : ''}${d === selected ? ' is-sel' : ''}` : 'c-out'} data-day={d ?? undefined} data-state={d ? state(d) : undefined} />)}
         </div>
       </div>
     )
@@ -70,11 +75,11 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
         <div class={`cal-hist${week ? '' : ' cal-hist--month'}`} data-testid="cal-history">
           <span class="cal-hist__line" />
           {days.map((d) => {
-            const v = value(d), st = state(d), off = d > today || d < first
+            const v = value(d), st = state(d)
             return (
-              <button key={d} type="button" class={`cal-hist__col${d === selected ? ' is-sel' : ''}`} disabled={off}
+              <button key={d} type="button" class={`cal-hist__col${d === selected ? ' is-sel' : ''}`} disabled={off(d)}
                 aria-label={`${longDate(d)}, ${v ? `${kcal(v)} kcal, ` : ''}${SAY[st]}`} aria-pressed={d === selected ? 'true' : 'false'}
-                onClick={() => onSelect(d === selected ? null : d)}>
+                onClick={() => tap(d)}>
                 {week && <span class="cal-hist__v">{v ? kcal(v) : ''}</span>}
                 <span class={`cal-hist__bar cal-hist__bar--${st}${d === today ? ' is-today' : ''}`} data-testid="cal-bar" data-day={d} data-state={st}
                   style={{ height: `${Math.min(CAP, Math.round(v * scale))}px` }} />

@@ -199,6 +199,40 @@ test('21.12: a tapped day inside 7 days shows its meals, editable, with + Add fo
   await waitFor(() => expect(saveMeal).toHaveBeenCalledWith(expect.objectContaining({ day: '2026-12-17', kcal: 200 })))
 })
 
+test('21.12: one meal list under the history: today by default, a tapped day replaces it, a second tap goes back', async () => {
+  const thu = { ...meal('t', 'Test dinner', 2500, '19:00'), day: '2026-12-17' }
+  listMeals.mockImplementation((d: string) => Promise.resolve(d === '2026-12-17' ? [thu] : meals))
+  await openSheet()
+  const panel = screen.getByTestId('cal-day')
+  expect(within(panel).getByText('Today')).toBeInTheDocument()
+  expect(within(panel).getByText('Test breakfast')).toBeInTheDocument()
+  expect(await within(panel).findByText('1,560 of 2,100 kcal')).toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: /Add a meal/ })).toBeNull() // the form above is already for today
+  expect(screen.getAllByText('Test lunch')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: /^Sat 19 Dec 2026/ })).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(await screen.findByRole('button', { name: /^Thu 17 Dec 2026/ }))
+  expect(await screen.findByText('Test dinner')).toBeInTheDocument()
+  expect(screen.queryByText('Test lunch')).toBeNull()
+  expect(screen.getByTestId('cal-day')).toHaveTextContent('Thu 17 Dec 2026')
+
+  fireEvent.click(screen.getByRole('button', { name: /^Thu 17 Dec 2026/ }))
+  expect(await screen.findByText('Test lunch')).toBeInTheDocument()
+  expect(screen.queryByText('Test dinner')).toBeNull()
+})
+
+test('21.12: a square in Year shows that day too; days after today do nothing', async () => {
+  const thu = { ...meal('t', 'Test dinner', 2500, '19:00'), day: '2026-12-17' }
+  listMeals.mockImplementation((d: string) => Promise.resolve(d === '2026-12-17' ? [thu] : meals))
+  await openSheet()
+  fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+  const cell = (d: string) => screen.getByTestId('cal-year').querySelector(`[data-day="${d}"]`)!
+  await waitFor(() => { fireEvent.click(cell('2026-12-25')); expect(screen.getByTestId('cal-day')).toHaveTextContent('Today') })
+  fireEvent.click(cell('2026-12-17'))
+  expect(await screen.findByText('Test dinner')).toBeInTheDocument()
+  expect(cell('2026-12-17')).toHaveClass('is-sel')
+})
+
 test('21.12: a day older than 7 days is read-only', async () => {
   const old = { ...meal('o', 'Lunch', 900, '13:00'), day: '2026-12-11', kind: 'Lunch' as const }
   listMeals.mockImplementation((d: string) => Promise.resolve(d === '2026-12-11' ? [old] : meals))
@@ -228,7 +262,7 @@ test('Esc closes the sheet', async () => {
 
 test('a past day from search is labelled with its date', async () => {
   render(<CalorieSheet day="2026-12-18" open onClose={() => {}} now={NOW} />)
-  expect(await screen.findByText(/^18\.12 · /)).toBeInTheDocument()
+  expect(await screen.findByText('Fri 18 Dec 2026')).toBeInTheDocument()
 })
 
 test('saving an edit keeps the "Saved" message', async () => {
@@ -249,7 +283,7 @@ test('the sheet shows the meals and budget on this device before the server answ
   render(<CalorieSheet day={DAY} open onClose={() => {}} now={NOW} />)
   expect(screen.getByText('Test breakfast')).toBeInTheDocument()
   expect(screen.queryByText('Loading…')).toBeNull()
-  expect(screen.getByText('Today · 1,560 of 1,900')).toBeInTheDocument()
+  expect(screen.getByText('1,560 of 1,900 kcal')).toBeInTheDocument()
 })
 
 test('the sheet: a failed refresh keeps the list and shows the error word for word', async () => {

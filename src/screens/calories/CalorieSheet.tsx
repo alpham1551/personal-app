@@ -22,8 +22,8 @@ const shortDate = (d: string) => longDate(d).replace(/ \d{4}$/, '')
 
 /**
  * The day's meals and the budget open from the saved copy; the history follows from the server.
- * 21.12: opens with the cursor in Kcal; History = Week / Month / Year; a tapped day shows its meals,
- * editable for today and the 7 days before it, read-only before that.
+ * 21.12: opens with the cursor in Kcal; History = Week / Month / Year; one meal list under
+ * the history, today by default, a tapped day replaces it; editable for today and the 7 days before it, read-only before that.
  */
 function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
   const now = nowProp ?? new Date()
@@ -69,7 +69,6 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
   const error = mealsS.error || budgetS.error || pickedS.error || trashError
   const eaten = (meals ?? []).reduce((a, m) => a + m.kcal, 0)
   const dayOpen = canEdit(day, today)
-  const label = (d: string) => (d === today ? 'Today' : `${d.slice(8, 10)}.${d.slice(5, 7)}`)
 
   const rows = (list: Meal[], editable: boolean) => list.map((m) => {
     const inner = (
@@ -90,9 +89,12 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
     )
   })
 
-  const picked = pickedS.data
-  const pickedEaten = (picked ?? []).reduce((a, m) => a + m.kcal, 0)
-  const pickedOpen = !!pickedDay && canEdit(pickedDay, today)
+  // The one meal list under the history: the tapped day, else the day the pop-up is for (today).
+  const shown = pickedDay ?? day
+  const shownMeals = pickedDay ? pickedS.data : meals
+  const shownEaten = pickedDay ? (pickedS.data ?? []).reduce((a, m) => a + m.kcal, 0) : eaten
+  const shownOpen = canEdit(shown, today)
+  const todayKcal = shown === today && shownMeals ? shownEaten : day === today ? eaten : undefined
 
   return (
     <div class="sheet" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
@@ -111,29 +113,24 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
           )}
         </div>
         {error && <p class="alert" role="alert">{error}</p>}
-        <span class="sheet__sub">{label(day)} · {kcal(eaten)} of {kcal(budget)}</span>
-        <div class="meal-list">
-          {meals == null ? <p class="soon">Loading…</p> : meals.length === 0 ? <p class="soon">No meals yet today</p> : rows(meals, dayOpen)}
-        </div>
         <span class="sheet__sub">History</span>
-        <CalorieHistory today={today} budget={budget} first={first ?? today} todayKcal={day === today ? eaten : pickedDay === today && picked ? pickedEaten : undefined}
-          selected={sel} onSelect={setSel} />
-        {pickedDay && (
-          <div class="hist__day cal-day" data-testid="cal-day">
-            <div class="cal-day__head">
-              <b>{longDate(pickedDay)}</b>
-              <span class={pickedEaten > budget ? 'is-over' : ''}>{kcal(pickedEaten)} of {kcal(budget)} kcal</span>
-            </div>
-            <div class="meal-list">
-              {picked == null ? <p class="soon">Loading…</p> : picked.length === 0 ? <p class="soon">No meals logged</p> : rows(picked, pickedOpen)}
-            </div>
-            {pickedOpen ? (
-              <button type="button" class="btn-secondary cal-day__add" onClick={() => { setEditing(null); setFormDay(pickedDay); setFocusKey((k) => k + 1); toForm() }}>
-                + Add a meal on {shortDate(pickedDay)}
-              </button>
-            ) : <p class="cal-locked">Locked · older than 7 days</p>}
+        <CalorieHistory today={today} budget={budget} first={first ?? today} todayKcal={todayKcal} selected={shown} onSelect={setSel} />
+        <div class="hist__day cal-day" data-testid="cal-day">
+          <div class="cal-day__head">
+            <b>{shown === today ? 'Today' : longDate(shown)}</b>
+            <span class={shownEaten > budget ? 'is-over' : ''}>{kcal(shownEaten)} of {kcal(budget)} kcal</span>
           </div>
-        )}
+          <div class="meal-list">
+            {shownMeals == null ? <p class="soon">Loading…</p>
+              : shownMeals.length === 0 ? <p class="soon">{shown === today ? 'No meals yet today' : 'No meals logged'}</p>
+              : rows(shownMeals, shownOpen)}
+          </div>
+          {pickedDay && (shownOpen ? (
+            <button type="button" class="btn-secondary cal-day__add" onClick={() => { setEditing(null); setFormDay(pickedDay); setFocusKey((k) => k + 1); toForm() }}>
+              + Add a meal {pickedDay === today ? 'today' : `on ${shortDate(pickedDay)}`}
+            </button>
+          ) : <p class="cal-locked">Locked · older than 7 days</p>)}
+        </div>
       </div>
       {undoLine}
     </div>
