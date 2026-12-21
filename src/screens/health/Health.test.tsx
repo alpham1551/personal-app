@@ -1,0 +1,72 @@
+import { vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/preact'
+
+vi.mock('./Measurements', () => ({ Measurements: (p: any) => <div data-testid="measurements-view" data-log={String(!!p.log)} data-month={p.month ?? ''} /> }))
+vi.mock('./LifeEnergy', () => ({ LifeEnergy: () => <div data-testid="life-energy" /> }))
+vi.mock('./Workouts', () => ({ Workouts: () => <div data-testid="workouts-view" /> }))
+vi.mock('./SessionLog', () => ({ SessionLog: (p: any) => <div data-testid="session-log" data-id={p.id} /> }))
+vi.mock('./RoutineEditor', () => ({ RoutineEditor: (p: any) => <div data-testid="routine-editor" data-id={p.id} /> }))
+vi.mock('../calories/CalorieCard', () => ({ CalorieCard: () => <button type="button" data-testid="calorie-card">cal</button> }))
+vi.mock('../calories/CalorieSheet', () => ({ CalorieSheet: (p: any) => (p.open ? <div data-testid="cal-sheet" data-day={p.day} /> : null) }))
+import { Health } from './Health'
+
+test('three tabs in order', () => {
+  render(<Health />)
+  const tabs = screen.getAllByRole('tab').map((t) => t.textContent)
+  expect(tabs).toEqual(['Life energy', 'Workouts', 'Measurements'])
+  expect(screen.getByRole('tablist')).toBeInTheDocument()
+})
+
+test('life energy tab open by default', () => {
+  render(<Health />)
+  expect(screen.getByRole('tab', { name: 'Life energy' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tab', { name: 'Measurements' })).toHaveAttribute('aria-selected', 'false')
+  expect(screen.getByTestId('life-energy')).toBeInTheDocument()
+})
+
+test('tapping Measurements shows the measurements view', () => {
+  render(<Health />)
+  expect(screen.queryByTestId('measurements-view')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Measurements' }))
+  expect(screen.getByTestId('measurements-view')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Measurements' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('workouts tab shows the workouts view', () => {
+  render(<Health />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Workouts' }))
+  expect(screen.getByTestId('workouts-view')).toBeInTheDocument()
+})
+
+test('a workout or a routine link takes the whole screen', () => {
+  const { unmount } = render(<Health tab="workouts" params={{ session: 'w1' }} />)
+  expect(screen.getByTestId('session-log')).toHaveAttribute('data-id', 'w1')
+  expect(screen.queryByRole('tablist')).toBeNull()
+  unmount()
+  render(<Health tab="workouts" params={{ routine: 'new' }} />)
+  expect(screen.getByTestId('routine-editor')).toHaveAttribute('data-id', 'new')
+})
+
+test('calorie card is above the tabs on every Health tab', () => {
+  render(<Health />)
+  for (const name of ['Life energy', 'Workouts', 'Measurements']) {
+    fireEvent.click(screen.getByRole('tab', { name }))
+    const card = screen.getByTestId('calorie-card')
+    const tabs = screen.getByRole('tablist')
+    expect(card.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+})
+
+test('initial tab comes from the route', () => {
+  render(<Health tab="measurements" params={{ month: '2025-12', log: '1' }} />)
+  expect(screen.getByRole('tab', { name: 'Measurements' })).toHaveAttribute('aria-selected', 'true')
+  const v = screen.getByTestId('measurements-view')
+  expect(v).toHaveAttribute('data-month', '2025-12')
+  expect(v).toHaveAttribute('data-log', 'true')
+})
+
+test('calories route = Life energy with the sheet open', () => {
+  render(<Health tab="calories" params={{ day: '2026-12-18' }} />)
+  expect(screen.getByRole('tab', { name: 'Life energy' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByTestId('cal-sheet')).toHaveAttribute('data-day', '2026-12-18')
+})

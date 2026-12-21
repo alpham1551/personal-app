@@ -1,0 +1,101 @@
+/* To-dos (prototype v3 Todos.dc.html). */
+.todos { display: flex; flex-direction: column; gap: 14px; }
+.todos__rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.todos__rings .ring[aria-pressed='true'] .ring__label { text-decoration: underline; text-decoration-color: #2F8CFF; text-underline-offset: 3px; }
+
+.todos__add { display: flex; flex-direction: column; gap: 8px; }
+.todos__bar { display: flex; align-items: center; gap: 10px; background: #202328; padding: 0 18px; min-height: 54px; }
+.todos__bar input { flex: 1; min-width: 0; min-height: 52px; border: 0; background: transparent; color: #FFFFFF; font: 400 16px Geist, sans-serif; }
+.todos__bar input::placeholder { color: #8A939C; }
+.todos__bar:focus-within { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.todos__bar input:focus-visible { outline: none; }
+
+/* 20.12: buttons share the row by their text width, so a longer list name fits on a phone, never wraps or scrolls. */
+.todo-seg { display: flex; background: #16181B; padding: 4px; }
+.todo-seg__btn { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 0 6px; border: 0; background: transparent; color: #FFFFFF; font: 700 13px Geist, sans-serif; cursor: pointer; }
+.todo-seg__btn.is-on { background: #FFFFFF; color: #0B0C0C; }
+.todo-seg__btn:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+.todo-chip {
+  min-height: 44px; padding: 0 14px; border: 2px solid #3A3F45; background: transparent; color: #FFFFFF;
+  font: 700 13px Geist, sans-serif; cursor: pointer; display: inline-flex; align-items: center;
+}
+.todo-chip.is-on { border-color: #FFFFFF; background: #FFFFFF; color: #0B0C0C; }
+.todo-chip:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+.todo-group { display: flex; flex-direction: column; gap: 8px; }
+.todo-group__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 4px 0; }
+.todo-group__name { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 12px/1 Geist, sans-serif; letter-spacing: .26em; text-transform: uppercase; }
+.todo-group__count { font-size: 12px; color: #9BA3AF; }
+
+/* 20.12: row = checkbox (left, 56 px) + body button (tap = edit sheet). The row carries the colour, so the box shows on red and yellow. */
+.todo-row {
+  width: 100%; min-height: 62px; display: flex; align-items: stretch; background: #16181B; color: #FFFFFF;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.todo-row--late { background: #C42B33; }
+.todo-row--soon { background: #FFC83D; color: #0B0C0C; }
+.todo-row.is-found { outline: 3px solid #2F8CFF; outline-offset: 2px; }
+.todo-row__body {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 0; border: 0;
+  background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.todo-row__body:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+/* Archive rows: grey, crossed out (.arch__name), no tap target besides the box. */
+.todo-row--archived { color: #9BA3AF; }
+.todo-row--archived .todo-row__body { cursor: default; }
+.todo-row__icon { width: 40px; height: 40px; }
+.todo-row__text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todo-row__title { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.todo-row__sub { font-size: 12px; font-weight: 500; opacity: .85; }
+.todo-row__chip { flex: none; font-size: 12px; font-weight: 700; }
+
+.todos__toast {
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; margin: 0;
+  max-width: calc(100% - 32px); background: #FFFFFF; color: #0B0C0C; padding: 10px 16px; font: 600 14px Geist, sans-serif;
+  }
+
+.todo-form { display: flex; flex-direction: column; gap: 12px; }
+.todo-form__field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9BA3AF; min-width: 0; flex: 1; }
+.todo-form__field input { min-height: 46px; font: 400 16px Geist, sans-serif; padding: 0 12px; border: 0; background: #202328; color: #FFFFFF; width: 100%; }
+.todo-form__field input:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.todo-form__date { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.todo-form__date .todo-chip { align-self: flex-start; }
+.todo-form__actions { display: flex; gap: 10px; }
+.todo-form__actions > * { flex: 1; }
+.todo-form__confirm { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.todo-form__confirm .btn-secondary { flex: 1; }
+
+/* 20.12: the number of items a filter holds, quieter than its name. */
+.todo-seg__btn .count, .groc-toggle .count { font-weight: 500; opacity: .62; }
+
+/* 21.12: "What is it?" drops down under the add bar (was a bottom sheet). Rows after Apple Health:
+   a round colour tile with a white glyph, the name, a quiet chevron. */
+.kind { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .5); animation: fade .16s ease both; }
+.kind__panel {
+  position: absolute; left: 16px; right: 16px; top: 30%; max-width: 560px; margin: 0 auto;
+  background: #16181B; border-radius: 22px; padding: 14px 10px 10px;
+  box-shadow: inset 0 0 0 1px #2C3038, inset 0 1px 0 rgba(255,255,255,.06), 0 18px 48px rgba(0,0,0,.6);
+  animation: kind-in .22s var(--ease, ease) both; transform-origin: top center;
+}
+@keyframes kind-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.kind__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 0 8px; }
+.kind__title { margin: 0; font: 600 13px/1 Geist, sans-serif; letter-spacing: 0; color: #9BA3AF; }
+.kind__cancel { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #2F8CFF; font: 600 15px Geist, sans-serif; cursor: pointer; }
+.kind__name { margin: 0 8px 10px; font: 700 20px/1.2 Geist, sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.kind__list { display: flex; flex-direction: column; gap: 6px; }
+.kind__opt {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0 12px 0 10px;
+  border: 0; border-radius: 16px; background: #202328; color: #FFFFFF; text-align: left; cursor: pointer;
+  font: 600 17px Geist, sans-serif; letter-spacing: -0.01em;
+  transition: transform .12s var(--ease, ease), background-color .12s;
+}
+.kind__opt:active { transform: scale(.98); background: #2C3038; }
+.kind__opt:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.kind__tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--kind); }
+.kind__label { flex: 1; min-width: 0; }
+.kind__chev { flex: none; display: grid; place-items: center; }
+
+/* 21.12: 4 list buttons, icon + count, equal width. */
+.todo-seg__btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.todo-seg__btn svg { flex: none; }

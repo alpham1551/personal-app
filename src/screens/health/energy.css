@@ -1,0 +1,15 @@
+/* 20.12: add / edit Life energy items. */
+.energy__add {
+  align-self: flex-start; min-height: 44px; padding: 0 14px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF;
+  font: 600 12px/1 Geist, sans-serif; letter-spacing: .26em; text-transform: uppercase; cursor: pointer;
+}
+.energy__add:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+/* Long-press opens Edit: no text selection or system menu on the rows. */
+.then--editable .then__row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.energy-form__row { display: flex; gap: 10px; }
+.energy-form__time { flex: 0 0 120px; }
+.energy-form__note { margin: 0; color: #9BA3AF; font-size: 14px; }
+.energy-icons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.energy-icons__opt { min-height: 48px; border: 0; background: #202328; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.energy-icons__opt.is-on { background: #FFFFFF; }
+.energy-icons__opt:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }

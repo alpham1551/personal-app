@@ -1,0 +1,123 @@
+/* Groceries (prototype v3 Lists.dc.html; shopping mode removed 20.12). Square corners, one blue accent. */
+.groc { display: flex; flex-direction: column; gap: 14px; }
+
+/* Header card: ring + next trip */
+.groc-head { display: flex; align-items: center; gap: 16px; padding: 0 4px; }
+.groc-head .ring { flex: none; cursor: default; }
+.groc-head .ring__label, .groc-head .ring__sub {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.groc-head__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.groc-head__kicker { font-size: 13px; font-weight: 600; color: #C9D1D9; }
+.groc-head__title { font: 700 28px/1.05 Geist, sans-serif; letter-spacing: -0.02em; }
+.groc-head__sub { font-size: 13px; color: #C9D1D9; }
+
+.groc-toast {
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15;
+  margin: 0; max-width: calc(100% - 32px); background: #FFFFFF; color: #0B0C0C; padding: 10px 16px;
+  font-size: 14px; font-weight: 600; }
+
+/* Wide add bar + suggestions */
+.groc-add { position: relative; }
+.groc-add__bar { display: flex; align-items: center; gap: 10px; background: #202328; padding: 0 18px; min-height: 54px; }
+.groc-add__input { flex: 1; min-width: 0; min-height: 52px; border: 0; background: transparent; color: #FFFFFF; font: 400 17px Geist, sans-serif; }
+.groc-add__input::placeholder, .groc-groups__add::placeholder { color: #8A939C; }
+.groc-add__input:focus-visible { outline: none; }
+.groc-add__bar:focus-within { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.groc-add__sugg {
+  position: absolute; left: 0; right: 0; top: 60px; z-index: 5; background: #202328; padding: 6px 12px;
+  display: flex; flex-direction: column;
+}
+.groc-add__opt {
+  width: 100%; min-height: 46px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  border: 0; border-bottom: 1px solid #2C3038; background: transparent; color: #FFFFFF; font: 400 15px Geist, sans-serif;
+  text-align: left; cursor: pointer;
+}
+.groc-add__opt:last-child { border-bottom: 0; }
+.groc-add__name { font-weight: 600; }
+.groc-add__note { flex: none; font-size: 12px; color: #9BA3AF; }
+
+/* Repository: one toggle per category, none on at the start (20.12 round 4) */
+.groc-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.groc-toggle {
+  min-height: 40px; padding: 0 14px; border: 1px solid #3A3F45; background: #202328; color: #FFFFFF;
+  font: 600 14px Geist, sans-serif; cursor: pointer;
+}
+.groc-toggle.is-on { border-color: #FFFFFF; background: #FFFFFF; color: #0B0C0C; }
+.groc-toggle--edit { min-width: 40px; padding: 0 10px; color: #7DB6FF; }
+.groc-toggle:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+/* Sections */
+.groc-sec { border-top: 2px solid #FFFFFF; padding-top: 10px; display: flex; flex-direction: column; }
+.groc-sec__head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 4px 4px; }
+.groc-sec__name {
+  margin: 0; display: flex; align-items: center; gap: 10px;
+  font: 600 12px/1.2 Geist, sans-serif; letter-spacing: .26em; text-transform: uppercase;
+}
+.groc-sec__count { flex: none; font-size: 12px; font-weight: 600; color: #9BA3AF; }
+.groc-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 4px 4px 12px; opacity: .6; }
+.groc-row.is-on { background: #16181B; opacity: 1; }
+.groc-row.is-flash { outline: 2px solid #2F8CFF; outline-offset: -2px; opacity: 1; }
+.groc-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.groc-row__name {
+  flex: 1; min-height: 44px; min-width: 44px; padding: 0; border: 0; background: transparent; color: #FFFFFF; cursor: pointer;
+  font: 600 16px Geist, sans-serif; text-align: left; overflow-wrap: anywhere;
+}
+.groc-row__qty { flex: none; display: flex; align-items: center; gap: 4px; }
+.groc-row__n { min-width: 22px; text-align: center; font: 700 17px Geist, sans-serif; }
+.groc-btn {
+  flex: none; width: 44px; height: 44px; border: 0; background: #2C3038; color: #FFFFFF; cursor: pointer;
+  font: 700 19px Geist, sans-serif;
+}
+.groc-btn--more { background: #FFFFFF; color: #0B0C0C; }
+.groc-btn--add { background: transparent; border: 1px solid #3A3F45; }
+
+.groc-row__name:focus-visible, .groc-btn:focus-visible, .groc-add__opt:focus-visible, .groc-groups__name:focus-visible, .groc-groups__btn:focus-visible, .groc-groups__add:focus-visible,
+.groc-select:focus-visible {
+  outline: 2px solid #2F8CFF; outline-offset: 2px;
+}
+
+/* Sheets: item + group editor */
+.groc-item-form { display: flex; flex-direction: column; gap: 14px; }
+.groc-select {
+  min-height: 52px; border: 0; border-bottom: 2px solid #FFFFFF; background: #202328; color: #FFFFFF;
+  padding: 0 14px; font: 400 16px Geist, sans-serif;
+}
+.groc-delete { border-color: #FF4D4D; }
+.groc-groups { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.groc-groups__row { display: flex; align-items: center; gap: 4px; }
+.groc-groups__name {
+  flex: 1; min-width: 0; min-height: 44px; border: 0; border-bottom: 2px solid #3A3F45; background: #202328; color: #FFFFFF;
+  padding: 0 12px; font: 600 15px Geist, sans-serif;
+}
+.groc-groups__btn { flex: none; width: 44px; height: 44px; border: 0; background: #2C3038; color: #FFFFFF; font: 700 17px Geist, sans-serif; cursor: pointer; }
+.groc-groups__btn:disabled { opacity: .35; cursor: default; }
+.groc-groups__add {
+  min-height: 48px; border: 0; background: #202328; color: #FFFFFF; padding: 0 12px; font: 400 15px Geist, sans-serif;
+}
+
+/* 20.12: category pop-up for a new name typed in the top bar */
+.groc-pick__name { margin: 0 0 12px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.groc-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; max-height: 50vh; overflow-y: auto; }
+.groc-pick__opt { min-height: 48px; padding: 0 12px; border: 1px solid #3A3F45; background: #202328; color: #FFFFFF; font: 600 15px Geist, sans-serif; text-align: left; cursor: pointer; }
+.groc-pick__opt:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+/* F7: the current list sits under the add bar (name, category in grey, − qty +), the repository below. */
+.gl { display: flex; flex-direction: column; gap: 6px; }
+.gl-row { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 4px 6px 0; background: #16181B; }
+/* 20.12: the checkbox (56 px, src/ui/Checkbox) leads the row; it replaces the row's left padding. */
+.gl-row > .cb { margin-right: -10px; }
+.gl-row.is-flash { outline: 2px solid #2F8CFF; outline-offset: -2px; }
+.gl-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; color: #FFFFFF; text-align: left; padding: 0; font: inherit; cursor: pointer; min-height: 44px; justify-content: center; }
+.gl-row__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.gl-row__cat { font-size: 12px; color: #9BA3AF; }
+.gl-row__text:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.groc-repo { display: contents; }
+
+/* 20.12: archive rows (src/ui/Archive): box (untick) + crossed-out name + "ticked …" + ×qty, all grey. */
+.groc-arch { display: flex; align-items: center; min-height: 56px; padding-right: 12px; background: #111315; }
+.groc-arch__gap { flex: none; width: 56px; }
+.groc-arch__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.groc-arch .arch__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.groc-arch__sub { font-size: 12px; }
+.groc-arch__qty { flex: none; font-size: 13px; font-weight: 700; }

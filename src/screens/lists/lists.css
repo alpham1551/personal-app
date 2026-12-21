@@ -1,0 +1,8 @@
+/* Lists screen frame: title row (the Shopping mode switch went 20.12). */
+.lists__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lists__head .screen__title { padding-right: 0; }
+.lists__hero { margin-bottom: 16px; }
+.lists__panel { padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.lists__refused { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+.lists__refused-head { margin: 0; font-weight: 700; }
+.lists__refused-list { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }

@@ -1,0 +1,328 @@
+import { vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { EMPTY_DAY, type DayChecks } from '../../health/checks'
+
+const getDay = vi.hoisted(() => vi.fn())
+const listDays = vi.hoisted(() => vi.fn())
+const setCheck = vi.hoisted(() => vi.fn())
+const peekDay = vi.hoisted(() => vi.fn())
+const listWorkouts = vi.hoisted(() => vi.fn())
+const peekWorkouts = vi.hoisted(() => vi.fn())
+const listWorkoutsBetween = vi.hoisted(() => vi.fn())
+vi.mock('../../data/checkins', () => ({ getDay, listDays, setCheck, peekDay }))
+vi.mock('../../data/workouts', () => ({ listWorkouts, peekWorkouts, listWorkoutsBetween, WORKOUTS_CHANGED: 'workouts:changed' }))
+const itemRows = vi.hoisted(() => ({ v: [] as any[] }))
+const saveItem = vi.hoisted(() => vi.fn())
+// Made-up saved times for the built-in items (overrides in energy_item); a test's rows go on top (same id replaces).
+const TIMES = vi.hoisted((): Record<string, string> => ({ shower: '09:30', meditation: '10:30', sunlight: '15:00', workout: '17:30', recharge: '19:15', parents: '20:30', friend: '20:30' }))
+vi.mock('../../data/energyItems', async (orig) => {
+  const real: any = await orig()
+  const { mergeItems, DEFAULT_ITEMS } = await import('../../health/checks')
+  const rows = () => {
+    const base = DEFAULT_ITEMS.map((d) => ({ id: d.id, title: d.title, label: d.label, icon: d.icon, deadline: TIMES[d.id], added_on: '2000-01-01', removed_on: null }))
+    return mergeItems([...base.filter((b) => !itemRows.v.some((r) => r.id === b.id)), ...itemRows.v])
+  }
+  return { ...real, saveItem, peekItems: rows, listItems: async () => rows() }
+})
+import { LifeEnergy, LONG_PRESS_MS } from './LifeEnergy'
+const LONG = LONG_PRESS_MS + 60
+
+const none: DayChecks = { ...EMPTY_DAY }
+// Bucharest = UTC+2 in December. Thu 24.12.2026 (after F3 went live on 20.12).
+const THU = '2026-12-24'
+const local = (hhmm: string, day = THU) => new Date(`${day}T${hhmm}:00+02:00`)
+const wo = (day: string) => ({ id: `w${day}`, day, kind: 'routine', finished: true, exercises: [] })
+
+async function show(now: Date, day: Partial<DayChecks> = {}, days: Record<string, Partial<DayChecks>> = {}, workouts = [wo(THU)]) {
+  getDay.mockResolvedValue({ ...none, ...day })
+  listDays.mockResolvedValue(Object.fromEntries(Object.entries(days).map(([k, v]) => [k, { ...none, ...v }])))
+  listWorkouts.mockResolvedValue(workouts)
+  render(<LifeEnergy now={now} />)
+  await screen.findByTestId('checks')
+}
+const row = (id: string) => screen.getByTestId('checks').querySelector(`[data-check="${id}"]`) as HTMLElement
+const box = (id: string) => within(row(id)).getByRole('button')
+
+beforeEach(() => {
+  getDay.mockReset(); listDays.mockReset(); listWorkouts.mockReset()
+  peekDay.mockReset().mockReturnValue(null)
+  peekWorkouts.mockReset().mockReturnValue(null)
+  listWorkoutsBetween.mockReset().mockResolvedValue([])
+  setCheck.mockReset().mockResolvedValue('saved')
+  saveItem.mockReset().mockResolvedValue('saved')
+  itemRows.v = []
+})
+
+test('7 rows by time: 6 hand checks with deadlines + Workout (saved times)', async () => {
+  await show(local('08:59'))
+  const rows = [...screen.getByTestId('checks').querySelectorAll('[data-check]')].map((r) => r.getAttribute('data-check'))
+  expect(rows).toEqual(['shower', 'meditation', 'sunlight', 'workout', 'recharge', 'parents', 'friend'])
+  expect(row('shower')).toHaveTextContent('by 09:30')
+  expect(row('meditation')).toHaveTextContent('by 10:30')
+  expect(row('parents')).toHaveTextContent('by 20:30')
+  expect(row('friend')).toHaveTextContent('by 20:30')
+  expect(row('sunlight')).toHaveTextContent('by 15:00')
+  expect(row('recharge')).toHaveTextContent('by 19:15')
+})
+
+test('7 small rings in one row', async () => {
+  await show(local('08:59'))
+  const rings = document.querySelectorAll('.energy__rings .ring--s')
+  expect(rings).toHaveLength(7)
+})
+
+test('the tick box on the right ticks: row stays, greyed and crossed out; tap again unticks', async () => {
+  await show(local('08:59'))
+  fireEvent.click(box('sunlight'))
+  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'sunlight', true))
+  expect(row('sunlight')).toHaveClass('is-done')
+  expect(box('sunlight')).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(box('sunlight'))
+  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'sunlight', false))
+  expect(row('sunlight')).not.toHaveClass('is-done')
+})
+
+test('a ring also ticks its check', async () => {
+  await show(local('08:59'))
+  fireEvent.click(screen.getByRole('img', { name: 'Shower: 0%' }).closest('button')!)
+  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'shower', true))
+})
+
+test('Workout has no tick box: done by a logged workout today; it links to Workouts', async () => {
+  await show(local('08:59'))
+  expect(row('workout')).toHaveAttribute('data-status', 'done')
+  expect(within(row('workout')).queryByRole('button')).toBeNull()
+  expect(within(row('workout')).getByRole('link')).toHaveAttribute('href', '#/health/workouts')
+})
+
+test('Workout after a workout 2 days ago: not needed today, and 6 ticks = 100%', async () => {
+  const six = { shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true }
+  await show(local('08:59'), six, {}, [wo('2026-12-22')])
+  expect(row('workout')).toHaveTextContent('not needed today')
+  expect(screen.getByTestId('energy-head')).toHaveTextContent('100% done today')
+})
+
+test('Workout after 3 days: open, then late after its time (red zone row)', async () => {
+  await show(local('19:30'), { shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true }, {}, [wo('2026-12-21')])
+  expect(row('workout')).toHaveAttribute('data-status', 'late')
+  expect(row('workout')).toHaveTextContent('late · last Mon')
+  expect(screen.getByTestId('energy-head')).toHaveTextContent('Slipping')
+})
+
+test('zone: 2 late = Red zone', async () => {
+  await show(local('12:30'))
+  expect(screen.getByTestId('energy-head')).toHaveTextContent('Red zone')
+})
+
+test('History (F4): filters, Month view, a day before F3 has no Shower square, tap shows the day', async () => {
+  // listDays answers for the week strip and for the month range alike.
+  await show(local('08:59'), {}, { '2026-12-19': { friend: true }, '2026-12-21': { shower: true, sunlight: true } })
+  const filter = screen.getByLabelText('Filter') as HTMLSelectElement
+  expect([...filter.options].map((o) => o.textContent)).toEqual(['Life energy', 'Shower', 'Meditation', 'Sunlight', 'Workout', 'Recharge', 'Call family', 'Talk to a friend'])
+  const day = (n: number) => screen.getByTestId('hist-month').querySelector(`[data-day="2026-12-${n}"]`) as HTMLElement
+  await waitFor(() => expect(day(19)).toHaveAttribute('data-state', 'late'))
+  expect(day(18)).toHaveAttribute('data-state', 'none')
+  expect(day(25)).toHaveAttribute('data-state', 'none') // future
+  fireEvent.change(filter, { target: { value: 'shower' } })
+  expect(day(19)).toHaveAttribute('data-state', 'none') // before F3: no Shower check then
+  expect(day(21)).toHaveAttribute('data-state', 'done')
+  await waitFor(() => expect(day(22)).toHaveAttribute('data-state', 'miss')) // once the month range has loaded
+  fireEvent.click(day(21))
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('Shower')
+})
+
+test('week strip: before 19.12 blank; a day before F3 judged on the old checks; today live', async () => {
+  // Sun 20.12 → week Mon 14 – Sun 20. 19.12: only friend ticked (old model, 4 late) → red.
+  await show(local('08:59', '2026-12-20'), {}, { '2026-12-19': { friend: true } }, [wo('2026-12-20')])
+  const cells = within(screen.getByTestId('week-strip')).getAllByTestId('week-day')
+  expect(cells).toHaveLength(7)
+  expect(cells[4]).toHaveAttribute('data-kind', 'blank') // Fri 18
+  expect(cells[5]).toHaveAttribute('data-kind', 'late') // Sat 19
+  expect(cells[6]).toHaveAttribute('data-kind', 'good') // today
+})
+
+test('week strip: future days dashed', async () => {
+  await show(local('08:59', '2026-12-22'), {}, {}, [wo('2026-12-22')])
+  const cells = within(screen.getByTestId('week-strip')).getAllByTestId('week-day')
+  expect(cells[0]).toHaveAttribute('data-kind', 'late') // Mon 21, no row
+  expect(cells[1]).toHaveAttribute('data-kind', 'good')
+  expect(cells[2]).toHaveAttribute('data-kind', 'future')
+})
+
+test('offline tick says so; server error shown verbatim and the tick undone', async () => {
+  setCheck.mockResolvedValueOnce('queued')
+  await show(local('08:59'))
+  fireEvent.click(box('recharge'))
+  expect(await screen.findByText('Saved offline · will sync')).toBeInTheDocument()
+  setCheck.mockRejectedValueOnce(new Error('new row violates row-level security policy'))
+  fireEvent.click(box('friend'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('new row violates row-level security policy')
+  expect(box('friend')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('paints the saved copy before the server answers', () => {
+  peekDay.mockImplementation((d: string) => (d === THU ? { ...none, sunlight: true } : { ...none }))
+  peekWorkouts.mockReturnValue([wo(THU)])
+  getDay.mockReturnValue(new Promise(() => {}))
+  listDays.mockReturnValue(new Promise(() => {}))
+  listWorkouts.mockReturnValue(new Promise(() => {}))
+  render(<LifeEnergy now={local('08:59')} />)
+  expect(box('sunlight')).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByText('Loading…')).toBeNull()
+})
+
+test('a server error keeps the checks and shows the alert', async () => {
+  peekDay.mockReturnValue({ ...none })
+  peekWorkouts.mockReturnValue([])
+  getDay.mockRejectedValue(new Error('boom'))
+  listDays.mockResolvedValue({})
+  listWorkouts.mockResolvedValue([])
+  render(<LifeEnergy now={local('08:59')} />)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^boom$/)
+  expect(row('sunlight')).toBeInTheDocument()
+})
+
+// 20.12: add, edit (long-press / right-click), remove; rings wrap into balanced rows.
+const READ = { id: 'a1', title: 'Read 20 pages', label: 'Read', icon: 'book', deadline: '21:30', added_on: THU, removed_on: null }
+const dialog = () => screen.getByRole('dialog')
+const field = (name: string) => within(dialog()).getByLabelText(name) as HTMLInputElement
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+test('ring columns: up to 7 in a row, then rows kept about equally full', async () => {
+  const { ringColumns } = await import('./LifeEnergy')
+  expect([1, 7, 8, 9, 10, 13, 14, 15].map(ringColumns)).toEqual([1, 7, 4, 5, 5, 7, 7, 5])
+})
+
+test('+ Add opens a new item: the short name follows the name; Save stores it from today', async () => {
+  await show(local('08:59'))
+  fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
+  expect(within(dialog()).getByRole('heading')).toHaveTextContent('New item')
+  fireEvent.input(field('Name'), { target: { value: 'Read 20 pages' } })
+  expect(field('Short name · on the ring').value).toBe('Read')
+  fireEvent.input(field('Time'), { target: { value: '21:30' } })
+  fireEvent.click(within(dialog()).getByRole('radio', { name: 'book' }))
+  expect(within(dialog()).queryByRole('button', { name: 'Remove' })).toBeNull()
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveItem).toHaveBeenCalledTimes(1))
+  expect(saveItem.mock.calls[0][0]).toMatchObject({ title: 'Read 20 pages', label: 'Read', icon: 'book', deadline: '21:30', added_on: THU, removed_on: null })
+  expect(saveItem.mock.calls[0][0].id).toMatch(/^[0-9a-f-]{36}$/)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('an empty name is refused before saving', async () => {
+  await show(local('08:59'))
+  fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
+  fireEvent.input(field('Name'), { target: { value: 'Stretch' } })
+  fireEvent.input(field('Short name · on the ring'), { target: { value: '   ' } })
+  fireEvent.input(field('Name'), { target: { value: '' } })
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+  expect(within(dialog()).getByRole('alert')).toHaveTextContent('Name: 1 to 40 characters')
+  expect(saveItem).not.toHaveBeenCalled()
+})
+
+test('right-click on a row opens Edit with its values; a new time is saved under the same id', async () => {
+  await show(local('08:59'))
+  fireEvent.contextMenu(within(row('recharge')).getByText('Recharge'))
+  expect(within(dialog()).getByRole('heading')).toHaveTextContent('Edit')
+  expect(field('Name').value).toBe('Recharge')
+  expect(field('Time').value).toBe('19:15')
+  expect(within(dialog()).getByRole('radio', { name: 'leaf' })).toHaveAttribute('aria-checked', 'true')
+  fireEvent.input(field('Time'), { target: { value: '14:00' } })
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'recharge', title: 'Recharge', deadline: '14:00', removed_on: null })))
+})
+
+test('long-press (0.5 s) opens Edit, and the release does not tick', async () => {
+  await show(local('08:59'))
+  fireEvent.pointerDown(box('sunlight'), { clientX: 100, clientY: 100 })
+  await wait(LONG)
+  fireEvent.pointerUp(box('sunlight'))
+  fireEvent.click(box('sunlight'))
+  expect(field('Name').value).toBe('Sunlight')
+  expect(setCheck).not.toHaveBeenCalled()
+})
+
+test('a finger that moves (scrolling) does not open Edit; a short tap still ticks', async () => {
+  await show(local('08:59'))
+  fireEvent.pointerDown(row('parents'), { clientX: 100, clientY: 100 })
+  fireEvent.pointerMove(row('parents'), { clientX: 100, clientY: 130 })
+  await wait(LONG)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.pointerDown(box('parents'), { clientX: 100, clientY: 100 })
+  fireEvent.pointerUp(box('parents'))
+  fireEvent.click(box('parents'))
+  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'parents', true))
+})
+
+test('Remove asks once, then stops the item from today', async () => {
+  await show(local('08:59'))
+  fireEvent.contextMenu(row('friend'))
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Remove' }))
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Yes' }))
+  await waitFor(() => expect(saveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'friend', removed_on: THU })))
+})
+
+test('Workout can be edited but not removed', async () => {
+  await show(local('08:59'))
+  fireEvent.contextMenu(row('workout'))
+  expect(field('Name').value).toBe('Workout')
+  expect(within(dialog()).queryByRole('button', { name: 'Remove' })).toBeNull()
+  expect(dialog()).toHaveTextContent('Ticks itself when you log a workout.')
+})
+
+test('an added item is a row and a ring in time order; its tick saves under its id; 8 rings = 2 rows of 4', async () => {
+  itemRows.v = [READ]
+  await show(local('08:59'))
+  const ids = [...screen.getByTestId('checks').querySelectorAll('[data-check]')].map((r) => r.getAttribute('data-check'))
+  expect(ids.at(-1)).toBe('a1')
+  expect(row('a1')).toHaveTextContent('by 21:30')
+  fireEvent.click(box('a1'))
+  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'a1', true))
+  const grid = document.querySelector('.energy__rings') as HTMLElement
+  expect(grid.querySelectorAll('.ring--s')).toHaveLength(8)
+  expect(grid.style.gridTemplateColumns).toMatch(/^repeat\(4,/)
+})
+
+test('a removed item leaves today but keeps its History filter', async () => {
+  itemRows.v = [{ ...READ, added_on: '2026-12-21', removed_on: THU }]
+  await show(local('08:59'))
+  expect(row('a1')).toBeNull()
+  const filter = screen.getByLabelText('Filter') as HTMLSelectElement
+  expect([...filter.options].map((o) => o.textContent)).toContain('Read 20 pages · removed')
+})
+
+// Review fixes (20.12).
+test('a new item starts with the star icon selected', async () => {
+  await show(local('08:59'))
+  fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
+  expect(within(dialog()).getByRole('radio', { name: 'star' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('added after its time today: it starts tomorrow and says so', async () => {
+  await show(local('21:00'))
+  fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
+  fireEvent.input(field('Name'), { target: { value: 'Vitamins' } })
+  fireEvent.input(field('Time'), { target: { value: '09:00' } })
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveItem).toHaveBeenCalledWith(expect.objectContaining({ title: 'Vitamins', added_on: '2026-12-25' })))
+  expect(await screen.findByRole('status')).toHaveTextContent('Vitamins starts tomorrow')
+})
+
+test('a text drag that ends on the backdrop does not close the pop-up; a tap on the backdrop does', async () => {
+  await show(local('08:59'))
+  fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
+  const backdrop = dialog().parentElement as HTMLElement
+  fireEvent.pointerDown(field('Name'))
+  fireEvent.click(backdrop)
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  fireEvent.pointerDown(backdrop)
+  fireEvent.click(backdrop)
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('History rest-day line uses the renamed Workout title', async () => {
+  itemRows.v = [{ id: 'workout', title: 'Training', label: 'Training', icon: 'dumbbell', deadline: '17:00', added_on: THU, removed_on: null }]
+  await show(local('08:59'), {}, {}, [wo('2026-12-23')])
+  fireEvent.click(screen.getByTestId('hist-month').querySelector(`[data-day="${THU}"]`) as HTMLElement)
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('Training · rest day')
+})

@@ -1,0 +1,109 @@
+/* Friends (20.12): search + 3 filters, rows, profile. Brand 2B colours; green/red only for likes/dislikes. */
+.friends { display: flex; flex-direction: column; gap: 12px; }
+.friends .screen__title { margin-bottom: 4px; }
+
+.fr-search { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; background: #16181B; border-radius: var(--r-ctl, 14px); box-shadow: inset 0 0 0 1px #2C3038; }
+.fr-search:focus-within { box-shadow: inset 0 0 0 1px #2F8CFF; }
+.fr-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; color: #FFFFFF; font: 400 16px Geist, sans-serif; outline: none; }
+.fr-search input::placeholder { color: #8A939C; }
+.fr-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fr-filters .dd { font-size: 13px; padding-left: 10px; padding-right: 24px; background-position: right 8px center; }
+.fr-count { margin: 4px 0 0 12px; font: 600 13px Geist, sans-serif; color: #9BA3AF; }
+
+.fr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fr-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; background: #16181B; color: #FFFFFF; text-decoration: none; border-radius: var(--r-row, 18px); }
+.fr-row:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.fr-row__ini { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #202328; display: grid; place-items: center; font: 600 15px Geist, sans-serif; }
+.fr-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-row__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.fr-row__sub { font-size: 13px; color: #9BA3AF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-row__bday { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #1666E0; font: 700 12px Geist, sans-serif; }
+/* 20.12: the whole row carries the closeness. Friend = brand yellow (ink text 12.7:1), Close friend = brand blue
+   (white 5.24:1, sub-line #F0F5FF 4.79:1); Acquaintance keeps the dark row. On the blue row the birthday chip goes dark so it still reads. */
+.fr-row--friend { background: #FFC83D; color: #0B0C0C; }
+.fr-row--friend .fr-row__sub { color: #4A4128; }
+.fr-row--friend .fr-row__ini { background: rgba(11, 12, 12, .12); }
+.fr-row--friend .fr-row__bday { color: #FFFFFF; }
+.fr-row--close { background: #1666E0; }
+.fr-row--close .fr-row__sub { color: #F0F5FF; }
+.fr-row--close .fr-row__ini, .fr-row--close .fr-row__bday { background: rgba(0, 0, 0, .25); }
+
+.fr-bar, .fr-mini { display: flex; }
+.fr-bar input, .fr-mini input { flex: 1; min-width: 0; min-height: 50px; padding: 0 16px; border: 0; border-radius: var(--r-ctl, 14px); background: #202328; color: #FFFFFF; font: 400 16px Geist, sans-serif; }
+.fr-mini input { min-height: 44px; background: transparent; box-shadow: inset 0 0 0 1px #2C3038; }
+.fr-bar input::placeholder, .fr-mini input::placeholder { color: #8A939C; }
+.fr-bar input:focus-visible, .fr-mini input:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+/* Profile */
+.fr-top { display: flex; justify-content: space-between; align-items: center; }
+.fr-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; color: #9BA3AF; font: 600 15px Geist, sans-serif; text-decoration: none; }
+.fr-back:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.fr-edit { min-height: 40px; padding: 0 18px; }
+.fr-name { padding-right: 0; overflow-wrap: anywhere; }
+.fr-nick { margin: -4px 0 0; color: #9BA3AF; }
+.fr-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-line { margin: 0; display: flex; align-items: center; gap: 8px; color: #9BA3AF; font-size: 15px; }
+
+.fr-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #202328; color: #E6E8EB; font: 500 14px/1.2 Geist, sans-serif; overflow-wrap: anywhere; }
+.fr-chip--like { background: rgba(30, 158, 90, .22); color: #6FE0A0; font-weight: 600; }
+.fr-chip--dislike { background: rgba(196, 43, 51, .26); color: #FF9AA0; font-weight: 600; }
+.fr-chip--gift { background: rgba(47, 140, 255, .2); color: #9CC8FF; font-weight: 600; }
+.fr-chip--on-blue { background: rgba(0, 0, 0, .25); color: #FFFFFF; }
+/* 20.12: the closeness chip on the profile, same colours as the list rows. */
+.fr-chip--friend { background: #FFC83D; color: #0B0C0C; font-weight: 600; }
+.fr-chip--close { background: #1666E0; color: #FFFFFF; font-weight: 600; }
+.fr-chip__x { margin-right: -8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
+.fr-chip__x:focus-visible { outline: 2px solid #2F8CFF; }
+
+.fr-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; }
+.fr-card--bday { background: #1666E0; }
+.fr-card__kicker { display: inline-flex; align-items: center; gap: 6px; font: 600 13px Geist, sans-serif; opacity: .9; }
+.fr-card__big { font: 600 22px/1.2 Geist, sans-serif; letter-spacing: -0.02em; margin-bottom: 4px; }
+
+.fr-sec { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.fr-sec__title { margin: 0 0 0 12px; font: 600 13px/1 Geist, sans-serif; letter-spacing: 0; color: #9BA3AF; }
+.fr-sec--like .fr-sec__title { color: #6FE0A0; }
+.fr-sec--dislike .fr-sec__title { color: #FF9AA0; }
+.fr-sec--gift .fr-sec__title { color: #9CC8FF; }
+.fr-quiet { margin: 0 0 0 12px; font-size: 14px; color: #9BA3AF; }
+.fr-block { margin: 0; padding: 14px 16px; background: #16181B; white-space: pre-line; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.fr-block a { color: #9CC8FF; }
+
+.fr-todo { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; background: #16181B; border-radius: var(--r-row, 18px); color: #FFFFFF; text-decoration: none; }
+.fr-todo.is-done { opacity: .45; }
+.fr-todo.is-done .fr-todo__title { text-decoration: line-through; }
+.fr-todo .icon-box { width: 40px; height: 40px; }
+.fr-todo__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-todo__title { font-weight: 600; overflow-wrap: anywhere; }
+.fr-todo__sub { font-size: 12px; color: #9BA3AF; }
+
+.fr-area { min-height: 76px; padding: 10px 12px; border: 0; border-radius: var(--r-ctl, 14px); background: #202328; color: #FFFFFF; font: 400 16px/1.4 Geist, sans-serif; resize: vertical; width: 100%; box-sizing: border-box; }
+.fr-area:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.meal-form__field select.dd { min-height: 46px; font-size: 15px; }
+
+/* 20.12: days together, special dates, details, times together, Together since. */
+.fr-row__chips { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.fr-together { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px; background: color-mix(in oklab, #1666E0 26%, #16181B); border-radius: var(--r-row, 18px); color: #CFE2F5; font-size: 15px; }
+.fr-together b { color: #FFFFFF; font-weight: 600; }
+.fr-tap { width: 100%; border: 0; color: #FFFFFF; text-align: left; font: inherit; cursor: pointer; }
+.fr-tap:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.fr-card.fr-tap { border-radius: var(--r-card, 20px); }
+.fr-drow { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; background: #16181B; border-radius: var(--r-row, 18px); font-size: 15px; }
+.fr-drow__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fr-drow__text--wrap { white-space: pre-line; line-height: 1.4; }
+.fr-drow__text b { font-weight: 600; }
+.fr-dsec { display: flex; flex-direction: column; gap: 6px; }
+.fr-dsec__title { margin: 4px 0 0 12px; font: 600 14px/1.2 Geist, sans-serif; color: #E6E8EB; overflow-wrap: anywhere; }
+.fr-add { align-self: flex-start; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #9CC8FF; font: 600 14px Geist, sans-serif; cursor: pointer; }
+.fr-add:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.fr-since { display: flex; flex-direction: column; gap: 6px; }
+.fr-clear { align-self: flex-start; min-height: 40px; padding: 0 16px; }
+/* Remove? Yes: the inline confirm in the profile's edit sheets, like a to-do's Delete (D5, review 20.12). */
+.fr-confirm { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.fr-confirm .btn-secondary { flex: 1; }
+
+/* 20.12: a Details line with a link gets an Open button under it (a link can't sit inside the row's button). */
+.fr-dline { display: flex; flex-direction: column; gap: 4px; }
+.fr-open { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; color: #2F8CFF; font-size: 15px; font-weight: 600; text-decoration: none; border-radius: var(--r-control, 14px); }
+.fr-open:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }

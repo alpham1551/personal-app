@@ -1,0 +1,136 @@
+/* Brand 2B "thumb console" (gate 2, 20.12.2026). Loaded last: shape, depth and motion on top of the
+   colours set in each file. Visual only: no selector here changes what is shown or what a tap does.
+   Palette: ground #0B0C0C · card #16181B · raised #202328 · line #2C3038 · quiet text #9BA3AF ·
+   blue card #1666E0 (white 5.24:1) · blue text #2F8CFF · warning #FFC83D (ink text) · bad #C42B33 (white 5.61:1). */
+:root {
+  --r-card: 20px; --r-row: 18px; --r-ctl: 14px; --r-pill: 999px;
+  --spring: linear(0, .25 9%, .6 20%, .88 33%, 1.02 46%, 1.04 56%, 1.01 72%, 1);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --console-h: 72px; /* the next-action card docked in the console (Today) */
+}
+
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; }
+.screen__title { font-weight: 600; letter-spacing: -0.035em; }
+
+/* ---- Shape: rounded cards, rows, controls ---------------------------------------------- */
+.alert, .soon, .offline-banner, .stat, .goal, .weeks, .week-form, .cal-card, .first-thing, .meas-card, .zone-card,
+.hist__day, .wo-card, .wo-log, .wo-new, .use-chart, .week-form__bf,
+.card-edit, .gl-row, .fr-card, .fr-block, .wo-hist__row, .next-row { border-radius: var(--r-card); }
+.then__row, .next7__row, .check, .meal-row, .groc-row, .todo-row { border-radius: var(--r-row); }
+.sw { border-radius: var(--r-row); }
+.sw__row > * { border-radius: inherit; }
+.alert, .offline-banner { border-left: 0; }
+.offline-banner { box-shadow: inset 0 0 0 1px #FFC83D; }
+.alert { box-shadow: inset 0 0 0 1px #C42B33; }
+
+button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
+.btn-primary, .btn-secondary, .first-thing__btn, .today__undo-btn, .wo-btn, .groc-btn--add, .groc-btn--more { border-radius: var(--r-pill); }
+.field input, .dd { border-bottom: 0; box-shadow: inset 0 0 0 1px #2C3038; }
+.field input:focus-visible, .dd:focus-visible { box-shadow: inset 0 0 0 1px #2F8CFF; }
+.btn-secondary { border: 0; box-shadow: inset 0 0 0 1.5px #9BA3AF; }
+.btn-primary { transition: transform .12s var(--ease), filter .12s; }
+.btn-primary:active, .btn-secondary:active { transform: scale(.97); }
+
+.tabs, .seg3, .todo-seg { border-radius: var(--r-ctl); }
+.tabs__tab, .seg3 button, .todo-seg__btn { border-radius: 10px; transition: background-color .2s, color .2s; }
+.chip, .fr-chip, .todo-chip, .bottom-bar__badge { border-radius: var(--r-pill); }
+.icon-box { border-radius: 50%; width: 40px; height: 40px; background: #202328; }
+.sheet__close, .hist__arrow { border-radius: 50%; }
+.cal-card__track, .cal-card__fill, .goal__track, .goal__fill, .wo-prog, .wo-prog__fill { border-radius: var(--r-pill); }
+.week-day, .hm__grid button, .hw__grid button, .hm__grid span { border-radius: 10px; }
+.ya__grid i { border-radius: 2px; }
+.cal-hist__bar, .use-chart__bar { border-radius: 6px 6px 2px 2px; }
+
+/* Cards sit on the ground with a hairline of light on top instead of the old offset shadow. */
+.then__row, .next7__row, .check, .stat, .goal, .weeks, .week-form, .hist__day, .soon { box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.cal-card { box-shadow: inset 0 0 0 1px color-mix(in oklab, #1666E0 50%, transparent); }
+
+/* ---- Section labels: quiet sentence case, no rule, no pixels ----------------------------- */
+.section-label { border-bottom: 0; padding: 8px 0 0 12px; font: 600 13px/1 Geist, sans-serif; letter-spacing: 0; text-transform: none; color: #9BA3AF; }
+.section-label__pixels { display: none; }
+
+/* ---- The ring: yellow cap, then into the system blue; the dot rides the tip ---------------- */
+.ring__arc {
+  background:
+    conic-gradient(transparent 0 calc(var(--p) * 1%), #202328 calc(var(--p) * 1% + 0.4%) 100%),
+    conic-gradient(in oklab, #2C3038 0%, #FFC83D 30%, #9CC8FF 62%, #2F8CFF 100%);
+}
+.ring__dot { background: #7DB6FF; }
+.ring__disc { animation-duration: .45s; transition-duration: .45s; }
+.cal-card__fill { animation-duration: .45s; background: #FFFFFF; }
+
+/* ---- Tick: a circle that fills while pressed --------------------------------------------- */
+.tick__box { width: 28px; height: 28px; border-radius: 50%; border-color: #9BA3AF; transition: transform 90ms var(--ease), background-color 90ms, border-color 90ms; }
+.tick:active .tick__box { transform: scale(.9); background: #FFFFFF; border-color: #FFFFFF; }
+.tick__box.is-on { border-color: #FFFFFF; }
+.first-thing .tick__box, .meas-card .tick__box { width: 34px; height: 34px; border-width: 2.5px; border-color: #FFFFFF; }
+
+/* ---- The console: bottom bar (all screens) ------------------------------------------------ */
+.bottom-bar {
+  left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 8px; gap: 0;
+  background: #16181B; border-radius: 30px;
+  box-shadow: inset 0 0 0 1px #2C3038, inset 0 1px 0 rgba(255,255,255,.08), 0 16px 40px rgba(0,0,0,.6);
+}
+.bottom-bar__link { border-radius: var(--r-pill); }
+.bottom-bar__link::before {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+  background: #1666E0; transform: scale(.4); opacity: 0; transition: transform .45s var(--spring), opacity .2s;
+}
+.bottom-bar__link svg { position: relative; z-index: 1; }
+.bottom-bar__link.is-current { background: transparent; }
+.bottom-bar__link.is-current::before { transform: none; opacity: 1; }
+.bottom-bar__badge { z-index: 2; top: 2px; right: calc(50% - 26px); box-shadow: 0 0 0 2px #16181B; }
+
+/* ---- Today: the next action docks into the console, under the right thumb ------------------ */
+.today > .first-thing {
+  position: fixed; z-index: 11; left: 18px; right: 18px; bottom: calc(12px + 64px + env(safe-area-inset-bottom));
+  min-height: var(--console-h); padding: 12px 8px 12px 14px; border-radius: 22px;
+}
+.screen:has(.today > .first-thing) { padding-bottom: calc(106px + var(--console-h) + 24px); }
+body:has(.today > .first-thing) .bottom-bar { padding-top: calc(var(--console-h) + 16px); }
+.first-thing__title { font-weight: 650; font-size: 21px; letter-spacing: -0.015em; }
+.first-thing__due { font-size: 14px; color: #FFFFFF; }
+.first-thing--done { min-height: var(--console-h); color: #9BA3AF; background: #202328; }
+.first-thing .icon-box { background: rgba(255,255,255,.18); }
+.today > .first-thing { animation: console-in .45s var(--spring) both; }
+@keyframes console-in { from { transform: translateY(18px) scale(.96); opacity: 0; } }
+/* Toast and offline banner sit above the console so nothing is covered. */
+body:has(.today > .first-thing) .today__undo { bottom: calc(12px + 64px + var(--console-h) + 24px + env(safe-area-inset-bottom)); }
+body:has(.today > .first-thing) .offline-banner { bottom: calc(12px + 64px + var(--console-h) + 24px + env(safe-area-inset-bottom)); }
+.today__undo { border-radius: 16px; background: #202328; color: #F5F7FA; box-shadow: inset 0 0 0 1px #2C3038, 0 8px 24px rgba(0,0,0,.5); animation: toast-in .26s var(--ease) both; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+.today__undo-btn { color: #2F8CFF; }
+
+/* ---- Sheets ------------------------------------------------------------------------------- */
+.sheet__panel { border-radius: 28px 28px 0 0; animation: sheet-up .32s var(--ease) both; }
+.sheet { animation: fade .2s ease both; }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---- Screens open with a short rise, rows 30 ms apart -------------------------------------- */
+/* 21.12: backwards, not both: a held end state keeps a transform on the element, which pins every fixed
+   layer inside it (pop-ups, toasts) to that box instead of the screen. */
+.screen > * > * { animation: rise .26s var(--ease) backwards; }
+.screen > * > *:nth-child(2) { animation-delay: .03s; } .screen > * > *:nth-child(3) { animation-delay: .06s; }
+.screen > * > *:nth-child(4) { animation-delay: .09s; } .screen > * > *:nth-child(5) { animation-delay: .12s; }
+.screen > * > *:nth-child(n+6) { animation-delay: .15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- Fixes after the first screenshots ------------------------------------------------------ */
+/* Ground behind and just above the console, so rows never show under or beside it. */
+body::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; pointer-events: none;
+  height: calc(12px + 64px + 28px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #0B0C0C calc(100% - 28px), rgba(11, 12, 12, 0));
+}
+body:has(.today > .first-thing)::after { height: calc(12px + 64px + var(--console-h) + 16px + 28px + env(safe-area-inset-bottom)); }
+body:not(:has(.bottom-bar))::after { display: none; }
+.todos__bar, .groc-add__bar { border-radius: var(--r-ctl); }
+.wo__day { border-radius: 10px; }
+.card-me__mark { border-radius: 16px; }
+.card-toast { border-radius: 16px; }
+.card-edit { border-radius: 0; }

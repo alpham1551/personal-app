@@ -1,0 +1,40 @@
+.card-me { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
+.card-me__mark { flex: none; width: 56px; height: 56px; display: grid; place-items: center; background: #1666E0; font: 700 20px/1 Geist, sans-serif; }
+.card-me__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.card-me__text strong { font-size: 18px; }
+.card-me__text span { color: #9BA3AF; font-size: 14px; overflow-wrap: anywhere; }
+
+.card-panel { display: flex; flex-direction: column; align-items: center; }
+.card-qr { margin: 18px 0 10px; width: min(260px, 72vw); aspect-ratio: 1; }
+.card-qr .qr { display: block; width: 100%; height: 100%; }
+.card-link { margin: 6px 0 16px; color: #9BA3AF; font-size: 14px; text-align: center; overflow-wrap: anywhere; }
+.card-actions { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.card-note { margin: 16px 0; color: #9BA3AF; font-size: 16px; }
+.card-edit { margin-top: 22px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid #2C3038; background: transparent; color: #9BA3AF; font: 600 15px Geist, sans-serif; text-align: left; cursor: pointer; }
+.card-edit:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+
+.card-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; margin: 0; padding: 10px 16px; background: #FFFFFF; color: #0B0C0C; font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+/* 20.12: Private info behind a switch. */
+.priv { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+.priv-switch { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 0; border-radius: var(--r-card, 20px); background: #16181B; color: #FFFFFF; text-align: left; cursor: pointer; font: inherit; }
+.priv-switch:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.priv-switch__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.priv-switch__text strong { font-size: 16px; }
+.priv-switch__text span { font-size: 13px; color: #9BA3AF; }
+.priv-switch__track { flex: none; width: 52px; height: 32px; padding: 3px; box-sizing: border-box; border-radius: 999px; background: #2C3038; display: flex; transition: background-color .2s; }
+.priv-switch__knob { width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; transition: transform .2s var(--ease, ease); }
+.priv-switch.is-on .priv-switch__track { background: #1666E0; }
+.priv-switch.is-on .priv-switch__knob { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .priv-switch__track, .priv-switch__knob { transition: none; } }
+.priv-lines { display: flex; flex-direction: column; gap: 8px; }
+.priv-line { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 4px; background: #16181B; border-radius: var(--r-row, 18px); }
+.priv-line__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 0; background: transparent; color: #FFFFFF; text-align: left; cursor: pointer; font: inherit; }
+.priv-line__main:focus-visible, .priv-line__copy:focus-visible, .priv-add:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.priv-line__label { font-size: 13px; color: #9BA3AF; }
+.priv-line__value { font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.priv-line__value.is-empty { color: #8A939C; font-size: 14px; }
+.priv-line__copy { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #202328; color: #FFFFFF; font: 600 13px Geist, sans-serif; cursor: pointer; }
+.priv-add { align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #9CC8FF; font: 600 15px Geist, sans-serif; cursor: pointer; }
+.priv-area { min-height: 76px; padding: 10px 12px; border: 0; border-radius: var(--r-ctl, 14px); background: #202328; color: #FFFFFF; font: 400 16px/1.4 Geist, sans-serif; resize: vertical; width: 100%; box-sizing: border-box; }
