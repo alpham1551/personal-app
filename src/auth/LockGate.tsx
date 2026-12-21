@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { supabase } from '../data/supabase'
 import {
-  checkFingerprint, fingerprintAvailable, forgetFingerprint, hasFingerprint, needsUnlock, registerFingerprint,
+  checkFingerprint, fingerprintAvailable, forgetFingerprint, hasFingerprint, markUnlocked, needsUnlock, registerFingerprint,
 } from './deviceLock'
 import { OFFER_FLAG, clearLoggedIn, isSessionLive } from './session'
 
@@ -10,11 +10,12 @@ type State = 'starting' | 'locked' | 'checking' | 'setup' | 'open' | 'leaving'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-/** Runs only while signed in. Phone with a passkey: fingerprint on open and after 5 min away. Otherwise: this browser session only. */
+/** Runs only while signed in. Phone with a passkey: fingerprint (or password) once a day, on the first open or return of the day. Otherwise: this browser session only. */
 export function LockGate({ children }: { children: ComponentChildren }) {
   const [state, setState] = useState<State>('starting')
   const [error, setError] = useState<string | null>(null)
-  const hiddenAt = useRef<number | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
   const busy = useRef(false)
 
   async function unlock() {
@@ -24,6 +25,7 @@ export function LockGate({ children }: { children: ComponentChildren }) {
     setState('checking')
     try {
       await checkFingerprint()
+      markUnlocked()
       setState('open')
     } catch (e) {
       setError(message(e))
@@ -44,6 +46,7 @@ export function LockGate({ children }: { children: ComponentChildren }) {
     setError(null)
     try {
       await registerFingerprint()
+      markUnlocked()
       sessionStorage.removeItem(OFFER_FLAG)
       setState('open')
     } catch (e) {
@@ -59,7 +62,7 @@ export function LockGate({ children }: { children: ComponentChildren }) {
   useEffect(() => {
     let alive = true
     ;(async () => {
-      if (hasFingerprint()) return unlock()
+      if (hasFingerprint()) return needsUnlock() ? unlock() : setState('open')
       if (!isSessionLive()) {
         setState('leaving')
         await supabase.auth.signOut({ scope: 'local' })
@@ -70,13 +73,8 @@ export function LockGate({ children }: { children: ComponentChildren }) {
     })()
 
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt.current = Date.now()
-      } else {
-        const away = needsUnlock(hiddenAt.current, Date.now())
-        hiddenAt.current = null
-        if (away && hasFingerprint()) unlock()
-      }
+      // Only from 'open': the fingerprint prompt itself can hide the page, and must not ask again when it closes.
+      if (document.visibilityState === 'visible' && stateRef.current === 'open' && hasFingerprint() && needsUnlock()) unlock()
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => { alive = false; document.removeEventListener('visibilitychange', onVisibility) }

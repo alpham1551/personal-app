@@ -7,7 +7,7 @@ const lock = vi.hoisted(() => ({ checkFingerprint: vi.fn(), registerFingerprint:
 vi.mock('./deviceLock', async orig => ({ ...(await orig<typeof import('./deviceLock')>()), ...lock }))
 
 import { LockGate } from './LockGate'
-import { OFFER_FLAG, isSessionLive, markSessionLive, clearLoggedIn } from './session'
+import { OFFER_FLAG, isSessionLive, markLoggedIn, markSessionLive, clearLoggedIn } from './session'
 
 const Shell = () => <nav aria-label="Sections" />
 let visibility = 'visible'
@@ -20,7 +20,7 @@ beforeEach(() => {
   lock.fingerprintAvailable.mockResolvedValue(true)
   auth.signOut.mockResolvedValue({ error: null })
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
 const withPasskey = () => localStorage.setItem('unlock-credential', 'AQI')
 
@@ -39,28 +39,59 @@ test('stays locked when the fingerprint fails, error verbatim', async () => {
   expect(screen.getByRole('button', { name: 'Unlock with fingerprint' })).toBeInTheDocument()
 })
 
-test('fingerprint asked after 5 min hidden', async () => {
+const at = (iso: string) => vi.setSystemTime(new Date(iso))
+
+test('21.12: asked once a day: a reload and hours in the background the same day do not ask', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] }); at('2026-12-21T07:00:00+02:00')
+  withPasskey(); lock.checkFingerprint.mockResolvedValue(undefined)
+  const first = render(<LockGate><Shell /></LockGate>)
+  await screen.findByRole('navigation')
+  setVisible('hidden')
+  at('2026-12-21T23:50:00+02:00')
+  setVisible('visible')
+  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  first.unmount()
+  render(<LockGate><Shell /></LockGate>)
+  expect(await screen.findByRole('navigation')).toBeInTheDocument()
+  expect(lock.checkFingerprint).toHaveBeenCalledTimes(1)
+})
+
+test('21.12: asked again on the first return of the next day', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] }); at('2026-12-21T23:50:00+02:00')
   withPasskey(); lock.checkFingerprint.mockResolvedValueOnce(undefined).mockReturnValueOnce(new Promise(() => {}))
-  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
   render(<LockGate><Shell /></LockGate>)
   await screen.findByRole('navigation')
   setVisible('hidden')
-  now.mockReturnValue(1_000_000 + 5 * 60_000)
+  at('2026-12-22T00:05:00+02:00')
   setVisible('visible')
   await waitFor(() => expect(lock.checkFingerprint).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole('navigation')).toBeNull()
 })
 
-test('not asked after 1 min hidden', async () => {
-  withPasskey(); lock.checkFingerprint.mockResolvedValue(undefined)
-  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
-  render(<LockGate><Shell /></LockGate>)
-  await screen.findByRole('navigation')
-  setVisible('hidden')
-  now.mockReturnValue(1_000_000 + 60_000)
-  setVisible('visible')
+test('21.12: a failed fingerprint does not count as unlocked, and the prompt closing does not ask by itself', async () => {
+  withPasskey(); lock.checkFingerprint.mockRejectedValue(new Error('cancelled'))
+  const first = render(<LockGate><Shell /></LockGate>)
+  await screen.findByRole('alert')
+  setVisible('hidden'); setVisible('visible')
   expect(lock.checkFingerprint).toHaveBeenCalledTimes(1)
-  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  first.unmount()
+  render(<LockGate><Shell /></LockGate>)
+  await screen.findByRole('alert')
+  expect(lock.checkFingerprint).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test('21.12: a password login counts for the day; a refused login does not', async () => {
+  withPasskey(); lock.checkFingerprint.mockReturnValue(new Promise(() => {}))
+  markLoggedIn(); sessionStorage.clear()
+  const first = render(<LockGate><Shell /></LockGate>)
+  expect(await screen.findByRole('navigation')).toBeInTheDocument()
+  expect(lock.checkFingerprint).not.toHaveBeenCalled()
+  first.unmount()
+  clearLoggedIn()
+  render(<LockGate><Shell /></LockGate>)
+  await waitFor(() => expect(lock.checkFingerprint).toHaveBeenCalledTimes(1))
+  expect(screen.queryByRole('navigation')).toBeNull()
 })
 
 test('use password signs out and forgets passkey', async () => {

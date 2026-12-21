@@ -1,8 +1,10 @@
 // Fingerprint lock with the browser's passkey support (WebAuthn, platform authenticator).
 // Verification happens on the device; this is a screen lock, not encryption.
+import { bucharestDate } from '../health/measure'
 
 const KEY = 'unlock-credential'
-export const LOCK_AFTER_MS = 5 * 60_000
+/** The day (Bucharest, yyyy-mm-dd) this device was last unlocked by fingerprint or password. */
+const DAY_KEY = 'unlocked-day'
 
 const toB64 = (buf: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -12,8 +14,17 @@ const fromB64 = (s: string) => {
 }
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n))
 
-export function needsUnlock(hiddenAt: number | null, now: number): boolean {
-  return hiddenAt !== null && now - hiddenAt >= LOCK_AFTER_MS
+/** 21.12: the lock asks once a day, on the first open of the day. */
+export function needsUnlock(now: Date = new Date()): boolean {
+  return localStorage.getItem(DAY_KEY) !== bucharestDate(now)
+}
+
+export function markUnlocked(now: Date = new Date()): void {
+  localStorage.setItem(DAY_KEY, bucharestDate(now))
+}
+
+export function clearUnlocked(): void {
+  localStorage.removeItem(DAY_KEY)
 }
 
 export function hasFingerprint(): boolean {

@@ -1,3 +1,5 @@
+import { clearUnlocked, markUnlocked } from './deviceLock'
+
 /**
  * "Logged in during this browser session": a session cookie (no expiry), shared by every tab
  * and window, cleared when the browser closes. sessionStorage would be per tab.
@@ -18,10 +20,12 @@ export function markSessionLive(): void {
 
 export function markLoggedIn(): void {
   markSessionLive()
+  markUnlocked() // the password counts as today's unlock
   sessionStorage.setItem(OFFER_FLAG, '1')
 }
 
 export function clearLoggedIn(): void {
   document.cookie = `${COOKIE}=; path=/; Max-Age=0; SameSite=Strict${secure()}`
   sessionStorage.removeItem(OFFER_FLAG)
+  clearUnlocked()
 }

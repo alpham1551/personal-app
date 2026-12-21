@@ -1,13 +1,15 @@
 import { vi } from 'vitest'
-import { needsUnlock, registerFingerprint, checkFingerprint, hasFingerprint, forgetFingerprint, LOCK_AFTER_MS } from './deviceLock'
+import { needsUnlock, markUnlocked, clearUnlocked, registerFingerprint, checkFingerprint, hasFingerprint, forgetFingerprint } from './deviceLock'
 
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
-test('lock after 5 minutes away', () => {
-  expect(LOCK_AFTER_MS).toBe(5 * 60_000)
-  expect(needsUnlock(null, 10_000_000)).toBe(false)
-  expect(needsUnlock(0, 60_000)).toBe(false)
-  expect(needsUnlock(0, 5 * 60_000)).toBe(true)
+test('21.12: one unlock lasts until midnight in Bucharest', () => {
+  expect(needsUnlock(new Date('2026-12-21T08:00:00+02:00'))).toBe(true)
+  markUnlocked(new Date('2026-12-21T08:00:00+02:00'))
+  expect(needsUnlock(new Date('2026-12-21T23:59:00+02:00'))).toBe(false)
+  expect(needsUnlock(new Date('2026-12-22T00:01:00+02:00'))).toBe(true)
+  clearUnlocked()
+  expect(needsUnlock(new Date('2026-12-21T08:00:00+02:00'))).toBe(true)
 })
 
 test('register stores the credential and asks for the platform authenticator with verification', async () => {
