@@ -37,7 +37,7 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 .icon-box { border-radius: 50%; width: 40px; height: 40px; background: #202328; }
 .sheet__close, .hist__arrow { border-radius: 50%; }
 .cal-card__track, .cal-card__fill, .goal__track, .goal__fill, .wo-prog, .wo-prog__fill { border-radius: var(--r-pill); }
-.week-day, .hm__grid button, .hw__grid button, .hm__grid span { border-radius: 10px; }
+.hm__grid button, .hw__grid button, .hm__grid span { border-radius: 10px; }
 .ya__grid i { border-radius: 2px; }
 .cal-hist__bar, .use-chart__bar { border-radius: 6px 6px 2px 2px; }
 

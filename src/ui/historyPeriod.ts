@@ -17,7 +17,15 @@ export function period(view: HistoryView, anchor: string): Period {
   const y = Number(anchor.slice(0, 4)), m = Number(anchor.slice(5, 7))
   if (view === 'year') return { start: `${y}-01-01`, end: `${y}-12-31`, title: String(y) }
   if (view === 'month') return { start: `${anchor.slice(0, 7)}-01`, end: toIso(Date.UTC(y, m, 0)), title: `${MONL[m - 1]} ${y}` }
-  const start = addDays(anchor, -weekdayIdx(anchor)), end = addDays(start, 6)
+  return span(addDays(anchor, -weekdayIdx(anchor)))
+}
+
+/** The 7 days that end on `end`, whatever its weekday (21.12: Life energy's Week view). */
+export const last7 = (end: string): Period => span(addDays(end, -6))
+
+/** 7 days from `start`, with their title. */
+function span(start: string): Period {
+  const end = addDays(start, 6)
   const sm = Number(start.slice(5, 7)), em = Number(end.slice(5, 7))
   const title = sm === em
     ? `${Number(start.slice(8))}–${Number(end.slice(8))} ${MON[em - 1]} ${end.slice(0, 4)}`

@@ -68,3 +68,18 @@ test('tap a day shows what it held; the filter changes the colours and the legen
   expect(screen.getByText('Not done')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /19 Dec/ })).toHaveAttribute('data-state', 'done')
 })
+
+test('21.12 recent: opens on the last 7 days; ◀ ▶ move 7 days; back from Month it is the last 7 days again', () => {
+  const { onRange } = show({ first: '2025-01-01', today: '2026-12-22', recent: true })
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('16–22 Dec 2026')
+  expect(onRange).toHaveBeenCalledWith('2026-12-16', '2026-12-22')
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('9–15 Dec 2026')
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('16–22 Dec 2026')
+  fireEvent.click(screen.getByRole('button', { name: 'Month' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Week' }))
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('16–22 Dec 2026')
+})

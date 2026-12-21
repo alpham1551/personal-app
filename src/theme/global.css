@@ -234,15 +234,6 @@ a { color: inherit; }
 .check.is-done .check__title { text-decoration: line-through; }
 .check__title { flex: 1; font-size: 16px; font-weight: 700; min-width: 0; }
 .check__chip { flex: none; font-size: 13px; font-weight: 700; }
-.week-strip { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
-.week-strip__title { font-size: 13px; font-weight: 600; }
-.week-strip__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.week-day { height: 44px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #FFFFFF; min-width: 0; white-space: nowrap; }
-.week-day--blank { background: transparent; color: #5A6168; }
-.week-day--future { background: transparent; color: #9BA3AF; border: 2px dashed #3A3F45; }
-.week-day--good { background: #1666E0; }
-.week-day--warn { background: #FFC83D; color: #0B0C0C; }
-.week-day--late { background: #C42B33; }
 
 /* Today (prototype v3 Main) */
 .today { display: flex; flex-direction: column; gap: 14px; }

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Icon } from './icons'
-import { daysOf, move, MONTH_SHORT, period, weekdayIdx, yearCells, type HistoryView } from './historyPeriod'
+import { daysOf, last7, move, MONTH_SHORT, period, weekdayIdx, yearCells, type HistoryView } from './historyPeriod'
 
 /** good/warn/late = a Life energy zone; done/miss = one check, exercise or workout; none = no data or future. */
 export type CellState = 'good' | 'warn' | 'late' | 'done' | 'miss' | 'none'
@@ -22,25 +22,30 @@ type Props = {
   detail: (day: string, filter: string) => ComponentChildren
   /** Called with each period shown, so the screen can load that whole range. */
   onRange?: (start: string, end: string) => void
+  /** 21.12: opens on Week, and Week = the last 7 days up to today (◀ ▶ move 7 days) instead of Monday–Sunday. */
+  recent?: boolean
 }
 
 /**
  * One shared History grid (F4): GitHub style, one square per day. View Year / Month / Week, a filter
- * dropdown and ◀ ▶ in one row above it. Opens on Month, the current month, the first filter.
+ * dropdown and ◀ ▶ in one row above it. Opens on Month, the current month, the first filter
+ * (`recent`: on the last 7 days).
  * The year fits 360 px with no sideways scrolling (53 columns of ~5 px squares).
  */
-export function HistoryGrid({ today, first, filters, cell, detail, onRange }: Props) {
-  const [view, setView] = useState<HistoryView>('month')
-  const [anchor, setAnchor] = useState(today)
+export function HistoryGrid({ today, first, filters, cell, detail, onRange, recent = false }: Props) {
+  const [view, setView] = useState<HistoryView>(recent ? 'week' : 'month')
+  /** null = the period that holds today, also after midnight. */
+  const [moved, setMoved] = useState<string | null>(null)
+  const anchor = moved ?? today
   const [filter, setFilter] = useState(filters[0]?.value ?? '')
   const [sel, setSel] = useState<string | null>(null)
-  const p = period(view, anchor)
+  const p = recent && view === 'week' ? last7(anchor) : period(view, anchor)
   useEffect(() => { onRange?.(p.start, p.end) }, [p.start, p.end])
 
   const state = (d: string): CellState => (d > today || d < first ? 'none' : cell(d, filter))
   const prevOff = p.start <= first, nextOff = p.end >= today
   const overall = filter === 'overall'
-  const go = (dir: -1 | 1) => { setAnchor(move(view, anchor, dir)); setSel(null) }
+  const go = (dir: -1 | 1) => { const to = move(view, anchor, dir); setMoved(to >= today ? null : to); setSel(null) }
 
   let grid: ComponentChildren
   if (view === 'year') {
@@ -71,7 +76,7 @@ export function HistoryGrid({ today, first, filters, cell, detail, onRange }: Pr
         </div>
       </>
     ) : (
-      <div class="hw__grid" data-testid="hist-week">{days.map((d, i) => btn(d, <><small>{WD1[i]}</small><b>{Number(d.slice(8))}</b></>))}</div>
+      <div class="hw__grid" data-testid="hist-week">{days.map((d) => btn(d, <><small>{WD1[weekdayIdx(d)]}</small><b>{Number(d.slice(8))}</b></>))}</div>
     )
   }
   const legend: [string, string][] = overall
@@ -85,7 +90,7 @@ export function HistoryGrid({ today, first, filters, cell, detail, onRange }: Pr
         <div class="seg3" role="group" aria-label="View">
           {(['year', 'month', 'week'] as const).map((v) => (
             <button key={v} type="button" class={view === v ? 'is-on' : ''} aria-pressed={view === v ? 'true' : 'false'}
-              onClick={() => { setView(v); setSel(null) }}>{v[0].toUpperCase() + v.slice(1)}</button>
+              onClick={() => { setView(v); setSel(null); if (recent) setMoved(null) }}>{v[0].toUpperCase() + v.slice(1)}</button>
           ))}
         </div>
         <select class="dd" aria-label="Filter" value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>

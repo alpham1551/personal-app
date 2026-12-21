@@ -3,36 +3,22 @@ import { useNow } from '../../ui/useNow'
 import { getDay, listDays, peekDay, setCheck } from '../../data/checkins'
 import { useSaved } from '../../data/useSaved'
 import { listWorkouts, listWorkoutsBetween, peekWorkouts, WORKOUTS_CHANGED } from '../../data/workouts'
-import { allItems, DEFAULT_ITEMS, EMPTY_DAY, energyDay, pastEnergy, ZONE_TEXT, type CheckId, type DayChecks, type EnergyDay, type EnergyDef, type EnergyItem, type Zone } from '../../health/checks'
+import { allItems, EMPTY_DAY, energyDay, pastEnergy, ZONE_TEXT, type CheckId, type DayChecks, type EnergyDay, type EnergyDef, type EnergyItem } from '../../health/checks'
 import { bucharestDate } from '../../health/measure'
 import { addDaysIso, workoutDays } from '../../health/workouts'
 import { Icon } from '../../ui/icons'
 import { Ring } from '../../ui/Ring'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { HistoryGrid, longDate, type CellState } from '../../ui/HistoryGrid'
+import { daysOf, last7 } from '../../ui/historyPeriod'
 import { iconOf } from '../../health/checkIcons'
 import { ENERGY_ITEMS_CHANGED, listItems, peekItems } from '../../data/energyItems'
 import { EnergyItemSheet } from './EnergyItemSheet'
 
 /** Check-in history starts on 19.12.2026 (the day the app began logging). */
 export const HISTORY_START = '2026-12-19'
-const DAY_MS = 86_400_000
 const isoToUtc = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) }
-const utcToIso = (t: number) => new Date(t).toISOString().slice(0, 10)
-const WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-/** Mon..Sun (yyyy-mm-dd) of the Bucharest week containing dayIso. */
-export function weekDays(dayIso: string): string[] {
-  const t = isoToUtc(dayIso)
-  const monday = t - ((new Date(t).getUTCDay() + 6) % 7) * DAY_MS
-  return Array.from({ length: 7 }, (_, i) => utcToIso(monday + i * DAY_MS))
-}
-
-/** Zone of a finished day = as seen at its last second. */
-export function pastZone(day: DayChecks, dayIso: string, wdays: Set<string> = new Set(), defs: EnergyDef[] = DEFAULT_ITEMS): Zone {
-  return pastEnergy(day, dayIso, wdays, defs).zone
-}
 
 /** Rings per row (20.12): up to 7 in one row; more wrap into rows kept about equally full (8 → 4+4, 9 → 5+4). */
 export function ringColumns(n: number): number {
@@ -86,7 +72,8 @@ function useHistory(): [History, (from: string, to: string) => void, string] {
 export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
   const now = useNow(nowProp)
   const today = bucharestDate(now)
-  const week = weekDays(today)
+  // The history opens on the last 7 days, so those are painted from the saved copy at once.
+  const week = daysOf(last7(today))
   const saved = useSaved<{ day: DayChecks; history: Record<string, DayChecks> }>(
     () => {
       const d = peekDay(today)
@@ -237,24 +224,9 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
           onSaved={(queued, note) => { closeSheet(); setStatus([note, queued ? 'Saved offline · will sync' : ''].filter(Boolean).join(' · ')) }} />
       )}
 
-      <div class="week-strip">
-        <span class="week-strip__title">This week · history starts 19.12</span>
-        <div class="week-strip__days" data-testid="week-strip">
-          {week.map((d) => {
-            const kind: Zone | 'blank' | 'future' = d < HISTORY_START ? 'blank' : d > today ? 'future'
-              : d === today ? e.zone : pastZone(history[d] ?? EMPTY_DAY, d, wdays, items)
-            return (
-              <span key={d} class={`week-day week-day--${kind}`} data-testid="week-day" data-kind={kind}>
-                {WD[new Date(isoToUtc(d)).getUTCDay()]} {Number(d.slice(8))}
-              </span>
-            )
-          })}
-        </div>
-      </div>
-
       <SectionLabel text="History" />
       {histError && <p class="alert" role="alert">{histError}</p>}
-      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} detail={detail} onRange={loadRange} />
+      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} detail={detail} onRange={loadRange} recent />
     </div>
   )
 }

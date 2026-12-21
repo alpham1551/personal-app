@@ -115,8 +115,9 @@ test('zone: 2 late = Red zone', async () => {
 })
 
 test('History (F4): filters, Month view, a day before F3 has no Shower square, tap shows the day', async () => {
-  // listDays answers for the week strip and for the month range alike.
+  // listDays answers for the last 7 days and for the month range alike.
   await show(local('08:59'), {}, { '2026-12-19': { friend: true }, '2026-12-21': { shower: true, sunlight: true } })
+  fireEvent.click(screen.getByRole('button', { name: 'Month' }))
   const filter = screen.getByLabelText('Filter') as HTMLSelectElement
   expect([...filter.options].map((o) => o.textContent)).toEqual(['Life energy', 'Shower', 'Meditation', 'Sunlight', 'Workout', 'Recharge', 'Call family', 'Talk to a friend'])
   const day = (n: number) => screen.getByTestId('hist-month').querySelector(`[data-day="2026-12-${n}"]`) as HTMLElement
@@ -131,22 +132,17 @@ test('History (F4): filters, Month view, a day before F3 has no Shower square, t
   expect(screen.getByTestId('hist-day')).toHaveTextContent('Shower')
 })
 
-test('week strip: before 19.12 blank; a day before F3 judged on the old checks; today live', async () => {
-  // Sun 20.12 → week Mon 14 – Sun 20. 19.12: only friend ticked (old model, 4 late) → red.
-  await show(local('08:59', '2026-12-20'), {}, { '2026-12-19': { friend: true } }, [wo('2026-12-20')])
-  const cells = within(screen.getByTestId('week-strip')).getAllByTestId('week-day')
-  expect(cells).toHaveLength(7)
-  expect(cells[4]).toHaveAttribute('data-kind', 'blank') // Fri 18
-  expect(cells[5]).toHaveAttribute('data-kind', 'late') // Sat 19
-  expect(cells[6]).toHaveAttribute('data-kind', 'good') // today
-})
-
-test('week strip: future days dashed', async () => {
-  await show(local('08:59', '2026-12-22'), {}, {}, [wo('2026-12-22')])
-  const cells = within(screen.getByTestId('week-strip')).getAllByTestId('week-day')
-  expect(cells[0]).toHaveAttribute('data-kind', 'late') // Mon 21, no row
-  expect(cells[1]).toHaveAttribute('data-kind', 'good')
-  expect(cells[2]).toHaveAttribute('data-kind', 'future')
+test('21.12: one history, no week strip; opens on the last 7 days, today last and live', async () => {
+  // Tue 22.12 → Wed 16 – Tue 22. 19.12: only friend ticked (old model, 4 late) → red.
+  await show(local('08:59', '2026-12-22'), {}, { '2026-12-19': { friend: true } }, [wo('2026-12-22')])
+  expect(screen.queryByText(/This week/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('16–22 Dec 2026')
+  const cells = within(screen.getByTestId('hist-week')).getAllByRole('button')
+  expect(cells.map((c) => c.textContent)).toEqual(['W16', 'T17', 'F18', 'S19', 'S20', 'M21', 'T22'])
+  expect(cells[2]).toHaveAttribute('data-state', 'none') // Fri 18, before the first day
+  expect(cells[3]).toHaveAttribute('data-state', 'late') // Sat 19
+  expect(cells[6]).toHaveAttribute('data-state', 'good') // today
 })
 
 test('offline tick says so; server error shown verbatim and the tick undone', async () => {
@@ -323,6 +319,6 @@ test('a text drag that ends on the backdrop does not close the pop-up; a tap on 
 test('History rest-day line uses the renamed Workout title', async () => {
   itemRows.v = [{ id: 'workout', title: 'Training', label: 'Training', icon: 'dumbbell', deadline: '17:00', added_on: THU, removed_on: null }]
   await show(local('08:59'), {}, {}, [wo('2026-12-23')])
-  fireEvent.click(screen.getByTestId('hist-month').querySelector(`[data-day="${THU}"]`) as HTMLElement)
+  fireEvent.click(screen.getByTestId('hist-week').querySelector(`[data-day="${THU}"]`) as HTMLElement)
   expect(screen.getByTestId('hist-day')).toHaveTextContent('Training · rest day')
 })
