@@ -1,32 +1,37 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
-import { partnerId, shortNames, TODO_CATEGORIES } from '../../lists/todos'
+import { addDays, partnerId, shortNames, TODO_CATEGORIES } from '../../lists/todos'
 import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { FRIENDS_CHANGED, listFriends, peekFriends } from '../../data/friends'
 import { useSaved } from '../../data/useSaved'
 import { bucharestDate } from '../../health/measure'
-import { DatePicker, toIso, toParts, yearRange } from '../../ui/DatePicker'
 
-type Props = { todo: Todo; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
+type Props = { todo: Todo; now?: Date; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
+
+/** 21.12: four quick choices in place of the day / month / year dropdowns. */
+const QUICK = [['No date', null], ['Today', 0], ['Tomorrow', 1], ['In 7 days', 7]] as const
+const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+const showDate = (iso: string) => SHORT_DATE.format(new Date(`${iso}T00:00:00Z`))
 
 /**
- * Edit one to-do: title, category, friend (20.12), date (tasks only: day / month / year) or none, delete with an inline confirm (D5).
+ * Edit one to-do: title, category, friend (20.12), date (tasks only: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
  * Switching to the partner list with no friend chosen picks the one Partner friend; it can still be changed.
  * Switching away again takes that pick back, unless the user chose the friend.
  */
-export function TodoSheet({ todo, onClose, onSaved, onDeleted }: Props) {
+export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   const [title, setTitle] = useState(todo.title)
   const [category, setCategory] = useState<TodoCategory>(todo.category)
-  const [parts, setParts] = useState(() => toParts(todo.due ?? ''))
+  const [due, setDue] = useState<string | null>(todo.due ?? null)
   const [friendId, setFriendId] = useState(todo.friend_id ?? '')
   /** The friend was filled in by tapping the partner list, not chosen by the user. */
   const [autoFriend, setAutoFriend] = useState(false)
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const SHORT = shortNames(partnerLabel(settings ?? peekSettings()))
   const friends = useSaved(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED]).data ?? []
-  const thisYear = Number(bucharestDate(new Date()).slice(0, 4))
-  const due = toIso(parts)
-  const someDate = parts.d != null || parts.m != null || parts.y != null
+  const today = bucharestDate(now ?? new Date())
+  const quick = QUICK.map(([name, n]) => ({ name, iso: n == null ? null : addDays(today, n) }))
+  /** A date saved earlier that is none of the four: kept and shown as its own chip, so it is never lost. */
+  const other = todo.due && !quick.some((q) => q.iso === todo.due) ? todo.due : null
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -51,7 +56,6 @@ export function TodoSheet({ todo, onClose, onSaved, onDeleted }: Props) {
     setError('')
     const t = title.trim().replace(/\s+/g, ' ')
     if (t.length < 1 || t.length > 200) { setError('Title: 1 to 200 characters'); return }
-    if (category === 'Task' && someDate && !due) { setError('Date: pick day, month and year, or No date'); return }
     const next: Todo = { ...todo, title: t, category, due: category === 'Task' && due ? due : null, friend_id: friendId || null }
     delete next.queued
     setBusy(true)
@@ -102,11 +106,17 @@ export function TodoSheet({ todo, onClose, onSaved, onDeleted }: Props) {
           </label>
           {category === 'Task' && (
             <div class="todo-form__date">
-              <div class="todo-form__field">Date
-                <DatePicker label="Date" value={parts} onChange={setParts} years={yearRange(thisYear - 1, thisYear + 3)} />
+              <span class="todo-form__label" id="todo-date-label">Date</span>
+              <div class="todo-form__quick" role="group" aria-labelledby="todo-date-label">
+                {quick.map((q) => (
+                  <button key={q.name} type="button" class={`todo-chip${due === q.iso ? ' is-on' : ''}`} aria-pressed={due === q.iso ? 'true' : 'false'}
+                    title={q.iso ? showDate(q.iso) : undefined} onClick={() => setDue(q.iso)}>{q.name}</button>
+                ))}
+                {other && (
+                  <button type="button" class={`todo-chip${due === other ? ' is-on' : ''}`} aria-pressed={due === other ? 'true' : 'false'}
+                    onClick={() => setDue(other)}>{showDate(other)}</button>
+                )}
               </div>
-              <button type="button" class={`todo-chip${someDate ? '' : ' is-on'}`} aria-pressed={someDate ? 'false' : 'true'}
-                onClick={() => setParts({ d: null, m: null, y: null })}>No date</button>
             </div>
           )}
           {error && <p class="alert" role="alert">{error}</p>}

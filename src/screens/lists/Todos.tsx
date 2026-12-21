@@ -387,7 +387,7 @@ export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: P
         <TodoKindPicker name={asking} anchor={barRef} onPick={(c) => void add(asking, c)} onClose={closeAsk} />
       )}
       {editing && (
-        <TodoSheet todo={editing} onClose={closeSheet}
+        <TodoSheet todo={editing} now={nowProp} onClose={closeSheet}
           onSaved={(t) => { replace(t); closeSheet() }}
           onDeleted={(id) => { setTodos((l) => (l ?? []).filter((x) => x.id !== id)); closeSheet() }} />
       )}

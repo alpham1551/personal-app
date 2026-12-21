@@ -60,7 +60,10 @@
 .todo-form__field input { min-height: 46px; font: 400 16px Geist, sans-serif; padding: 0 12px; border: 0; background: #202328; color: #FFFFFF; width: 100%; }
 .todo-form__field input:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .todo-form__date { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.todo-form__date .todo-chip { align-self: flex-start; }
+.todo-form__label { font-size: 13px; color: #9BA3AF; }
+.todo-form__quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.todo-form__quick .todo-chip { justify-content: center; }
+@media (min-width: 480px) { .todo-form__quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .todo-form__actions { display: flex; gap: 10px; }
 .todo-form__actions > * { flex: 1; }
 .todo-form__confirm { display: flex; align-items: center; gap: 10px; font-weight: 700; }
