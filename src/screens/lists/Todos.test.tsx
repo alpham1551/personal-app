@@ -300,10 +300,10 @@ test('right-click opens the sheet; edit title, category and date', async () => {
   expect(within(dates).getByRole('button', { name: 'Wed 30 Dec' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(within(dates).getByRole('button', { name: 'In 7 days' }))
   expect(within(dates).getByRole('button', { name: 'Wed 30 Dec' })).toHaveAttribute('aria-pressed', 'false')
-  await within(dialog).findByRole('option', { name: 'Test Ana Pop' })
-  fireEvent.change(within(dialog).getByLabelText('Friend'), { target: { value: FRIEND.id } })
+  // 21.12: tasks have no Friend field.
+  expect(within(dialog).queryByLabelText('Friend')).toBeNull()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'far', title: 'Test dentist 2', due: '2026-12-26', category: 'Task', friend_id: FRIEND.id })))
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'far', title: 'Test dentist 2', due: '2026-12-26', category: 'Task', friend_id: null })))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(row('Test dentist 2')).toBeInTheDocument()
   fireEvent.contextMenu(body('Test dentist 2'))
@@ -571,12 +571,16 @@ test('edit sheet: a mis-tap on the partner list is taken back when switching awa
   await show()
   fireEvent.contextMenu(body('Test call'))
   const dialog = await screen.findByRole('dialog')
-  await within(dialog).findByRole('option', { name: 'Test Elena Lup' })
   const seg = within(dialog).getByRole('group', { name: 'Category' })
+  // A task shows no Friend field (21.12): wait for the friends on another list.
+  fireEvent.click(within(seg).getByRole('button', { name: 'Recommendations' }))
+  await within(dialog).findByRole('option', { name: 'Test Elena Lup' })
   fireEvent.click(within(seg).getByRole('button', { name: 'Test Partner' }))
   expect(within(dialog).getByLabelText('Friend')).toHaveValue(PARTNER_F.id)
   fireEvent.click(within(seg).getByRole('button', { name: 'Tasks' }))
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue('')
+  expect(within(dialog).queryByLabelText('Friend')).toBeNull() // tasks: no Friend field (21.12)
+  fireEvent.click(within(seg).getByRole('button', { name: 'Recommendations' }))
+  expect(within(dialog).getByLabelText('Friend')).toHaveValue('') // the auto-picked partner was taken back
   // Picked by hand: switching away keeps it.
   fireEvent.click(within(seg).getByRole('button', { name: 'Test Partner' }))
   fireEvent.change(within(dialog).getByLabelText('Friend'), { target: { value: PARTNER_F.id } })

@@ -14,7 +14,7 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'nu
 const showDate = (iso: string) => SHORT_DATE.format(new Date(`${iso}T00:00:00Z`))
 
 /**
- * Edit one to-do: title, category, friend (20.12), date (tasks only: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
+ * Edit one to-do: title, category, friend (20.12; not on tasks since 21.12), date (tasks only: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
  * Switching to the partner list with no friend chosen picks the one Partner friend; it can still be changed.
  * Switching away again takes that pick back, unless the user chose the friend.
  */
@@ -97,13 +97,14 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
                 onClick={() => pickCategory(c)}>{SHORT[c]}</button>
             ))}
           </div>
-          <label class="todo-form__field">Friend
+          {/* 21.12: tasks have no Friend field; a friend linked earlier (birthdays, special dates) stays saved. */}
+          {category !== 'Task' && <label class="todo-form__field">Friend
             <select class="dd" value={friendId} onChange={(e) => { setFriendId((e.target as HTMLSelectElement).value); setAutoFriend(false) }}>
               <option value="">No friend</option>
               {friendId && !friends.some((f) => f.id === friendId) && <option value={friendId}>(friend removed)</option>}
               {friends.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
-          </label>
+          </label>}
           {category === 'Task' && (
             <div class="todo-form__date">
               <span class="todo-form__label" id="todo-date-label">Date</span>
