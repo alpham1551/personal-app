@@ -24,7 +24,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; }
 .alert { box-shadow: inset 0 0 0 1px #C42B33; }
 
 button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
-.btn-primary, .btn-secondary, .first-thing__btn, .today__undo-btn, .wo-btn, .groc-btn--add, .groc-btn--more { border-radius: var(--r-pill); }
+.btn-primary, .btn-secondary, .today__undo-btn, .wo-btn, .groc-btn--add, .groc-btn--more { border-radius: var(--r-pill); }
 .field input, .dd { border-bottom: 0; box-shadow: inset 0 0 0 1px #2C3038; }
 .field input:focus-visible, .dd:focus-visible { box-shadow: inset 0 0 0 1px #2F8CFF; }
 .btn-secondary { border: 0; box-shadow: inset 0 0 0 1.5px #9BA3AF; }
@@ -63,7 +63,7 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 .tick__box { width: 28px; height: 28px; border-radius: 50%; border-color: #9BA3AF; transition: transform 90ms var(--ease), background-color 90ms, border-color 90ms; }
 .tick:active .tick__box { transform: scale(.9); background: #FFFFFF; border-color: #FFFFFF; }
 .tick__box.is-on { border-color: #FFFFFF; }
-.first-thing .tick__box, .meas-card .tick__box { width: 34px; height: 34px; border-width: 2.5px; border-color: #FFFFFF; }
+.meas-card .tick__box { width: 34px; height: 34px; border-width: 2.5px; border-color: #FFFFFF; }
 
 /* ---- The console: bottom bar (all screens) ------------------------------------------------ */
 .bottom-bar {
@@ -104,7 +104,6 @@ body:has(.cal-dock) .bottom-bar { padding-top: calc(var(--console-h) + 16px); }
 .first-thing__title { font-weight: 650; font-size: 21px; letter-spacing: -0.015em; }
 .first-thing__due { font-size: 14px; color: #FFFFFF; }
 .first-thing--done { min-height: var(--console-h); color: #9BA3AF; background: #202328; }
-.first-thing .icon-box { background: rgba(255,255,255,.18); }
 .first-thing { animation: console-in .45s var(--spring) both; }
 @keyframes console-in { from { transform: translateY(18px) scale(.96); opacity: 0; } }
 /* Toast and offline banner sit above the console so nothing is covered. */

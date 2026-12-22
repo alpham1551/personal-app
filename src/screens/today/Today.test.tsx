@@ -137,22 +137,17 @@ test('header says Today, no date or time', async () => {
   expect(screen.queryByText(/Sat 19 Dec/)).not.toBeInTheDocument()
 })
 
-test('first thing links to its screen', async () => {
+test('22.12: one plain list of the open checks: no big first card, no "Then"; never calories or measurements', async () => {
   render(<Today now={local('14:20')} />)
-  const card = await screen.findByTestId('first-thing')
-  expect(card).toHaveTextContent('Sunlight')
-  expect(card).toHaveTextContent('by 15:00')
-  expect(within(card).getByRole('link')).toHaveAttribute('href', '#/health/energy')
-})
-
-test('then list holds the rest of the checks, never calories or measurements', async () => {
-  render(<Today now={local('14:20')} />)
-  const then = await screen.findByTestId('then-list')
-  const rows = within(then).getAllByRole('link').map((a) => a.textContent)
-  expect(rows[0]).toContain('Recharge') // by time: Recharge 19:15 before Call family 20:30
-  expect(rows[1]).toContain('Call family')
-  expect(rows.some((r) => r?.includes('kcal left'))).toBe(false)
-  expect(rows.some((r) => r?.includes('measurements'))).toBe(false) // its own card (F2)
+  const rows = within(await screen.findByTestId('checks-list')).getAllByRole('link')
+  expect(rows[0]).toHaveTextContent('Sunlight')
+  expect(rows[0]).toHaveTextContent('by 15:00')
+  expect(rows[0]).toHaveAttribute('href', '#/health/energy')
+  expect(rows[1]).toHaveTextContent('Recharge') // by time: Recharge 19:15 before Call family 20:30
+  expect(rows[2]).toHaveTextContent('Call family')
+  expect(new Set(rows.map((a) => a.parentElement!.className))).toEqual(new Set(['then__row']))
+  expect(screen.queryByText('Then')).toBeNull()
+  expect(rows.some((a) => /kcal left|measurements/.test(a.textContent!))).toBe(false)
 })
 
 test('Today title matches the other screens: white word, blue cursor', async () => {
@@ -168,7 +163,7 @@ test('nothing left → "All done for now"', async () => {
   listWeeks.mockResolvedValue([{ ...week54, waist_cm: 100, hip_cm: 105, thigh_cm: 60 }, week53])
   render(<Today now={local('14:20')} />)
   expect(await screen.findByText('All done for now')).toBeInTheDocument()
-  expect(screen.queryByTestId('then-list')).toBeNull()
+  expect(screen.queryByTestId('checks-list')).toBeNull()
 })
 
 test('data error shown verbatim', async () => {
@@ -259,7 +254,7 @@ test('Today does not render its own search bar', async () => {
 const tickBtn = (title: string) => screen.getByRole('button', { name: `Mark ${title} done` })
 async function shown() {
   render(<Today now={local('14:20')} />)
-  await screen.findByTestId('then-list')
+  await screen.findByTestId('checks-list')
 }
 
 test('a daily row has a tick button named "Mark {title} done"; the measurements row has none', async () => {
@@ -269,16 +264,12 @@ test('a daily row has a tick button named "Mark {title} done"; the measurements 
   expect(screen.queryByRole('button', { name: /kcal left/ })).toBeNull()
 })
 
-test('the first-thing card shows a tick box for a check; Workout gets an arrow and no button', async () => {
-  await shown()
-  const card = screen.getByTestId('first-thing')
-  expect(within(card).getByRole('button', { name: 'Mark Sunlight done' })).toBeInTheDocument()
-  cleanup()
+test('Workout gets an arrow and no button', async () => {
   // Thu 24.12 (after F3): all 6 hand checks done, last workout Mon 21 → Workout counts.
   getDay.mockResolvedValue({ ...EMPTY_DAY, shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true })
   listWorkouts.mockResolvedValue([{ id: 'w', day: '2026-12-21', kind: 'routine', finished: true, exercises: [] }])
   render(<Today now={new Date('2026-12-24T14:20:00+02:00')} />)
-  const w = await screen.findByTestId('first-thing')
+  const w = await screen.findByTestId('checks-list')
   await waitFor(() => expect(w).toHaveTextContent('Workout'))
   expect(within(w).queryByRole('button')).toBeNull()
   expect(within(w).getByRole('link')).toHaveAttribute('href', '#/health/workouts')
@@ -378,7 +369,7 @@ const at = (iso: string) => new Date(`${iso}T14:20:00+02:00`)
 test('Measurements card: Mon–Wed none, Thu/Fri dark, Sat/Sun yellow; never "Week N is late"', async () => {
   for (const [day, tone] of [['2026-12-21', null], ['2026-12-23', null], ['2026-12-24', 'dark'], ['2026-12-25', 'dark'], ['2026-12-26', 'warn'], ['2026-12-27', 'warn']] as const) {
     render(<Today now={at(day)} />)
-    await screen.findByTestId('first-thing')
+    await screen.findByTestId('checks-list')
     const card = screen.queryByTestId('meas-card')
     if (tone) {
       expect(card, day).toHaveAttribute('data-tone', tone)
@@ -394,17 +385,17 @@ test('a taken week shows no card, even on Sunday', async () => {
   const full = { week: 4, week_start: '2026-12-21', weight_kg: 100, neck_cm: 40, chest_cm: 110, bicep_cm: 35, waist_cm: 100, hip_cm: 105, thigh_cm: 60, body_fat: 20, updated_at: 'x' }
   listWeeks.mockResolvedValue([full, week54])
   render(<Today now={at('2026-12-27')} />)
-  await screen.findByTestId('first-thing')
+  await screen.findByTestId('checks-list')
   expect(screen.queryByTestId('meas-card')).toBeNull()
 })
 
-test('order on the page: first thing, Then, Lists, Deadlines, Measurements; calories docked last (22.12)', async () => {
+test('order on the page: the checks, Lists, Deadlines, Measurements; calories docked last (22.12)', async () => {
   listTodos.mockResolvedValue([task('x', 'Test call', '2026-12-28')])
   render(<Today now={at('2026-12-26')} />)
   await screen.findByTestId('deadlines')
-  const order = [...document.querySelectorAll('[data-testid="first-thing"], [data-testid="then-list"], [data-testid="calorie-card"], [data-testid="list-counts"], [data-testid="deadlines"], [data-testid="meas-card"]')]
+  const order = [...document.querySelectorAll('[data-testid="checks-list"], [data-testid="calorie-card"], [data-testid="list-counts"], [data-testid="deadlines"], [data-testid="meas-card"]')]
     .map((e) => e.getAttribute('data-testid'))
-  expect(order).toEqual(['first-thing', 'then-list', 'list-counts', 'deadlines', 'meas-card', 'calorie-card'])
+  expect(order).toEqual(['checks-list', 'list-counts', 'deadlines', 'meas-card', 'calorie-card'])
   expect(screen.getByTestId('calorie-card').closest('.cal-dock')).not.toBeNull()
 })
 

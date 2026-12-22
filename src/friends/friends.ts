@@ -239,7 +239,7 @@ export function newKey(n: number): string {
 /** Lower case, no diacritics: "Brașov" matches "brasov". */
 export const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-export type FriendFilter = { q: string; city: string; circle: string; closeness: string }
+export type FriendFilter = { q: string; city: string; closeness: string }
 export const ALL = ''
 export const NONE = '-'
 
@@ -257,7 +257,7 @@ const searchText = (x: Friend): string => [
 export function filterFriends(friends: Friend[], f: FriendFilter): Friend[] {
   const q = fold(f.q.trim())
   return friends
-    .filter((x) => keep(f.city, x.city) && keep(f.circle, x.circle) && keep(f.closeness, x.closeness))
+    .filter((x) => keep(f.city, x.city) && keep(f.closeness, x.closeness))
     .filter((x) => !q || fold(searchText(x)).includes(q))
     .sort((a, b) => a.name.localeCompare(b.name, 'ro'))
 }

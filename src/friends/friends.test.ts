@@ -56,13 +56,13 @@ test('search ignores diacritics and looks in likes and work; filters combine; "-
   const b = friend({ name: 'Test Berg', city: 'Berlin', circle: 'Volunteers', work: ['Business'] })
   const c = friend({ name: 'Test Abel', circle: 'Hometown' })
   const all = [a, b, c]
-  const f = { q: '', city: ALL, circle: ALL, closeness: ALL }
+  const f = { q: '', city: ALL, closeness: ALL }
   expect(filterFriends(all, { ...f, q: 'tanase' })).toEqual([a])
   expect(filterFriends(all, { ...f, q: 'brasov' })).toEqual([a])
   expect(filterFriends(all, { ...f, q: 'tiramisu' })).toEqual([a])
   expect(filterFriends(all, { ...f, q: 'business' })).toEqual([b])
-  expect(filterFriends(all, { ...f, circle: 'Hometown' })).toEqual([c, a])
-  expect(filterFriends(all, { ...f, circle: 'Hometown', city: NONE })).toEqual([c])
+  expect(filterFriends(all, { ...f, city: 'Brașov' })).toEqual([a])
+  expect(filterFriends(all, { ...f, city: NONE })).toEqual(all.filter((x) => !x.city).sort((x, y) => x.name.localeCompare(y.name, 'ro')))
   expect(filterFriends(all, { ...f, closeness: 'Acquaintance' })).toEqual([c, b])
   expect(filterFriends(all, { ...f, closeness: 'Friend' })).toEqual([a])
   expect(valuesOf(all, 'circle')).toEqual([{ value: 'Hometown', count: 2 }, { value: 'Volunteers', count: 1 }])
@@ -159,7 +159,7 @@ test('search also looks in details, special date labels and times together; sort
   const b = friend({ name: 'Test Bianca', special_dates: [sd({ label: 'Ziua numelui' })] })
   const c = friend({ name: 'Test Ana', moments: [{ key: 'abc123', date: '2026-10-12', what: 'Concert night', place: 'Brașov' }] })
   const all = [a, b, c]
-  const f = { q: '', city: ALL, circle: ALL, closeness: ALL }
+  const f = { q: '', city: ALL, closeness: ALL }
   expect(filterFriends(all, { ...f, q: 'copilarie' })).toEqual([a])
   expect(filterFriends(all, { ...f, q: 'bicycle' })).toEqual([a])
   expect(filterFriends(all, { ...f, q: 'favourite toy' })).toEqual([a])

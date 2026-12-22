@@ -7,7 +7,7 @@ export type Todo = { kind: TodoKind; title: string; icon: string; due: Date | nu
 export type TodoInput = { day: DayChecks; dayIso: string; now: Date; workoutDays: Set<string>; /** the user's Life energy items (default: the built-in 7) */ items?: EnergyDef[] }
 
 /**
- * The first-thing card and the "Then" rows (F2/F3, 20.12): the open Life energy checks, late ones
+ * Today's list (F2/F3, 20.12; one plain list since 22.12): the open Life energy checks, late ones
  * first, then in the Life energy order (by time since 20.12: the user's items, earliest first). Workout has no tick box: it opens Workouts to start one. The workout
  * is required, so its row shows EVERY day until a workout is logged, due at its time, even on a rest day
  * of the 2-day rule (Life energy's score still leaves rest days out).

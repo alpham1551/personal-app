@@ -48,25 +48,47 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-test('list: search ignores diacritics, filters by place / circle / closeness, birthday chip', async () => {
+test('list: search ignores diacritics, location filter A–Z, no circle filter, birthday chip (22.12)', async () => {
   render(<Friends />)
   expect(await screen.findByText('3 people')).toBeInTheDocument()
   expect(screen.getByLabelText('Birthday in 4 days')).toBeInTheDocument()
   fireEvent.input(screen.getByLabelText('Search friends'), { target: { value: 'brasov' } })
   expect(screen.getByText('1 of 3 people')).toBeInTheDocument()
   fireEvent.input(screen.getByLabelText('Search friends'), { target: { value: '' } })
-  fireEvent.change(screen.getByLabelText('Circle'), { target: { value: 'Hometown' } })
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([expect.stringContaining('Test Ana Pop'), expect.stringContaining('Test Cia Marin')])
-  fireEvent.change(screen.getByLabelText('Location'), { target: { value: '-' } })
+  const place = screen.getByLabelText('Location') as HTMLSelectElement
+  expect([...place.options].map((o) => o.text)).toEqual(['Location', 'Berlin (1)', 'Brașov (1)', 'No location yet (1)'])
+  expect(screen.getAllByRole('combobox')).toEqual([place])
+  fireEvent.change(place, { target: { value: '-' } })
   expect(screen.getByText('1 of 3 people')).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Closeness'), { target: { value: 'Close friend' } })
+  // The status numbers follow the location.
+  expect(screen.getByRole('button', { name: 'Acquaintances 1' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Close 0' })).toBeInTheDocument()
+  fireEvent.change(place, { target: { value: '' } })
+})
+
+test('status filter: a tap filters and greys the other two, a second tap or the middle shows everyone (22.12)', async () => {
+  const { container } = render(<Friends />)
+  await screen.findByText('3 people')
+  const names = () => within(screen.getByRole('group', { name: 'Status' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+  const ring = (s: string) => container.querySelector(`.fr-status__ring [data-status="${s}"]`)!
+  expect(names()).toEqual(['Acquaintances 2', 'Friends 0', 'Close 1'])
+  expect(ring('all')).toHaveTextContent('3')
+  expect(container.querySelectorAll('.fr-status .is-off')).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Close 1' }))
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(ring('all')).toHaveTextContent('1')
+  expect(ring('Acquaintance')).toHaveClass('is-off')
+  expect(ring('Friend')).toHaveClass('is-off')
+  expect(ring('Close friend')).toHaveClass('is-close')
+  fireEvent.click(ring('Acquaintance')) // the rings work too, and switch
+  expect(screen.getAllByRole('link')).toHaveLength(2)
+  expect(screen.getByRole('button', { name: 'Acquaintances 2' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(ring('Acquaintance'))
+  expect(screen.getAllByRole('link')).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Friends 0' }))
   expect(screen.getByText('Nobody matches')).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Location'), { target: { value: '' } })
-  fireEvent.change(screen.getByLabelText('Circle'), { target: { value: '' } })
-  fireEvent.change(screen.getByLabelText('Closeness'), { target: { value: '' } })
-  // 20.12: 3 steps, bottom to top, each with its count; no "Contact", no "Not set".
-  expect([...(screen.getByLabelText('Closeness') as HTMLSelectElement).options].map((o) => o.text))
-    .toEqual(['Any closeness (3)', 'Acquaintance (2)', 'Friend (0)', 'Close friend (1)'])
+  fireEvent.click(ring('all'))
+  expect(screen.getAllByRole('link')).toHaveLength(3)
 })
 
 test('add a friend: Enter saves and opens the profile', async () => {

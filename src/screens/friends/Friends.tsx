@@ -5,7 +5,7 @@ import { useSaved } from '../../data/useSaved'
 import { bucharestDate } from '../../health/measure'
 import {
   ALL, BIRTHDAY_AHEAD, CLOSENESS, closenessTone, daysTogether, daysToBirthday, countMissing, filterFriends, initials, isPartner, nextSpecialDate, NONE,
-  SPECIAL_AHEAD, valuesOf, type FriendFilter,
+  SPECIAL_AHEAD, valuesOf, type Closeness, type FriendFilter,
 } from '../../friends/friends'
 import { daysBetween } from '../../lists/todos'
 import { Icon } from '../../ui/icons'
@@ -13,6 +13,7 @@ import { SwipeRow } from '../../ui/SwipeRow'
 import { useUndo } from '../../ui/useUndo'
 import { FriendProfile } from './FriendProfile'
 import { FriendSheet } from './FriendSheet'
+import { StatusFilter } from './StatusFilter'
 
 /** Days to their nearest special date, or null when they have none. */
 function nearestSpecial(fr: Friend, today: string): number | null {
@@ -21,7 +22,7 @@ function nearestSpecial(fr: Friend, today: string): number | null {
 }
 
 /** Kept while the app is open, so coming back from a profile keeps the search and filters. */
-let last: FriendFilter = { q: '', city: ALL, circle: ALL, closeness: ALL }
+let last: FriendFilter = { q: '', city: ALL, closeness: ALL }
 
 /** 20.12: Friends replaces Home & rent. `id` = a profile (#/friends/<id>), none = the list. */
 export function Friends({ id }: { id?: string }) {
@@ -41,19 +42,19 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
 
   const all = friends ?? []
   const shown = filterFriends(all, f)
-  const cities = valuesOf(all, 'city')
-  const circles = valuesOf(all, 'circle', 'name')
-  const closeness = valuesOf(all, 'closeness')
-  // A filter value nobody has any more (e.g. the only friend in a city moved) falls back to "all".
-  if (friends && ((f.city !== ALL && f.city !== NONE && !cities.some((c) => c.value === f.city))
-    || (f.circle !== ALL && f.circle !== NONE && !circles.some((c) => c.value === f.circle)))) {
-    const fixed = { ...f, city: cities.some((c) => c.value === f.city) || f.city === NONE ? f.city : ALL, circle: circles.some((c) => c.value === f.circle) || f.circle === NONE ? f.circle : ALL }
+  const cities = valuesOf(all, 'city', 'name')
+  // 22.12: the status numbers count the people who match the search and the location.
+  const near = filterFriends(all, { ...f, closeness: ALL })
+  const counts = Object.fromEntries(CLOSENESS.map((c) => [c, near.filter((x) => x.closeness === c).length])) as Record<Closeness, number>
+  // A location nobody has any more (the only friend in a city moved) falls back to everyone.
+  if (friends && f.city !== ALL && f.city !== NONE && !cities.some((c) => c.value === f.city)) {
+    const fixed = { ...f, city: ALL }
     last = fixed
     setF(fixed)
   }
   // "Not set" was removed (20.12): a filter still holding it shows everyone.
   if (f.closeness === NONE) { const fixed = { ...f, closeness: ALL }; last = fixed; setF(fixed) }
-  const filtered = f.q.trim() || f.city !== ALL || f.circle !== ALL || f.closeness !== ALL
+  const filtered = f.q.trim() || f.city !== ALL || f.closeness !== ALL
 
   async function add(e: Event) {
     e.preventDefault()
@@ -90,26 +91,18 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
         <input type="search" aria-label="Search friends" placeholder="Name, likes, work, notes…" value={f.q}
           autoComplete="off" onInput={(e) => set('q', (e.target as HTMLInputElement).value)} />
       </label>
-      <div class="fr-filters">
-        <select class="dd" aria-label="Location" value={f.city} onChange={(e) => set('city', (e.target as HTMLSelectElement).value)}>
-          <option value={ALL}>All places ({all.length})</option>
-          {cities.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.count})</option>)}
-          <option value={NONE}>No city yet ({countMissing(all, 'city')})</option>
-        </select>
-        <select class="dd" aria-label="Circle" value={f.circle} onChange={(e) => set('circle', (e.target as HTMLSelectElement).value)}>
-          <option value={ALL}>All circles ({all.length})</option>
-          {circles.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.count})</option>)}
-          <option value={NONE}>No circle ({countMissing(all, 'circle')})</option>
-        </select>
-        <select class="dd" aria-label="Closeness" value={f.closeness} onChange={(e) => set('closeness', (e.target as HTMLSelectElement).value)}>
-          <option value={ALL}>Any closeness ({all.length})</option>
-          {CLOSENESS.map((c) => <option key={c} value={c}>{c} ({closeness.find((x) => x.value === c)?.count ?? 0})</option>)}
-        </select>
-      </div>
+      {/* 22.12: only two filters, location (A–Z) and status. */}
+      <select class="dd fr-place" aria-label="Location" value={f.city} onChange={(e) => set('city', (e.target as HTMLSelectElement).value)}>
+        <option value={ALL}>Location</option>
+        {cities.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.count})</option>)}
+        <option value={NONE}>No location yet ({countMissing(all, 'city')})</option>
+      </select>
+      <StatusFilter counts={counts} value={f.closeness} onChange={(v) => set('closeness', v)} />
 
       {friends === null ? (!error && <p class="soon">Loading…</p>) : (
         <>
-          <p class="fr-count">{filtered ? `${shown.length} of ${all.length} people` : `${all.length} people`}</p>
+          {/* Read out only: the ring's middle shows the number. */}
+          <p class="fr-count" role="status">{filtered ? `${shown.length} of ${all.length} people` : `${all.length} people`}</p>
           {shown.length === 0 && <p class="soon">{all.length ? 'Nobody matches' : 'No friends yet'}</p>}
           <ul class="fr-list">
             {shown.map((fr) => {

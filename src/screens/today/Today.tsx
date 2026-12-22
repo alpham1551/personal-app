@@ -127,7 +127,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const filled = MEASURE_KEYS.filter((k) => curM[k] != null).length
     const wdays = workoutDays(workouts)
     const items = itemsS.data ?? peekItems()
-    const [first, ...then] = todos({ day, dayIso: today, now, workoutDays: wdays, items })
+    const open = todos({ day, dayIso: today, now, workoutDays: wdays, items })
     const energy = energyDay(day, today, now, wdays, items).share
     const ls = lists && listsSummary(lists.items, lists.todos)
     const wk = weekState(workouts, today, target)
@@ -156,39 +156,24 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
           <Ring share={ls ? ls.share : 0} size={64} icon="lists" label="Lists" sub={ls ? `${ls.left} left` : '…'} href="#/lists" />
           <Ring share={filled / 7} size={64} icon="ruler" label="Measurements" sub={`${filled} of 7`} href="#/health/measurements" />
         </div>
-        {!first ? (
-          <div class="first-thing first-thing--done" data-testid="first-thing">
+        {/* 22.12: one plain list, no big first card and no "Then" heading. Late ones first, in red. */}
+        {open.length === 0 ? (
+          <div class="first-thing first-thing--done" data-testid="all-done">
             <span class="first-thing__title">All done for now</span>
           </div>
         ) : (
-          // key: a new next item is a new card, so it plays its enter motion (visual only).
-          <div key={`${first.kind}:${first.title}`} class={`first-thing${first.late ? ' first-thing--late' : ''}`} data-testid="first-thing">
-            <a class="first-thing__link" href={first.href}>
-              <span class="icon-box"><Icon name={iconOf(first.icon)} size={20} /></span>
-              <span class="first-thing__text">
-                <span class="first-thing__title">{first.title}</span>
-                <span class="first-thing__due">{dueText(first)}</span>
-              </span>
-            </a>
-            {end(first)}
+          <div class="then" data-testid="checks-list">
+            {open.map((t) => (
+              <div key={t.kind} class={`then__row${t.late ? ' then__row--late' : ''}`}>
+                <a class="then__link" href={t.href}>
+                  <span class="icon-box"><Icon name={iconOf(t.icon)} size={20} /></span>
+                  <span class="then__title">{t.title}</span>
+                  <span class="then__due">{dueText(t)}</span>
+                </a>
+                {end(t)}
+              </div>
+            ))}
           </div>
-        )}
-        {then.length > 0 && (
-          <>
-            <SectionLabel text="Then" />
-            <div class="then" data-testid="then-list">
-              {then.map((t) => (
-                <div key={t.kind} class={`then__row${t.late ? ' then__row--late' : ''}`}>
-                  <a class="then__link" href={t.href}>
-                    <span class="icon-box"><Icon name={iconOf(t.icon)} size={20} /></span>
-                    <span class="then__title">{t.title}</span>
-                    <span class="then__due">{dueText(t)}</span>
-                  </a>
-                  {end(t)}
-                </div>
-              ))}
-            </div>
-          </>
         )}
         {listsError && <p class="alert" role="alert">{listsError}</p>}
         {/* 21.12: how many are left in each list; a tap opens that list. */}
