@@ -23,6 +23,8 @@ export type Workout = {
   notes: string
   minutes: number | null
   km: number | null
+  /** Recorded runs only: time without the pauses. Typed runs have minutes. */
+  seconds?: number | null
   exercises: ExerciseLog[]
   finished: boolean
   queued?: true
@@ -38,12 +40,12 @@ const WORKOUTS = 'cache:workouts'
 /** How far back the workouts list reads (history, progress, last values). */
 export const HISTORY_DAYS = 120
 const R_COLS = 'id,name,notes,exercises,position,archived'
-const W_COLS = 'id,day,kind,routine_id,name,started_at,ended_at,body_kg,notes,minutes,km,exercises,finished'
+const W_COLS = 'id,day,kind,routine_id,name,started_at,ended_at,body_kg,notes,minutes,km,seconds,exercises,finished'
 
 const rRow = (r: Routine) => ({ id: r.id, name: r.name, notes: r.notes, exercises: r.exercises, position: r.position, archived: r.archived })
 const wRow = (w: Workout) => ({
   id: w.id, day: w.day, kind: w.kind, routine_id: w.routine_id, name: w.name, started_at: w.started_at, ended_at: w.ended_at,
-  body_kg: w.body_kg, notes: w.notes, minutes: w.minutes, km: w.km, exercises: w.exercises, finished: w.finished,
+  body_kg: w.body_kg, notes: w.notes, minutes: w.minutes, km: w.km, seconds: w.seconds ?? null, exercises: w.exercises, finished: w.finished,
 })
 const key = (o: Op) => (o.t === 'routine' ? `r:${o.routine.id}` : `w:${o.op === 'upsert' ? o.workout.id : o.id}`)
 
@@ -136,7 +138,7 @@ const toRoutine = (r: any): Routine => ({
 })
 const toWorkout = (r: any): Workout => ({
   id: r.id, day: r.day, kind: r.kind, routine_id: r.routine_id ?? null, name: r.name, started_at: r.started_at ?? null, ended_at: r.ended_at ?? null,
-  body_kg: num(r.body_kg), notes: r.notes ?? '', minutes: num(r.minutes), km: num(r.km), finished: !!r.finished,
+  body_kg: num(r.body_kg), notes: r.notes ?? '', minutes: num(r.minutes), km: num(r.km), seconds: num(r.seconds), finished: !!r.finished,
   exercises: Array.isArray(r.exercises) ? r.exercises.map((e: any) => ({
     name: String(e?.name ?? ''),
     sets: Array.isArray(e?.sets) ? e.sets.map((s: any) => ({ kg: num(s?.kg), reps: num(s?.reps), note: String(s?.note ?? ''), done: !!s?.done })) : [],

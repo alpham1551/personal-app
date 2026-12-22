@@ -13,7 +13,7 @@ const TODAY = '2000-05-01'
 // Made-up data.
 const workout = {
   id: '00000000-0000-4000-8000-0000000000w1', day: TODAY, kind: 'routine' as const, routine_id: 'r1', name: 'Test routine',
-  started_at: '2000-05-01T10:00:00.000Z', ended_at: null, body_kg: 99.9, notes: '', minutes: null, km: null, finished: false,
+  started_at: '2000-05-01T10:00:00.000Z', ended_at: null, body_kg: 99.9, notes: '', minutes: null, km: null, seconds: null, finished: false,
   exercises: [{ name: 'Pushups', sets: [{ kg: null, reps: 10, note: '', done: true }] }],
 }
 const routine = { id: 'r1', name: 'Test routine', notes: '', position: 0, archived: false, exercises: [{ name: 'Pushups', sets: 3 }] }

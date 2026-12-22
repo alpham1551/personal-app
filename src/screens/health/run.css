@@ -1,0 +1,41 @@
+/* Run recorder: distance and time only. Covers the app; what you press sits at the bottom, under the thumb. */
+.run { position: fixed; inset: 0; z-index: 30; background: #0B0C0C; color: #FFFFFF; display: flex; flex-direction: column;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.run__state { margin: 0; min-height: 24px; text-align: center; font: 600 17px/24px Geist, sans-serif; color: #FFC83D; }
+.run__nums { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; font-variant-numeric: tabular-nums; }
+.run__km, .run__time { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.run__km span { font: 700 clamp(88px, 33vw, 150px)/.9 Geist, sans-serif; letter-spacing: -0.05em; }
+.run__time span { font: 600 clamp(48px, 17vw, 76px)/1 Geist, sans-serif; letter-spacing: -0.03em; }
+.run__km span, .run__time span { font-variant-numeric: tabular-nums; }
+.run small { font: 500 17px/1 Geist, sans-serif; color: #9BA3AF; }
+.run__acts { display: flex; justify-content: center; gap: 28px; }
+.run__btn { width: 124px; height: 124px; border: 0; border-radius: 50%; font: 700 19px/1.15 Geist, sans-serif; color: #FFFFFF; cursor: pointer; position: relative; overflow: hidden; touch-action: none; }
+.run__btn--pause { background: #FFFFFF; color: #0B0C0C; touch-action: manipulation; }
+.run__btn--go { background: #1666E0; touch-action: manipulation; }
+.run__btn--stop { background: #0B0C0C; }
+.run__btn--stop span { position: relative; display: block; padding: 0 20px; }
+.run__btn--stop::before { content: ''; position: absolute; inset: 0; background: #C42B33; transform: scaleY(0); transform-origin: bottom; transition: transform .15s; }
+.run__btn--stop.is-held::before { transform: none; transition: transform var(--hold) linear; }
+.run__unlock:focus-visible, .run__btn:focus-visible, .run__cancel:focus-visible { outline: 3px solid #2F8CFF; outline-offset: 4px; }
+
+/* Paused = the whole screen turns yellow: seen at a glance that nothing is being counted. */
+.run--paused { background: #FFC83D; color: #0B0C0C; }
+.run--paused .run__state, .run--paused small { color: #0B0C0C; }
+
+.run--count { align-items: center; }
+.run__count { flex: 1; margin: 0; display: grid; place-items: center; font: 700 240px/1 Geist, sans-serif; letter-spacing: -0.05em; animation: run-count .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes run-count { from { transform: scale(1.35); opacity: 0; } }
+.run__cancel { min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; background: #202328; color: #FFFFFF; font: 600 17px Geist, sans-serif; cursor: pointer; }
+
+/* Dark: black pixels use almost no power on this kind of screen, and a touch in the pocket does nothing. */
+.run--dark { background: #000000; color: #7B828C; }
+.run--dark small, .run__unlock { color: #6B737C; }
+.run--dark.is-held { color: #FFFFFF; }
+.run__unlock { align-self: center; width: 180px; height: 124px; border: 0; background: transparent; font: 600 17px Geist, sans-serif; touch-action: none; cursor: pointer; }
+
+.run__foot { display: flex; flex-direction: column; gap: 14px; }
+.run-hint { margin: 0; font-size: 15px; line-height: 1.4; color: #9BA3AF; }
+.run-start { min-height: 64px; font-size: 19px; }
+.run-past { min-height: 52px; }
+.run-gps { margin: 0; font-size: 15px; font-weight: 600; color: #FFC83D; }
+.run-gps[data-gps='ready'] { color: #7DB6FF; }

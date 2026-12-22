@@ -42,7 +42,9 @@ export function ActivitySheet({ kind, edit, today, onClose }: Props) {
     if (day > today) { setError('Day: today or earlier'); return }
     const w: Workout = {
       id: edit?.id ?? newId(), day, kind, routine_id: null, name: kind === 'other' ? name.trim().slice(0, 80) : label,
-      started_at: null, ended_at: null, body_kg: null, notes: edit?.notes ?? '', minutes: m, km: k, exercises: [], finished: true,
+      started_at: edit?.started_at ?? null, ended_at: edit?.ended_at ?? null, body_kg: null, notes: edit?.notes ?? '', minutes: m, km: k,
+      // A recorded run keeps its seconds unless the minutes are changed here.
+      seconds: edit && edit.minutes === m ? edit.seconds ?? null : null, exercises: [], finished: true,
     }
     setBusy(true)
     try {

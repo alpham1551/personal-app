@@ -84,13 +84,23 @@ export function minutesOf(w: Workout): number | null {
 
 const doneSets = (exs: ExerciseLog[]) => exs.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)
 
-/** History line: "41 min · 18 sets" for a routine, "30 min · 5.2 km" for a run. */
+/** "5.23", "5.2", "5": at most 2 decimals. */
+export const fmtKm = (n: number) => String(Math.round(n * 100) / 100)
+/** "32:14", or "1:05:09" from an hour up. */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds)), h = Math.floor(s / 3600)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+
+/** History line: "32:14 · 5.23 km" for a recorded run, "41 min · 18 sets" for a routine, "30 min · 5.2 km" for a run. */
 export function workoutLine(w: Workout): string {
   const parts: string[] = []
   const m = minutesOf(w)
-  if (m != null) parts.push(`${m} min`)
+  if (w.seconds != null) parts.push(clock(w.seconds))
+  else if (m != null) parts.push(`${m} min`)
   if (w.kind === 'routine') parts.push(`${doneSets(w.exercises)} sets`)
-  if (w.km != null && w.km > 0) parts.push(`${fmtKg(w.km)} km`)
+  if (w.km != null && w.km > 0) parts.push(`${fmtKm(w.km)} km`)
   return parts.join(' · ')
 }
 

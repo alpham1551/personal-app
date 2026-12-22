@@ -11,6 +11,7 @@ import { SwipeRow } from '../../ui/SwipeRow'
 import { useUndo } from '../../ui/useUndo'
 import { useNow } from '../../ui/useNow'
 import { ActivitySheet } from './ActivitySheet'
+import { RunSheet } from './RunSheet'
 import { fmtDay, newId } from './workoutFormat'
 import './workouts.css'
 
@@ -40,6 +41,7 @@ export function Workouts({ now: nowProp }: { now?: Date } = {}) {
   const rS = useSaved(peekRoutines, listRoutines, 'routines', [WORKOUTS_CHANGED])
   const wS = useSaved(peekWorkouts, () => listWorkouts(today), today, [WORKOUTS_CHANGED])
   const [sheet, setSheet] = useState<{ kind: Exclude<WorkoutKind, 'routine'>; edit?: Workout } | null>(null)
+  const [runSheet, setRunSheet] = useState(false)
   const [ranged, loadRange] = useRangeWorkouts()
   const [error, setError] = useState('')
   const { data: s0 } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
@@ -149,7 +151,7 @@ export function Workouts({ now: nowProp }: { now?: Date } = {}) {
       <SectionLabel text="Did something else? It counts" />
       <div class="wo-acts">
         {ACTIVITIES.map((a) => (
-          <button key={a.kind} type="button" class="wo-act" onClick={() => setSheet({ kind: a.kind })}>
+          <button key={a.kind} type="button" class="wo-act" onClick={() => (a.kind === 'run' ? setRunSheet(true) : setSheet({ kind: a.kind }))}>
             <Icon name={ACT_ICON[a.kind]} size={22} />{a.label === 'Shadowboxing' ? 'Boxing' : a.label}
           </button>
         ))}
@@ -182,6 +184,7 @@ export function Workouts({ now: nowProp }: { now?: Date } = {}) {
         </div>
       )}
 
+      {runSheet && <RunSheet onClose={() => setRunSheet(false)} onLogPast={() => { setRunSheet(false); setSheet({ kind: 'run' }) }} />}
       {sheet && <ActivitySheet kind={sheet.kind} edit={sheet.edit} today={today} onClose={() => setSheet(null)} />}
       {undoLine}
     </div>

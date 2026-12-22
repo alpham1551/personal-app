@@ -9,6 +9,7 @@ import { App } from './app.tsx'
 import './theme/brand.css'
 import { installCacheGuard } from './data/measurements'
 import { registerSW } from 'virtual:pwa-register'
+import { isRecording, subscribe } from './run/liveRun'
 
 installCacheGuard()
 
@@ -17,6 +18,12 @@ installCacheGuard()
 // front (and hourly); autoUpdate then activates it and the page reloads once by itself.
 registerSW({
   immediate: true,
+  // Never in the middle of a run: the reload waits until it is stopped and its result closed.
+  onNeedReload() {
+    const go = () => { if (!isRecording()) location.reload() }
+    subscribe(go)
+    go()
+  },
   onRegisteredSW(_url, reg) {
     if (!reg) return
     const check = () => { if (navigator.onLine) void reg.update().catch(() => {}) }

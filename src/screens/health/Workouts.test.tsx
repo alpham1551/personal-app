@@ -77,6 +77,30 @@ test('an activity counts toward the weekly target; nothing is ticked by hand (Wo
   expect(setCheck).not.toHaveBeenCalled()
 })
 
+test('Run offers a new run or a past one; the past one opens the form', async () => {
+  render(<Workouts now={NOW} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+  expect(screen.getByRole('button', { name: 'Start a run' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Log a past run' }))
+  expect(screen.queryByRole('button', { name: 'Start a run' })).toBeNull()
+  fireEvent.input(screen.getByLabelText('Minutes'), { target: { value: '30' } })
+  fireEvent.input(screen.getByLabelText('Km'), { target: { value: '5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(m.saveWorkout).toHaveBeenCalled())
+  expect(m.saveWorkout.mock.calls[0][0]).toMatchObject({ kind: 'run', minutes: 30, km: 5, seconds: null })
+})
+
+test('a recorded run keeps its seconds and times when only the km are corrected', async () => {
+  const rec = { ...run, seconds: 1934, minutes: 32, km: 5.23, started_at: '2000-01-04T07:00:00.000Z', ended_at: '2000-01-04T07:35:00.000Z' }
+  m.peekWorkouts.mockReturnValue([rec]); m.listWorkouts.mockResolvedValue([rec])
+  render(<Workouts now={NOW} />)
+  fireEvent.click(within(screen.getByTestId('wo-history')).getByText('Run · 32:14 · 5.23 km'))
+  fireEvent.input(screen.getByLabelText('Km'), { target: { value: '5.4' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(m.saveWorkout).toHaveBeenCalled())
+  expect(m.saveWorkout.mock.calls[0][0]).toMatchObject({ seconds: 1934, minutes: 32, km: 5.4, started_at: rec.started_at })
+})
+
 test('History grid replaces Progress: filter = All workouts + each exercise; list renamed "Past workouts"', async () => {
   // Wed 23.12.2026; made-up workouts on Mon 21 (Pushups + Curl) and Tue 22 (a run).
   const d21 = { ...done, day: '2026-12-21' }, d22 = { ...run, day: '2026-12-22' }
