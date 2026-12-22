@@ -315,7 +315,7 @@ a { color: inherit; }
 .ya__grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 1px; }
 .ya__grid i { display: block; aspect-ratio: 1; }
 .c-good, .c-done { background: #1666E0; } .c-warn { background: #FFC83D; } .c-late { background: #C42B33; }
-.c-miss { background: #3A3F45; }
+.c-miss, .c-open { background: #3A3F45; }
 .c-none { box-shadow: inset 0 0 0 1px #3A3F45; }
 .c-out { visibility: hidden; }
 .c-today { outline: 1px solid #FFFFFF; outline-offset: 0; position: relative; z-index: 1; }
@@ -329,7 +329,7 @@ a { color: inherit; }
 .g-good, .g-done { background: #1666E0; color: #FFFFFF; }
 .hm__grid .g-warn, .hw__grid .g-warn { background: #FFC83D; color: #0B0C0C; }
 .g-late { background: #C42B33; }
-.g-miss { background: #2C3038; color: #C9D1D9; }
+.g-miss, .g-open { background: #2C3038; color: #C9D1D9; }
 .hm__grid .g-none, .hw__grid .g-none { background: transparent; box-shadow: inset 0 0 0 1px #3A3F45; color: #5A6168; }
 .hm__grid .is-tday, .hw__grid .is-tday { box-shadow: inset 0 0 0 2px #FFFFFF; }
 .hm__grid .is-sel, .hw__grid .is-sel { outline: 2px solid #FFFFFF; outline-offset: 2px; }

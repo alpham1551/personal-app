@@ -63,7 +63,7 @@ test('tap a day shows what it held; the filter changes the colours and the legen
   show()
   fireEvent.click(screen.getByRole('button', { name: /19 Dec/ }))
   expect(screen.getByTestId('hist-day')).toHaveTextContent('detail 2026-12-19 overall')
-  expect(screen.getByText('Slipping')).toBeInTheDocument()
+  expect(screen.getByText('Over 50%')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Filter'), { target: { value: 'x' } })
   expect(screen.getByText('Not done')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /19 Dec/ })).toHaveAttribute('data-state', 'done')

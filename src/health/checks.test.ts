@@ -1,4 +1,4 @@
-import { allItems, DEFAULT_ITEMS, daysSinceWorkout, F3_LIVE, itemsOn, EMPTY_DAY, energyDay, mergeItems, pastEnergy, timedStatus, type DayChecks, type ItemRow } from './checks'
+import { allItems, DEFAULT_ITEMS, daysSinceWorkout, F3_LIVE, itemsOn, EMPTY_DAY, energyDay, mergeItems, pastEnergy, timedStatus, zoneOf, type DayChecks, type ItemRow } from './checks'
 import { bucharestTime } from './measure'
 
 const at = (day: string, hhmm: string) => bucharestTime(day, hhmm)
@@ -61,12 +61,14 @@ describe('Life energy model (F3)', () => {
     expect(e.items.find((i) => i.id === 'workout')!.state).not.toBe('done')
   })
 
-  test('zone: 0 late on track, 1 slipping, 2+ red', () => {
+  test('zone (22.12): over 90% good, over 50% warn, else late; today is open until it passes 50%', () => {
+    expect([1, 0.91, 0.9, 0.51, 0.5, 0].map((s) => zoneOf(s, true))).toEqual(['good', 'good', 'warn', 'warn', 'late', 'late'])
+    expect([1, 0.9, 0.5, 0].map((s) => zoneOf(s, false))).toEqual(['good', 'warn', 'open', 'open'])
+    // Late checks no longer decide: 1 of 7 done and the rest late is still open today, red once the day is over.
     const w = new Set([THU])
-    expect(energyDay(EMPTY_DAY, THU, at(THU, '08:00'), w, DEFS).zone).toBe('good')
-    expect(energyDay(EMPTY_DAY, THU, at(THU, '08:01'), w, DEFS).zone).toBe('warn') // shower
-    expect(energyDay(EMPTY_DAY, THU, at(THU, '11:01'), w, DEFS).zone).toBe('late') // shower + meditation
-    expect(energyDay({ ...EMPTY_DAY, shower: true }, THU, at(THU, '11:01'), w, DEFS).zone).toBe('warn')
+    expect(energyDay(EMPTY_DAY, THU, at(THU, '23:00'), w, DEFS).zone).toBe('open')
+    expect(pastEnergy(EMPTY_DAY, THU, w, DEFS).zone).toBe('late')
+    expect(pastEnergy(EMPTY_DAY, THU, new Set([MON]), []).zone).toBe('open') // nothing counted: not judged
   })
 
   test('history fairness: a day before F3 has no Shower/Meditation and reads Movement as Workout done', () => {

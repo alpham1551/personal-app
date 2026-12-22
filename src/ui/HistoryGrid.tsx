@@ -3,9 +3,9 @@ import { useEffect, useState } from 'preact/hooks'
 import { Icon } from './icons'
 import { daysOf, last7, move, MONTH_SHORT, period, weekdayIdx, yearCells, type HistoryView } from './historyPeriod'
 
-/** good/warn/late = a Life energy zone; done/miss = one check, exercise or workout; none = no data or future. */
-export type CellState = 'good' | 'warn' | 'late' | 'done' | 'miss' | 'none'
-const SAY: Record<CellState, string> = { good: 'on track', warn: 'slipping', late: 'red zone', done: 'done', miss: 'not done', none: 'no data' }
+/** good/warn/late/open = a Life energy zone (open = today, still in progress); done/miss = one check, exercise or workout; none = no data or future. */
+export type CellState = 'good' | 'warn' | 'late' | 'open' | 'done' | 'miss' | 'none'
+const SAY: Record<CellState, string> = { good: 'over 90% done', warn: 'over 50% done', late: '50% or less done', open: 'in progress', done: 'done', miss: 'not done', none: 'no data' }
 const WD1 = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 /** "Sat 19 Dec 2026" (day, month, year: 20.12). */
@@ -80,7 +80,7 @@ export function HistoryGrid({ today, first, filters, cell, detail, onRange, rece
     )
   }
   const legend: [string, string][] = overall
-    ? [['c-good', 'On track'], ['c-warn', 'Slipping'], ['c-late', 'Red zone'], ['c-none', 'No data']]
+    ? [['c-good', 'Over 90%'], ['c-warn', 'Over 50%'], ['c-late', '50% or less'], ['c-none', 'No data']]
     : [['c-done', 'Done'], ['c-miss', 'Not done'], ['c-none', 'No data']]
   const showDay = view !== 'year' && sel && sel >= p.start && sel <= p.end
 

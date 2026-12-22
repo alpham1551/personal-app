@@ -13,7 +13,8 @@ export type EnergyId = string
 export type CheckStatus = 'done' | 'late' | 'soon' | 'calm'
 /** `rest` = Workout left out of the quota (a workout 1 or 2 days ago). */
 export type EnergyState = CheckStatus | 'rest'
-export type Zone = 'good' | 'warn' | 'late'
+/** How a day went. `open` = today, not over 50% yet: still in progress, so not judged. */
+export type Zone = 'good' | 'warn' | 'late' | 'open'
 
 /** The day F3 went live. Earlier days are judged on the checks that existed then (Movement ticked by hand, no Shower or Meditation). */
 export const F3_LIVE = '2026-12-20'
@@ -59,7 +60,12 @@ export function allItems(defs: EnergyDef[]): EnergyDef[] {
   return defs.map((d, n) => ({ d, n })).sort((a, b) => a.d.deadline.localeCompare(b.d.deadline) || a.n - b.n).map(({ d }) => d)
 }
 
-export const ZONE_TEXT: Record<Zone, string> = { good: 'On track', warn: 'Slipping', late: 'Red zone' }
+/** 22.12: a day is judged by the share done: over 90% blue, over 50% yellow, the rest red once the day is over. */
+export function zoneOf(share: number, finished: boolean): Zone {
+  if (share > 0.9) return 'good'
+  if (share > 0.5) return 'warn'
+  return finished ? 'late' : 'open'
+}
 
 const SOON_MS = 120 * 60_000
 const DAY_MS = 86_400_000
@@ -81,7 +87,7 @@ export function daysSinceWorkout(dayIso: string, workoutDays: Set<string>): numb
 }
 
 export type EnergyItem = { id: EnergyId; title: string; label: string; icon: string; deadline: string; state: EnergyState; auto: boolean }
-export type EnergyDay = { items: EnergyItem[]; share: number; late: number; zone: Zone; since: number }
+export type EnergyDay = { items: EnergyItem[]; share: number; zone: Zone; since: number }
 
 /**
  * Life energy for one day: the items that count that day (`defs`, default = the built-in 7), in time order.
@@ -103,13 +109,15 @@ export function energyDay(day: DayChecks, dayIso: string, now: Date, workoutDays
   })
   const counted = items.filter((i) => i.state !== 'rest')
   const done = counted.filter((i) => i.state === 'done').length
-  const late = counted.filter((i) => i.state === 'late').length
-  return { items, share: counted.length ? done / counted.length : 0, late, zone: late === 0 ? 'good' : late === 1 ? 'warn' : 'late', since }
+  const share = counted.length ? done / counted.length : 0
+  return { items, share, zone: zoneOf(share, false), since }
 }
 
 /** A finished day as seen at its last second. */
 export function pastEnergy(day: DayChecks, dayIso: string, workoutDays: Set<string>, defs: EnergyDef[] = DEFAULT_ITEMS): EnergyDay {
-  return energyDay(day, dayIso, new Date(bucharestTime(dayIso, '23:59').getTime() + 59_000), workoutDays, defs)
+  const e = energyDay(day, dayIso, new Date(bucharestTime(dayIso, '23:59').getTime() + 59_000), workoutDays, defs)
+  // Nothing counted that day (all removed, or only a rest day): nothing to judge.
+  return e.items.some((i) => i.state !== 'rest') ? { ...e, zone: zoneOf(e.share, true) } : e
 }
 
 /** One saved row of energy_item: a change to a built-in item (its id) or an item the user added (a uuid). */

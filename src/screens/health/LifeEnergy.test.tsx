@@ -102,16 +102,21 @@ test('Workout after a workout 2 days ago: not needed today, and 6 ticks = 100%',
   expect(screen.getByTestId('energy-head')).toHaveTextContent('100% done today')
 })
 
-test('Workout after 3 days: open, then late after its time (red zone row)', async () => {
+test('Workout after 3 days: open, then late after its time (red row)', async () => {
   await show(local('19:30'), { shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true }, {}, [wo('2026-12-21')])
   expect(row('workout')).toHaveAttribute('data-status', 'late')
   expect(row('workout')).toHaveTextContent('late · last Mon')
-  expect(screen.getByTestId('energy-head')).toHaveTextContent('Slipping')
+  expect(screen.getByTestId('energy-head')).toHaveTextContent('86% done today')
 })
 
-test('zone: 2 late = Red zone', async () => {
-  await show(local('12:30'))
-  expect(screen.getByTestId('energy-head')).toHaveTextContent('Red zone')
+test('22.12: today is judged by the share done, live: in progress, over 50% yellow, all done blue', async () => {
+  await show(local('12:30'), { shower: true, meditation: true })
+  const cell = () => screen.getByTestId('hist-week').querySelector(`[data-day="${THU}"]`)
+  expect(cell()).toHaveAttribute('data-state', 'open') // 3 of 7 with the workout
+  fireEvent.click(box('sunlight')) // 4 of 7
+  await waitFor(() => expect(cell()).toHaveAttribute('data-state', 'warn'))
+  for (const id of ['recharge', 'parents', 'friend']) fireEvent.click(box(id))
+  await waitFor(() => expect(cell()).toHaveAttribute('data-state', 'good'))
 })
 
 test('History (F4): filters, Month view, a day before F3 has no Shower square, tap shows the day', async () => {
@@ -133,7 +138,7 @@ test('History (F4): filters, Month view, a day before F3 has no Shower square, t
 })
 
 test('21.12: one history, no week strip; opens on the last 7 days, today last and live', async () => {
-  // Tue 22.12 → Wed 16 – Tue 22. 19.12: only friend ticked (old model, 4 late) → red.
+  // Tue 22.12 → Wed 16 – Tue 22. 19.12: only friend ticked (old model, 1 of 5) → red.
   await show(local('08:59', '2026-12-22'), {}, { '2026-12-19': { friend: true } }, [wo('2026-12-22')])
   expect(screen.queryByText(/This week/)).toBeNull()
   expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
@@ -142,7 +147,7 @@ test('21.12: one history, no week strip; opens on the last 7 days, today last an
   expect(cells.map((c) => c.textContent)).toEqual(['W16', 'T17', 'F18', 'S19', 'S20', 'M21', 'T22'])
   expect(cells[2]).toHaveAttribute('data-state', 'none') // Fri 18, before the first day
   expect(cells[3]).toHaveAttribute('data-state', 'late') // Sat 19
-  expect(cells[6]).toHaveAttribute('data-state', 'good') // today
+  expect(cells[6]).toHaveAttribute('data-state', 'open') // today, 1 of 7 so far
 })
 
 test('offline tick says so; server error shown verbatim and the tick undone', async () => {

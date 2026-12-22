@@ -3,7 +3,7 @@ import { useNow } from '../../ui/useNow'
 import { getDay, listDays, peekDay, setCheck } from '../../data/checkins'
 import { useSaved } from '../../data/useSaved'
 import { listWorkouts, listWorkoutsBetween, peekWorkouts, WORKOUTS_CHANGED } from '../../data/workouts'
-import { allItems, EMPTY_DAY, energyDay, pastEnergy, ZONE_TEXT, type CheckId, type DayChecks, type EnergyDay, type EnergyDef, type EnergyItem } from '../../health/checks'
+import { allItems, EMPTY_DAY, energyDay, pastEnergy, type CheckId, type DayChecks, type EnergyDay, type EnergyDef, type EnergyItem } from '../../health/checks'
 import { bucharestDate } from '../../health/measure'
 import { addDaysIso, workoutDays } from '../../health/workouts'
 import { Icon } from '../../ui/icons'
@@ -134,7 +134,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
     if (!r) return <><span class="hist__dayhead">{longDate(d)}</span><span class="hist__items"><span class="is-off">No data</span></span></>
     return (
       <>
-        <span class="hist__dayhead">{longDate(d)} · {ZONE_TEXT[r.zone]}{d === today ? ' · now' : ''}</span>
+        <span class="hist__dayhead">{longDate(d)} · {Math.round(r.share * 100)}% done{d === today ? ' · now' : ''}</span>
         <span class="hist__items">
           {r.items.map((it) => it.state === 'rest'
             ? <span key={it.id} class="is-off">{it.title} · rest day</span>
@@ -179,7 +179,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
 
   return (
     <div class="energy">
-      <p class="energy__head" data-testid="energy-head">Life energy · <b>{ZONE_TEXT[e.zone]}</b> · {pct}% done today</p>
+      <p class="energy__head" data-testid="energy-head">Life energy · <b>{pct}%</b> done today</p>
       <div class="energy__rings" style={{ gridTemplateColumns: `repeat(${ringColumns(e.items.length)}, minmax(0, 1fr))` }}>
         {e.items.map((it) => it.auto
           ? <Ring key={it.id} share={it.state === 'done' ? 1 : 0} size={44} icon={iconOf(it.icon)} label={it.label} sub="" href="#/health/workouts" name={`Ring · ${it.title}`} />
