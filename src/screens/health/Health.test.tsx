@@ -47,13 +47,13 @@ test('a workout or a routine link takes the whole screen', () => {
   expect(screen.getByTestId('routine-editor')).toHaveAttribute('data-id', 'new')
 })
 
-test('calorie card is above the tabs on every Health tab', () => {
+test('calorie card is docked after the content on every Health tab (22.12)', () => {
   render(<Health />)
   for (const name of ['Life energy', 'Workouts', 'Measurements']) {
     fireEvent.click(screen.getByRole('tab', { name }))
     const card = screen.getByTestId('calorie-card')
-    const tabs = screen.getByRole('tablist')
-    expect(card.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card.closest('.cal-dock')).not.toBeNull()
+    expect(screen.getByRole('tabpanel').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   }
 })
 

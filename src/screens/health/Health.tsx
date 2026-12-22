@@ -43,13 +43,14 @@ export function Health({ tab: routeTab, params = {} }: Props = {}) {
   return (
     <main class="screen health">
       <h1 class="screen__title">Health<span class="screen__cursor">_</span></h1>
-      <div ref={cardWrap} class="health__cal"><CalorieCard day={today} onOpen={() => setCalOpen(true)} /></div>
       <Tabs items={TABS} current={tab} onChange={(id) => setTab(id as HealthTab)} />
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} class="health__panel">
         {tab === 'energy' && <LifeEnergy />}
         {tab === 'workouts' && <Workouts />}
         {tab === 'measurements' && <Measurements log={params.log === '1'} month={params.month} />}
       </section>
+      {/* 22.12: docked right above the bottom bar, as on Today. */}
+      <div ref={cardWrap} class="cal-dock"><CalorieCard day={today} onOpen={() => setCalOpen(true)} /></div>
       <CalorieSheet day={sheetDay} open={calOpen} onClose={closeCal} />
     </main>
   )

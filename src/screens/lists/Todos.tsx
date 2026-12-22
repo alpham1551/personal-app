@@ -21,33 +21,15 @@ import { FRIENDS_CHANGED, listFriends, peekFriends, runBirthdays } from '../../d
 import { useSaved } from '../../data/useSaved'
 import { firstName, isBirthdayTodo, isSpecialDateTodo } from '../../friends/friends'
 
-const noHero = () => {} // the Lists screen shows the to-dos hero only, also on Groceries (21.12)
+const noHero = () => {} // no hero on the Lists screen, also on Groceries (22.12)
 /** Birthday tasks a cake, special dates a heart (also in the archive), else the list's icon. */
 const todoIcon = (t: Todo): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : LIST_ICON[t.category])
-/** Items left across all 3 to-do lists (20.12 rule A). `loading` = no list yet: an empty ring, never a full one. */
-export type TodoSummary = { left: number; late: number; loading?: true }
-
-/** Same block, size and spot as the Groceries hero (F1/§2.8): ring = 5 ÷ (5 + items left), full only at 0 left. */
-export function TodoHero({ left, late, loading }: TodoSummary) {
-  return (
-    <div class="groc-head">
-      <Ring share={loading ? 0 : ringShare(left)} size={78} icon="lists" label="To-dos left" sub="" />
-      <span class="groc-head__text">
-        <span class="groc-head__kicker">To-dos</span>
-        <span class="groc-head__title">{loading ? '…' : left ? `${left} left` : 'All clear'}</span>
-        <span class="groc-head__sub">{late ? `${late} late` : 'none late'}</span>
-      </span>
-    </div>
-  )
-}
-
 type Props = {
   params?: Record<string, string>; now?: Date
-  /** Lists draws the hero above; without it the screen draws its own. */ onHero?: (s: TodoSummary | null) => void
   /** The list shown first: from the route, e.g. #/lists/groceries. */ initial?: ListKind
 }
 
-export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: Props) {
+export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const now = nowProp ?? new Date()
   const today = bucharestDate(now)
   const [todos, setTodosState] = useState<Todo[] | null>(peekTodos)
@@ -265,17 +247,12 @@ export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: P
   }
 
   const list = todos ?? []
-  const open = list.filter((t) => !t.done)
-  const late = open.filter((t) => todoStatus(t, today) === 'late').length
-  const summary: TodoSummary = todos ? { left: open.length, late } : { left: 0, late: 0, loading: true }
-  useEffect(() => { if (todos) onHero?.(summary) }, [todos, summary.left, summary.late])
   const rings = categoryRings(list)
   /** The archive follows the filter chip. */
   const archived = list.filter((t) => t.done && t.category === filter)
   /** A link (search, Friend profile) to a ticked to-do: open the archive and outline that row. */
   const linked = params.item ? list.find((t) => t.id === params.item) : undefined
   const linkedArchived = !!linked && linked.done && !(linked.done_at && isExpired(linked.done_at, now))
-  useEffect(() => () => onHero?.(null), [])
 
   /** Items left in a list (20.12); null while it loads. */
   const count = (k: ListKind): number | null =>
@@ -298,8 +275,6 @@ export function Todos({ params = {}, now: nowProp, onHero, initial = 'Task' }: P
 
   return (
     <div class="todos">
-      {!onHero && <TodoHero {...summary} />}
-
       <div class="todos__rings" data-testid="todo-rings">
         {rings.map((r) => (
           <Ring key={r.category} share={todos ? r.share : 0} size={58} icon={LIST_ICON[r.category]} label={SHORT[r.category]}

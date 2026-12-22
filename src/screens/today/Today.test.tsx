@@ -398,13 +398,14 @@ test('a taken week shows no card, even on Sunday', async () => {
   expect(screen.queryByTestId('meas-card')).toBeNull()
 })
 
-test('order on the page: calories, first thing, Then, Lists, Deadlines, Measurements', async () => {
+test('order on the page: first thing, Then, Lists, Deadlines, Measurements; calories docked last (22.12)', async () => {
   listTodos.mockResolvedValue([task('x', 'Test call', '2026-12-28')])
   render(<Today now={at('2026-12-26')} />)
   await screen.findByTestId('deadlines')
   const order = [...document.querySelectorAll('[data-testid="first-thing"], [data-testid="then-list"], [data-testid="calorie-card"], [data-testid="list-counts"], [data-testid="deadlines"], [data-testid="meas-card"]')]
     .map((e) => e.getAttribute('data-testid'))
-  expect(order).toEqual(['calorie-card', 'first-thing', 'then-list', 'list-counts', 'deadlines', 'meas-card'])
+  expect(order).toEqual(['first-thing', 'then-list', 'list-counts', 'deadlines', 'meas-card', 'calorie-card'])
+  expect(screen.getByTestId('calorie-card').closest('.cal-dock')).not.toBeNull()
 })
 
 // --- 20.12: the Calories ring counts meals logged today, out of 3 ---

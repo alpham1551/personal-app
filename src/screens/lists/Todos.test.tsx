@@ -99,21 +99,11 @@ test('3 categories: Tasks, partner list (label from settings), Recommendations; 
   expect(document.body.textContent).not.toMatch(/other/i)
 })
 
-test('hero: items left in all 3 lists, ring 5 ÷ (5 + left), late tasks (same block as Groceries)', async () => {
-  await show()
-  expect(screen.getByText('5 left')).toBeInTheDocument()
-  expect(screen.getByText('1 late')).toBeInTheDocument()
-  expect(screen.getByText('5 left').closest('.groc-head')).not.toBeNull()
-  expect(screen.getByRole('img', { name: 'To-dos left: 50%' })).toBeInTheDocument()
-})
-
-test('hero: all ticked = full ring, "All clear"; still loading = empty ring, never full', async () => {
+test('all ticked: the list says so and points to the archive; no to-dos total on top (22.12)', async () => {
   listTodos.mockResolvedValue([td('x', 'Test only', { done: true, done_at: '2026-12-19T10:00:00.000Z' })])
   render(<Todos now={NOW} />)
-  expect(screen.getByRole('img', { name: 'To-dos left: 0%' })).toBeInTheDocument()
-  expect(await screen.findByText('All clear')).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: 'To-dos left: 100%' })).toBeInTheDocument()
-  expect(screen.getByText('Nothing left. Ticked items are in the archive below.')).toBeInTheDocument()
+  expect(await screen.findByText('Nothing left. Ticked items are in the archive below.')).toBeInTheDocument()
+  expect(document.querySelector('.groc-head')).toBeNull()
 })
 
 test('type, Enter, then one tap on Task / Recommendation saves it; no category or date while typing (20.12 round 4)', async () => {

@@ -45,25 +45,25 @@ beforeEach(() => {
 
 const show = () => within(screen.getByRole('group', { name: 'Show' }))
 
-test('one screen, no tabs (21.12): 4 list buttons, opens on Tasks; the hero shows the to-dos', async () => {
+test('one screen, no tabs (21.12): 4 list buttons, opens on Tasks; no to-dos total on top (22.12)', async () => {
   render(<Lists />)
   await screen.findByText('Film A')
   expect(screen.queryByRole('tab')).toBeNull()
   await waitFor(() => expect(show().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks 1', 'Test Partner 0', 'Recommendations 0', 'Groceries 1']))
   expect(show().getByRole('button', { name: /^Tasks/ })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toContain('Groceries: 83%') // 4th ring: 1 to buy
-  expect(document.querySelector('.lists__hero')).toHaveTextContent('To-dos')
+  expect(document.querySelector('.groc-head')).toBeNull()
+  expect(screen.queryByText('To-dos')).toBeNull()
 })
 
-test('#/lists/groceries opens Groceries: its add bar, then the 4 buttons, then the list; the hero stays To-dos', async () => {
+test('#/lists/groceries opens Groceries: its add bar, then the 4 buttons, then the list; no total on top', async () => {
   render(<Lists tab="groceries" />)
   await screen.findAllByText('Test apples')
   expect(show().getByRole('button', { name: /^Groceries/ })).toHaveAttribute('aria-pressed', 'true')
   const bar = screen.getByPlaceholderText('Find or add an item, press Enter')
   expect(screen.queryByLabelText('Add a to-do')).toBeNull()
   expect(bar.compareDocumentPosition(screen.getByRole('group', { name: 'Show' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(document.querySelector('.lists__hero')).toHaveTextContent('To-dos')
-  expect(document.querySelector('.lists__hero')).not.toHaveTextContent('to buy')
+  expect(document.querySelector('.groc-head')).toBeNull()
   expect(screen.queryByRole('switch')).toBeNull() // no shopping mode (20.12)
 })
 
@@ -80,22 +80,6 @@ test('switching lists swaps the add bar; the route\'s add param is dropped after
   const again = await screen.findByPlaceholderText('Find or add an item, press Enter')
   await new Promise((r) => setTimeout(r, 0))
   expect(document.activeElement).not.toBe(again)
-})
-
-test('the to-dos hero is drawn on the first render, ring empty (not full) while loading', async () => {
-  const { render: paint } = await import('preact')
-  listTodos.mockReturnValue(new Promise(() => {}))
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  try {
-    paint(<Lists tab="groceries" />, host) // no act: effects have not run yet
-    const card = host.querySelector('.lists__hero .groc-head')
-    expect(card).toHaveTextContent('To-dos')
-    expect(card!.querySelector('[role="img"]')).toHaveAttribute('aria-label', 'To-dos left: 0%')
-  } finally {
-    paint(null, host)
-    host.remove()
-  }
 })
 
 test('refused saves shown with Dismiss', async () => {

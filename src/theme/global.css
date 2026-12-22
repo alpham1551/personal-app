@@ -207,7 +207,6 @@ a { color: inherit; }
 }
 
 /* Life energy (prototype v3 CheckIn) */
-.health__cal { margin-bottom: 14px; }
 .energy { display: flex; flex-direction: column; gap: 14px; }
 .energy__head { margin: 0; font-size: 14px; color: #C9D1D9; }
 .energy__head b { color: #FFFFFF; }

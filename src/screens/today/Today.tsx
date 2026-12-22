@@ -156,14 +156,12 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
           <Ring share={ls ? ls.share : 0} size={64} icon="lists" label="Lists" sub={ls ? `${ls.left} left` : '…'} href="#/lists" />
           <Ring share={filled / 7} size={64} icon="ruler" label="Measurements" sub={`${filled} of 7`} href="#/health/measurements" />
         </div>
-        {/* 20.12 fix: calories sit right under the rings, above the first thing (the most important daily item). */}
-        <CalorieCard day={today} cal={calData} onOpen={() => setCalOpen(true)} />
         {!first ? (
           <div class="first-thing first-thing--done" data-testid="first-thing">
             <span class="first-thing__title">All done for now</span>
           </div>
         ) : (
-          // key: a new next item is a new card, so it plays the console's enter motion (visual only).
+          // key: a new next item is a new card, so it plays its enter motion (visual only).
           <div key={`${first.kind}:${first.title}`} class={`first-thing${first.late ? ' first-thing--late' : ''}`} data-testid="first-thing">
             <a class="first-thing__link" href={first.href}>
               <span class="icon-box"><Icon name={iconOf(first.icon)} size={20} /></span>
@@ -228,6 +226,8 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
             <span class="go" aria-hidden="true"><Icon name="right" size={22} color={meas === 'warn' ? '#0B0C0C' : '#FFFFFF'} /></span>
           </a>
         )}
+        {/* 22.12: calories are docked right above the bottom bar, as on Health; everything else starts at the top. */}
+        <div class="cal-dock"><CalorieCard day={today} cal={calData} onOpen={() => setCalOpen(true)} /></div>
       </>
     )
   }
