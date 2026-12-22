@@ -3,34 +3,33 @@ import { addDaysIso } from './workouts'
 
 const DAY_MS = 86_400_000
 const num = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / DAY_MS }
-const round1 = (v: number) => Math.round(v * 10) / 10
 
-/** Within this many cm of the line counts as on pace (a tape is not more exact than that). */
-export const ON_PACE_CM = 0.5
-/** The current speed is read from the readings of the last 12 weeks: at least 4 of them, over at least 4 weeks. */
+/** The recent speed is read from the readings of the last 12 weeks: at least 4 of them, over at least 4 weeks. */
 export const TREND_DAYS = 84
 const TREND_MIN = 4, TREND_SPAN = 28
-/** An arrival further away than this is no forecast: it counts as not falling. */
+/** A date further away than this is no prediction: it counts as not falling. */
 const MAX_FORECAST_DAYS = 5 * 365
 /** Small steps on the way: multiples of 5 cm. */
 const STEP_CM = 5
 
 export type Reading = { day: string; cm: number }
 export type Pace = {
-  start: Reading; latest: Reading; goal: Reading
-  /** Where the line is on the day of the latest reading. */
-  planned: number
-  /** Latest minus planned: above 0 = behind. */
-  gap: number
-  status: 'reached' | 'ahead' | 'on' | 'behind' | 'over'
-  /** cm a week from the latest reading to be there on time; null once the day has passed. */
-  perWeek: number | null
+  /** Every reading, oldest first. */
+  readings: Reading[]
+  first: Reading; latest: Reading; goal: Reading
+  /** Average change in cm a week from the first reading to the latest; null with less than 4 weeks between them. */
+  average: number | null
+  /** The day the goal is hit at that average: a day, 'flat' = not falling, null = too early to say, or reached. */
+  hit: string | 'flat' | null
+  /** Change in cm a week over the last 12 weeks; null = too few readings. */
+  recent: number | null
+  status: 'reached' | 'onTime' | 'late' | 'flat' | 'early'
+  /** Days between the predicted day and the target day (above 0 = later than the target). */
+  daysLate: number | null
+  /** cm a week needed from the latest reading to be there on the target day; null once it has passed. */
+  needed: number | null
   /** The next small step, never below the goal; null once reached. */
   step: number | null
-  /** At the current speed: a day, 'flat' = not falling, null = too few readings to say. */
-  arrival: string | 'flat' | null
-  /** Readings to draw: from 12 weeks before the start on. */
-  readings: Reading[]
 }
 
 type WeekRow = { week_start: string; waist_cm: number | null }
@@ -52,30 +51,28 @@ export function waistTrend(readings: Reading[]): number | null {
   return r.reduce((a, x, i) => a + (xs[i] - mx) * (x.cm - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0)
 }
 
-/** The pace line and where the latest reading stands on it. Null when no milestone is set or nothing was measured. */
-export function waistPace(weeks: WeekRow[], s: Pick<Settings, 'waist_pace_cm' | 'waist_pace_by' | 'waist_pace_from'>, today: string): Pace | null {
-  const { waist_pace_cm: cm, waist_pace_by: by, waist_pace_from: from } = s
+/** The whole waist history and the day the goal is hit at the average speed so far. Null without a goal or a reading. */
+export function waistPace(weeks: WeekRow[], s: Pick<Settings, 'waist_pace_cm' | 'waist_pace_by'>, today: string): Pace | null {
+  const { waist_pace_cm: cm, waist_pace_by: by } = s
   if (cm == null || !by) return null
-  const all = waistReadings(weeks, today)
-  if (!all.length) return null
-  const begin = from ?? all[0].day
-  const start = all.filter((r) => r.day <= begin).pop() ?? all[0]
-  const latest = all[all.length - 1]
-  if (num(by) <= num(start.day)) return null
-  const part = Math.min(1, (num(latest.day) - num(start.day)) / (num(by) - num(start.day)))
-  const planned = round1(start.cm + (cm - start.cm) * part)
-  const gap = round1(latest.cm - planned)
+  const readings = waistReadings(weeks, today)
+  if (!readings.length) return null
+  const first = readings[0], latest = readings[readings.length - 1]
+  const span = num(latest.day) - num(first.day)
+  const perDay = span >= TREND_SPAN ? (latest.cm - first.cm) / span : null
   const reached = latest.cm <= cm
-  const daysLeft = num(by) - num(latest.day)
-  const over = !reached && today > by
-  const trend = waistTrend(all)
-  const wait = trend == null || trend >= 0 ? Infinity : (latest.cm - cm) / -trend
+  const wait = perDay == null || perDay >= 0 ? Infinity : (latest.cm - cm) / -perDay
+  const hit = reached || perDay == null ? null : wait > MAX_FORECAST_DAYS ? 'flat' : addDaysIso(latest.day, Math.ceil(wait))
+  const daysLate = hit && hit !== 'flat' ? num(hit) - num(by) : null
+  const left = num(by) - num(latest.day)
+  const trend = waistTrend(readings)
   return {
-    start, latest, goal: { day: by, cm }, planned, gap,
-    status: reached ? 'reached' : over ? 'over' : gap > ON_PACE_CM ? 'behind' : gap < -ON_PACE_CM ? 'ahead' : 'on',
-    perWeek: reached || over || daysLeft <= 0 ? null : (latest.cm - cm) / (daysLeft / 7),
+    readings, first, latest, goal: { day: by, cm },
+    average: perDay == null ? null : perDay * 7,
+    hit, daysLate,
+    recent: trend == null ? null : trend * 7,
+    status: reached ? 'reached' : hit == null ? 'early' : daysLate == null ? 'flat' : daysLate > 0 ? 'late' : 'onTime',
+    needed: reached || left <= 0 || today > by ? null : (latest.cm - cm) / (left / 7),
     step: reached ? null : Math.max(cm, (Math.ceil(latest.cm / STEP_CM) - 1) * STEP_CM),
-    arrival: reached || trend == null ? null : wait > MAX_FORECAST_DAYS ? 'flat' : addDaysIso(latest.day, Math.ceil(wait)),
-    readings: all.filter((r) => num(start.day) - num(r.day) <= TREND_DAYS),
   }
 }

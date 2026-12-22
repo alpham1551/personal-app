@@ -263,18 +263,19 @@ test('F7: an empty week has no Trash', async () => {
   expect(screen.queryByRole('button', { name: /Trash: empty/ })).toBeNull()
 })
 
-test('pace card: hidden without a milestone, then status, pace and speed', async () => {
+test('pace card: hidden until a goal is set', async () => {
   await show()
   expect(screen.queryByTestId('pace')).toBeNull()
 })
 
-test('pace card: behind the line is a warning with the weekly pace', async () => {
-  setSettings({ ...SETTINGS, waist_pace_cm: 100, waist_pace_by: '2001-12-31', waist_pace_from: '2000-12-24' })
-  await show([wk(53, '2001-01-01', { waist_cm: 113 }), ...base.slice(1)])
+test('pace card: the whole past and the predicted month', async () => {
+  setSettings({ ...SETTINGS, waist_pace_cm: 100, waist_pace_by: '2001-06-30' })
+  await show()
   const card = screen.getByTestId('pace')
-  expect(card).toHaveAttribute('data-status', 'behind')
-  // 112 on 24.12.2000 → 100 on 31.12.2001; on 07.01.2001 the line is at 111.5.
-  expect(screen.getByTestId('pace-status')).toHaveTextContent('1.5 cm behind the pace')
-  expect(screen.getByTestId('pace-status')).toHaveTextContent('0.3 cm a week gets you to 100 cm by 31 Dec 2001')
-  expect(card).toHaveTextContent('Next step: 110 cm3 cm to go')
+  // 130 on 03.01.2000 → 111 on 07.01.2001 = 0.36 cm a week; 11 cm more takes about 31 weeks: Aug 2001.
+  expect(card).toHaveAttribute('data-status', 'late')
+  expect(card).toHaveTextContent('100 cm predictedAug 2001')
+  expect(screen.getByTestId('pace-status')).toHaveTextContent('6 weeks after your target, 30 Jun 2001')
+  expect(screen.getByTestId('pace-status')).toHaveTextContent('At your average since Jan 2000: −0.4 cm a week')
+  expect(card).toHaveTextContent('Next step: 110 cm1 cm to go')
 })
