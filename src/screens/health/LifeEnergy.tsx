@@ -14,6 +14,7 @@ import { daysOf, last7 } from '../../ui/historyPeriod'
 import { iconOf } from '../../health/checkIcons'
 import { ENERGY_ITEMS_CHANGED, listItems, peekItems } from '../../data/energyItems'
 import { EnergyItemSheet } from './EnergyItemSheet'
+import { Patterns } from './Patterns'
 
 /** Check-in history starts on 19.12.2026 (the day the app began logging). */
 export const HISTORY_START = '2026-12-19'
@@ -227,6 +228,8 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
       <SectionLabel text="History" />
       {histError && <p class="alert" role="alert">{histError}</p>}
       <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} detail={detail} onRange={loadRange} recent />
+
+      <Patterns today={today} items={items} />
     </div>
   )
 }

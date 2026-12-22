@@ -20,3 +20,9 @@ test('device copy: all unset before the first load; partner label falls back to 
   localStorage.setItem('cache:settings', JSON.stringify({ partner_list_label: 'Test Partner' }))
   expect(partnerLabel()).toBe('Test Partner')
 })
+
+test('the waist pace: a real number and real dates, else unset', () => {
+  expect(toSettings({ waist_pace_cm: '95.5', waist_pace_by: '2001-12-31', waist_pace_from: '2001-01-01' }))
+    .toMatchObject({ waist_pace_cm: 95.5, waist_pace_by: '2001-12-31', waist_pace_from: '2001-01-01' })
+  expect(toSettings({ waist_pace_cm: 'x', waist_pace_by: 'soon', waist_pace_from: 5 })).toEqual(EMPTY_SETTINGS)
+})

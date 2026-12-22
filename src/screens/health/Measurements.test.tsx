@@ -262,3 +262,19 @@ test('F7: an empty week has no Trash', async () => {
   fireEvent.click(within(row(54)).getByRole('button', { name: 'Edit week 54' }))
   expect(screen.queryByRole('button', { name: /Trash: empty/ })).toBeNull()
 })
+
+test('pace card: hidden without a milestone, then status, pace and speed', async () => {
+  await show()
+  expect(screen.queryByTestId('pace')).toBeNull()
+})
+
+test('pace card: behind the line is a warning with the weekly pace', async () => {
+  setSettings({ ...SETTINGS, waist_pace_cm: 100, waist_pace_by: '2001-12-31', waist_pace_from: '2000-12-24' })
+  await show([wk(53, '2001-01-01', { waist_cm: 113 }), ...base.slice(1)])
+  const card = screen.getByTestId('pace')
+  expect(card).toHaveAttribute('data-status', 'behind')
+  // 112 on 24.12.2000 → 100 on 31.12.2001; on 07.01.2001 the line is at 111.5.
+  expect(screen.getByTestId('pace-status')).toHaveTextContent('1.5 cm behind the pace')
+  expect(screen.getByTestId('pace-status')).toHaveTextContent('0.3 cm a week gets you to 100 cm by 31 Dec 2001')
+  expect(card).toHaveTextContent('Next step: 110 cm3 cm to go')
+})

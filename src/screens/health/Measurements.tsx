@@ -2,12 +2,13 @@ import { useMemo, useState } from 'preact/hooks'
 import { listWeeks, peekWeeks, saveWeek, type Week } from '../../data/measurements'
 import { useSaved } from '../../data/useSaved'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
-import { bodyFat, currentWeek, isComplete, MEASURE_KEYS, measureStart, weekStartOf, weekStatus, type Measures } from '../../health/measure'
+import { bodyFat, bucharestDate, currentWeek, isComplete, MEASURE_KEYS, measureStart, weekStartOf, weekStatus, type Measures } from '../../health/measure'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { Icon } from '../../ui/icons'
 import { useUndo } from '../../ui/useUndo'
 import { fmtDelta, fmtValue, round1 } from './format'
 import { WeekForm } from './WeekForm'
+import { PaceCard } from './PaceCard'
 import { WeeksTable, type TableRow } from './WeeksTable'
 
 type Key = keyof Measures | 'body_fat'
@@ -107,6 +108,8 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
           <Icon name="trash" size={18} /> Trash: empty week {editRow.week}
         </button>
       )}
+
+      <PaceCard weeks={weeks} settings={s} today={bucharestDate(now)} />
 
       <div class="measure__head">
         <SectionLabel text="All 8, last week" />

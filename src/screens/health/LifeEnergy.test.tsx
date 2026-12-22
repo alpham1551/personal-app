@@ -11,6 +11,8 @@ const peekWorkouts = vi.hoisted(() => vi.fn())
 const listWorkoutsBetween = vi.hoisted(() => vi.fn())
 vi.mock('../../data/checkins', () => ({ getDay, listDays, setCheck, peekDay }))
 vi.mock('../../data/workouts', () => ({ listWorkouts, peekWorkouts, listWorkoutsBetween, WORKOUTS_CHANGED: 'workouts:changed' }))
+// Tested on its own (Patterns.test.tsx).
+vi.mock('./Patterns', () => ({ Patterns: () => null }))
 const itemRows = vi.hoisted(() => ({ v: [] as any[] }))
 const saveItem = vi.hoisted(() => vi.fn())
 // Made-up saved times for the built-in items (overrides in energy_item); a test's rows go on top (same id replaces).

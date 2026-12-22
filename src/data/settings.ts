@@ -12,6 +12,12 @@ export type Settings = {
   height_cm: number | null
   waist_goal_cm: number | null
   waist_goal_low_cm: number | null
+  /** The pace line: reach this waist… */
+  waist_pace_cm: number | null
+  /** …by this day (yyyy-mm-dd)… */
+  waist_pace_by: string | null
+  /** …counted from the reading on or before this day. */
+  waist_pace_from: string | null
   /** yyyy-mm-dd: the start of measurement week 0. */
   measure_start: string | null
   /** Labels offered on Private info when nothing is saved yet. */
@@ -26,6 +32,7 @@ export type Settings = {
 
 export const EMPTY_SETTINGS: Settings = {
   calorie_budget: null, workouts_per_week: null, height_cm: null, waist_goal_cm: null, waist_goal_low_cm: null,
+  waist_pace_cm: null, waist_pace_by: null, waist_pace_from: null,
   measure_start: null, private_suggested: null, partner_list_label: null, city_rules: null, volunteer_circle: null,
 }
 
@@ -53,6 +60,9 @@ export function toSettings(r: any): Settings {
     height_cm: num(r?.height_cm),
     waist_goal_cm: num(r?.waist_goal_cm),
     waist_goal_low_cm: num(r?.waist_goal_low_cm),
+    waist_pace_cm: num(r?.waist_pace_cm),
+    waist_pace_by: isIso(r?.waist_pace_by) ? r.waist_pace_by : null,
+    waist_pace_from: isIso(r?.waist_pace_from) ? r.waist_pace_from : null,
     measure_start: isIso(r?.measure_start) ? r.measure_start : null,
     private_suggested: suggested && suggested.length ? suggested : null,
     partner_list_label: str(r?.partner_list_label),
