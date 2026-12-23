@@ -19,6 +19,7 @@ export function StatusFilter({ counts, value, onChange }: Props) {
   return (
     <div class="fr-status" role="group" aria-label="Status">
       <svg class="fr-status__ring" viewBox="0 0 76 76" aria-hidden="true">
+        <defs><linearGradient id="fr-orange"><stop offset="0" stop-color="#FFA24A" /><stop offset="1" stop-color="#F4691E" /></linearGradient></defs>
         {CLOSENESS.map((c) => <circle key={c} data-status={c} class={look(c)} cx="38" cy="38" r={RADIUS[c]} onClick={() => pick(c)} />)}
         <g data-status="all" onClick={() => onChange(ALL)}>
           <circle class="fr-status__hole" cx="38" cy="38" r="14" />

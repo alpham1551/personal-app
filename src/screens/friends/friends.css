@@ -1,5 +1,6 @@
 /* Friends (20.12): search + 2 filters, rows, profile. Brand 2B colours; green/red only for likes/dislikes. */
-.friends { display: flex; flex-direction: column; gap: 12px; }
+/* 23.12: Friend = orange gradient, apart from the yellow that means "warning" in the other sections. */
+.friends { --fr-orange: linear-gradient(100deg, #FFA24A, #F4691E); display: flex; flex-direction: column; gap: 12px; }
 .friends .screen__title { margin-bottom: 4px; }
 
 .fr-search { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; background: #16181B; border-radius: var(--r-ctl, 14px); box-shadow: inset 0 0 0 1px #2C3038; }
@@ -12,7 +13,7 @@
 .fr-status__ring { display: block; width: 76px; height: 76px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fr-status__ring circle { stroke: #16181B; stroke-width: 1; transition: fill .2s, stroke .2s; }
 .fr-status__ring .is-acq { fill: #7B838E; }
-.fr-status__ring .is-friend { fill: #FFC83D; }
+.fr-status__ring .is-friend { fill: url(#fr-orange); }
 .fr-status__ring .is-close { fill: #1666E0; }
 .fr-status__ring .is-off { fill: #2F343B; }
 .fr-status__ring .fr-status__hole { fill: #0B0C0C; stroke: none; }
@@ -21,7 +22,7 @@
 .fr-status__btn b { font: 700 20px/1 Geist, sans-serif; letter-spacing: -0.02em; }
 .fr-status__btn span { font: 600 12px/1.2 Geist, sans-serif; white-space: nowrap; }
 .fr-status__btn span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #7B838E; }
-.fr-status__btn.is-friend span::before { background: #FFC83D; }
+.fr-status__btn.is-friend span::before { background: var(--fr-orange); }
 .fr-status__btn.is-close span::before { background: #1666E0; }
 .fr-status__btn.is-off { color: #9BA3AF; }
 .fr-status__btn.is-off span::before { background: #2F343B; }
@@ -40,10 +41,10 @@
 .fr-row__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .fr-row__sub { font-size: 13px; color: #9BA3AF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fr-row__bday { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #1666E0; font: 700 12px Geist, sans-serif; }
-/* 20.12: the whole row carries the closeness. Friend = brand yellow (ink text 12.7:1), Close friend = brand blue
+/* 20.12: the whole row carries the closeness. Friend = orange gradient (ink text 6.4:1 or more, sub-line 5.4:1), Close friend = brand blue
    (white 5.24:1, sub-line #F0F5FF 4.79:1); Acquaintance keeps the dark row. On the blue row the birthday chip goes dark so it still reads. */
-.fr-row--friend { background: #FFC83D; color: #0B0C0C; }
-.fr-row--friend .fr-row__sub { color: #4A4128; }
+.fr-row--friend { background: var(--fr-orange); color: #0B0C0C; }
+.fr-row--friend .fr-row__sub { color: #2B1A0A; }
 .fr-row--friend .fr-row__ini { background: rgba(11, 12, 12, .12); }
 .fr-row--friend .fr-row__bday { color: #FFFFFF; }
 .fr-row--close { background: #1666E0; }
@@ -73,7 +74,7 @@
 .fr-chip--gift { background: rgba(47, 140, 255, .2); color: #9CC8FF; font-weight: 600; }
 .fr-chip--on-blue { background: rgba(0, 0, 0, .25); color: #FFFFFF; }
 /* 20.12: the closeness chip on the profile, same colours as the list rows. */
-.fr-chip--friend { background: #FFC83D; color: #0B0C0C; font-weight: 600; }
+.fr-chip--friend { background: var(--fr-orange); color: #0B0C0C; font-weight: 600; }
 .fr-chip--close { background: #1666E0; color: #FFFFFF; font-weight: 600; }
 .fr-chip__x { margin-right: -8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
 .fr-chip__x:focus-visible { outline: 2px solid #2F8CFF; }
