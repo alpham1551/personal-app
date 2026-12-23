@@ -10,7 +10,7 @@ const all = Array.from({ length: N }, (_, i) => addDaysIso(FROM, i))
 const today = addDaysIso(FROM, N)
 const tick = (p: Partial<DayChecks>): DayChecks => ({ ...EMPTY_DAY, ...p } as DayChecks)
 const wobble = (i: number) => ((i * 7) % 5) * 10 // 0..40 kcal, so the spread is not zero
-const base = { items: DEFAULT_ITEMS, budget: 2000, today, workoutDays: new Set<string>(), days: {} as Record<string, DayChecks> }
+const base = { items: DEFAULT_ITEMS, budget: () => 2000, today, workoutDays: new Set<string>(), days: {} as Record<string, DayChecks> }
 
 test('says nothing before 28 full days; today and half-logged days do not count', () => {
   const totals: Record<string, number> = Object.fromEntries(all.slice(0, MIN_DAYS - 1).map((d) => [d, 1900]))

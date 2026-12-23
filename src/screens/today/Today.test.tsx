@@ -9,7 +9,7 @@ const listWeeks = vi.hoisted(() => vi.fn())
 const peek = vi.hoisted(() => ({ day: vi.fn(), weeks: vi.fn(), meals: vi.fn(), budget: vi.fn(), groceries: vi.fn(), todos: vi.fn() }))
 const setCheck = vi.hoisted(() => vi.fn())
 vi.mock('../../data/checkins', () => ({ getDay, setCheck, peekDay: peek.day }))
-vi.mock('../../data/meals', () => ({ listMeals, getBudget, peekMeals: peek.meals, peekBudget: peek.budget, dayTotals: vi.fn(async () => ({})), saveMeal: vi.fn(), deleteMeal: vi.fn() }))
+vi.mock('../../data/meals', () => ({ listMeals, getBudget, budgetOn: (b: { base: number }) => b.base, peekMeals: peek.meals, peekBudget: peek.budget, dayTotals: vi.fn(async () => ({})), saveMeal: vi.fn(), deleteMeal: vi.fn() }))
 vi.mock('../../data/measurements', () => ({ listWeeks, peekWeeks: peek.weeks }))
 const loadGroceries = vi.hoisted(() => vi.fn())
 const runAutoAdd = vi.hoisted(() => vi.fn())
@@ -45,7 +45,7 @@ beforeEach(() => {
   for (const f of Object.values(peek)) f.mockReset().mockReturnValue(null)
   getDay.mockReset().mockResolvedValue({ ...EMPTY_DAY, movement: true, friend: true })
   listMeals.mockReset().mockResolvedValue([{ id: 'a', day: '2026-12-19', name: 'Test', kcal: 1100, eaten_at: '2026-12-19T08:00:00Z' }])
-  getBudget.mockReset().mockResolvedValue(1800)
+  getBudget.mockReset().mockResolvedValue({ base: 1800, changes: [] })
   listWeeks.mockReset().mockResolvedValue([week54, week53])
   runAutoAdd.mockReset().mockResolvedValue(0)
   loadGroceries.mockReset().mockResolvedValue({ groups: [], items: [], lines: [], autoaddWeek: null })
@@ -179,7 +179,7 @@ function savedCopy() {
   peek.day.mockReturnValue({ ...EMPTY_DAY, movement: true, friend: true })
   peek.weeks.mockReturnValue([week54, week53])
   peek.meals.mockReturnValue([{ id: 'a', day: '2026-12-19', name: 'Test', kcal: 1100, eaten_at: '2026-12-19T08:00:00Z' }])
-  peek.budget.mockReturnValue(1800)
+  peek.budget.mockReturnValue({ base: 1800, changes: [] })
 }
 
 test('paints the saved copy before the server answers', () => {

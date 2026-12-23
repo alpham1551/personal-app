@@ -10,7 +10,8 @@ const getBudget = vi.hoisted(() => vi.fn())
 const peekMeals = vi.hoisted(() => vi.fn())
 const peekBudget = vi.hoisted(() => vi.fn())
 const firstMealDay = vi.hoisted(() => vi.fn())
-vi.mock('../../data/meals', () => ({ listMeals, saveMeal, deleteMeal, dayTotals, getBudget, peekMeals, peekBudget, firstMealDay, MEAL_KINDS: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Junk'] }))
+const saveBudget = vi.hoisted(() => vi.fn())
+vi.mock('../../data/meals', async (orig) => ({ budgetOn: (await orig<typeof import('../../data/meals')>()).budgetOn, saveBudget, listMeals, saveMeal, deleteMeal, dayTotals, getBudget, peekMeals, peekBudget, firstMealDay, MEAL_KINDS: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Junk'] }))
 import { CalorieCard, calorieView } from './CalorieCard'
 import { CalorieSheet } from './CalorieSheet'
 import { kindForTime } from './format'
@@ -27,7 +28,8 @@ beforeEach(() => {
   saveMeal.mockReset().mockResolvedValue('saved')
   deleteMeal.mockReset().mockResolvedValue('saved')
   dayTotals.mockReset().mockResolvedValue({ '2026-12-17': 2500, [DAY]: 1560 })
-  getBudget.mockReset().mockResolvedValue(2100) // made-up budget
+  getBudget.mockReset().mockResolvedValue({ base: 2100, changes: [] }) // made-up budget
+  saveBudget.mockReset().mockResolvedValue('saved')
   peekMeals.mockReset().mockReturnValue(null)
   peekBudget.mockReset().mockReturnValue(null)
   firstMealDay.mockReset().mockResolvedValue('2026-11-02')
@@ -278,7 +280,7 @@ const never = () => new Promise<never>(() => {})
 
 test('the sheet shows the meals and budget on this device before the server answers', () => {
   peekMeals.mockReturnValue(meals)
-  peekBudget.mockReturnValue(1900)
+  peekBudget.mockReturnValue({ base: 1900, changes: [] })
   for (const f of [listMeals, dayTotals, getBudget]) f.mockImplementation(never)
   render(<CalorieSheet day={DAY} open onClose={() => {}} now={NOW} />)
   expect(screen.getByText('Test breakfast')).toBeInTheDocument()
@@ -355,4 +357,65 @@ test('F7 swipe a meal: Trash deletes it, Undo saves it back', async () => {
   await waitFor(() => expect(deleteMeal).toHaveBeenCalledWith('b'))
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(saveMeal).toHaveBeenCalledWith(expect.objectContaining({ id: 'b', kcal: 1040 })))
+})
+
+// --- 23.12: the target can change, from today on ---
+
+const targetButton = () => screen.findByRole('button', { name: /change the daily target/ })
+const targetInput = () => screen.getByLabelText('Daily target, from today on') as HTMLInputElement
+
+test('the target is changed from the pop-up: today moves, earlier days keep theirs', async () => {
+  await openSheet()
+  fireEvent.click(await targetButton())
+  expect(targetInput().value).toBe('2100')
+  fireEvent.input(targetInput(), { target: { value: '1500' } })
+  getBudget.mockResolvedValue({ base: 2100, changes: [{ from_day: DAY, kcal: 1500 }] })
+  fireEvent.submit(targetInput().form!)
+  await waitFor(() => expect(saveBudget).toHaveBeenCalledWith(1500, NOW))
+  expect(await screen.findByText('1,560 of 1,500 kcal')).toBeInTheDocument()
+  expect(screen.getByText('Target saved, from today on')).toBeInTheDocument()
+  expect(screen.getByText('Under target')).toBeInTheDocument()
+  expect(screen.getAllByTestId('cal-step').map((e) => e.style.bottom)).toEqual(['104px', '104px', '104px', '104px', '104px', '74px', '74px'])
+  fireEvent.click(screen.getByRole('button', { name: /^Thu 17 Dec 2026/ }))
+  expect(await screen.findByText(/ of 2,100 kcal$/)).toBeInTheDocument()
+})
+
+test('a past day has no way to change the target', async () => {
+  await openSheet()
+  await targetButton()
+  fireEvent.click(screen.getByRole('button', { name: /^Thu 17 Dec 2026/ }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /change the daily target/ })).toBeNull())
+})
+
+test('a wrong target is refused and nothing is saved', async () => {
+  await openSheet()
+  fireEvent.click(await targetButton())
+  for (const bad of ['', 'abc', '-5', '499', '10001', '1800.5']) {
+    fireEvent.input(targetInput(), { target: { value: bad } })
+    fireEvent.submit(targetInput().form!)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Target:/)
+  }
+  expect(saveBudget).not.toHaveBeenCalled()
+})
+
+test('saving or cancelling the target puts the focus back on its line', async () => {
+  await openSheet()
+  fireEvent.click(await targetButton())
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  const line = await targetButton()
+  await waitFor(() => expect(document.activeElement).toBe(line))
+  expect(saveBudget).not.toHaveBeenCalled()
+})
+
+test('a target refused after another day was picked still shows its error, and no note on that day', async () => {
+  let refuse!: (e: Error) => void
+  saveBudget.mockReturnValue(new Promise((_, no) => { refuse = no }))
+  await openSheet()
+  fireEvent.click(await targetButton())
+  fireEvent.input(targetInput(), { target: { value: '1500' } })
+  fireEvent.submit(targetInput().form!)
+  fireEvent.click(screen.getByRole('button', { name: /^Thu 17 Dec 2026/ }))
+  refuse(new Error('JWT expired'))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^JWT expired$/)
+  expect(screen.queryByText(/Target saved/)).toBeNull()
 })

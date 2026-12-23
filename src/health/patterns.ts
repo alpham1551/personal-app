@@ -34,17 +34,18 @@ type Input = {
   days: Record<string, DayChecks>
   workoutDays: Set<string>
   items: EnergyDef[]
-  budget: number
+  /** The target that counted on a day. */
+  budget: (day: string) => number
   today: string
 }
 
 /**
  * Calories on days with a habit against days without it, and the highest weekday.
- * Left out: today, days under half the budget (most likely half-logged), and for hand checks the days
+ * Left out: today, days under half that day's budget (most likely half-logged), and for hand checks the days
  * with nothing ticked at all (not used that day, so "not done" would be a guess).
  */
 export function findPatterns({ totals, days, workoutDays, items, budget, today }: Input): Patterns {
-  const full = Object.keys(totals).filter((d) => d < today && totals[d] >= budget / 2).sort()
+  const full = Object.keys(totals).filter((d) => d < today && totals[d] >= budget(d) / 2).sort()
   if (full.length < MIN_DAYS) return { usable: full.length, ready: false, found: [], weekday: null }
 
   const found: Finding[] = []

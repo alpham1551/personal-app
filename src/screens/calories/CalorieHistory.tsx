@@ -8,12 +8,13 @@ import { kcal, MEALS_CHANGED } from './format'
 
 const WD1 = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const SAY = { good: 'under budget', warn: 'over budget', none: 'no meals' } as const
-/** Bar area: the budget line sits at LINE px, bars stop at CAP px. */
+/** Bar area: the (highest) target line sits at LINE px, bars stop at CAP px. */
 const LINE = 104, CAP = 126
 
 type Props = {
   today: string
-  budget: number
+  /** The target that counted on a day (it can change; past days keep theirs). */
+  targetOn: (day: string) => number
   /** The first day with a meal: ◀ stops on the period that holds it. */
   first: string
   /** Today's kcal from the live meal list (it already holds unsent changes); undefined = use the server total. */
@@ -29,7 +30,7 @@ type Props = {
  * Opens on Week, the current week. Tapping a bar or square picks that day, tapping it again goes back
  * to the default day; the pop-up lists its meals.
  */
-export function CalorieHistory({ today, budget, first, todayKcal, selected, onSelect }: Props) {
+export function CalorieHistory({ today, targetOn, first, todayKcal, selected, onSelect }: Props) {
   const [view, setView] = useState<HistoryView>('week')
   const [anchor, setAnchor] = useState(today)
   const [totals, setTotals] = useState<Record<string, number>>({})
@@ -48,12 +49,16 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
   }, [p.start, p.end])
 
   const value = (d: string) => (d === today && todayKcal !== undefined ? todayKcal : totals[d] ?? 0)
-  const state = (d: string) => (d > today ? 'none' : dayState(value(d), budget))
+  const state = (d: string) => (d > today ? 'none' : dayState(value(d), targetOn(d)))
   const prevOff = p.start <= first, nextOff = p.end >= today
   const off = (d: string) => d > today || d < first
   const tap = (d: string) => onSelect(d === selected ? null : d)
   const go = (dir: -1 | 1) => { setAnchor(move(view, anchor, dir)); onSelect(null) }
-  const scale = LINE / budget
+  const days = daysOf(p)
+  const targets = days.map(targetOn)
+  const top = Math.max(...targets)
+  const oneTarget = targets.every((t) => t === top)
+  const scale = LINE / top
 
   let chart
   if (view === 'year') {
@@ -68,18 +73,18 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
       </div>
     )
   } else {
-    const days = daysOf(p)
     const week = view === 'week'
     chart = (
       <>
         <div class={`cal-hist${week ? '' : ' cal-hist--month'}`} data-testid="cal-history">
-          <span class="cal-hist__line" />
-          {days.map((d) => {
+          {oneTarget && <span class="cal-hist__line" />}
+          {days.map((d, i) => {
             const v = value(d), st = state(d)
             return (
               <button key={d} type="button" class={`cal-hist__col${d === selected ? ' is-sel' : ''}`} disabled={off(d)}
                 aria-label={`${longDate(d)}, ${v ? `${kcal(v)} kcal, ` : ''}${SAY[st]}`} aria-pressed={d === selected ? 'true' : 'false'}
                 onClick={() => tap(d)}>
+                {!oneTarget && <span class="cal-hist__step" data-testid="cal-step" style={{ bottom: `${Math.round(targets[i] * scale)}px` }} />}
                 {week && <span class="cal-hist__v">{v ? kcal(v) : ''}</span>}
                 <span class={`cal-hist__bar cal-hist__bar--${st}${d === today ? ' is-today' : ''}`} data-testid="cal-bar" data-day={d} data-state={st}
                   style={{ height: `${Math.min(CAP, Math.round(v * scale))}px` }} />
@@ -118,7 +123,7 @@ export function CalorieHistory({ today, budget, first, todayKcal, selected, onSe
       {error && <p class="alert" role="alert">{error}</p>}
       {chart}
       <div class="hist__legend">
-        <span><i class="c-good" />Under {kcal(budget)}</span>
+        <span><i class="c-good" />{oneTarget ? `Under ${kcal(top)}` : 'Under target'}</span>
         <span><i class="c-warn" />Over</span>
         <span><i class="c-none" />No meals</span>
         {view !== 'year' && <span><i class="cal-legend__line" />Target</span>}

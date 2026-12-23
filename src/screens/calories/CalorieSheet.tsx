@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { deleteMeal, firstMealDay, getBudget, listMeals, peekBudget, peekMeals, saveMeal, type Meal } from '../../data/meals'
+import { budgetOn, deleteMeal, firstMealDay, getBudget, listMeals, peekBudget, peekMeals, saveMeal, type Meal } from '../../data/meals'
 import { useSaved } from '../../data/useSaved'
 import { DEFAULTS } from '../../data/settings'
 import { kcal, hhmm, MEALS_CHANGED } from './format'
@@ -10,6 +10,8 @@ import { useUndo } from '../../ui/useUndo'
 import { longDate } from '../../ui/HistoryGrid'
 import { CalorieHistory } from './CalorieHistory'
 import { canEdit } from './history'
+import { TargetForm } from './TargetForm'
+import { Icon } from '../../ui/icons'
 
 type Props = { day: string; open: boolean; onClose: () => void; now?: Date; focusForm?: boolean }
 
@@ -29,7 +31,7 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
   const now = nowProp ?? new Date()
   const today = bucharestDate(now)
   const mealsS = useSaved(() => peekMeals(day), () => listMeals(day), day, [MEALS_CHANGED])
-  const budgetS = useSaved(peekBudget, getBudget, 'budget')
+  const budgetS = useSaved(peekBudget, getBudget, 'budget', [MEALS_CHANGED])
   const [first, setFirst] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const pickedDay = sel && sel !== day ? sel : null
@@ -39,6 +41,10 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
   const [editing, setEditing] = useState<Meal | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
+  const [editTarget, setEditTarget] = useState(false)
+  const targetRef = useRef<HTMLButtonElement>(null)
+  const backToTarget = useRef(false)
+  const [targetNote, setTargetNote] = useState('')
   const [trashError, setTrashError] = useState('')
   const [offerUndo, undoLine] = useUndo()
   const changed = () => window.dispatchEvent(new Event(MEALS_CHANGED))
@@ -64,8 +70,15 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
     return () => { live = false; document.removeEventListener('keydown', onKey) }
   }, [])
 
+  // Closing the target form puts the focus back on the line that opened it.
+  useEffect(() => {
+    if (editTarget || !backToTarget.current) return
+    backToTarget.current = false
+    targetRef.current?.focus({ preventScroll: true })
+  }, [editTarget])
+
   const meals = mealsS.data
-  const budget = budgetS.data ?? DEFAULTS.calorie_budget
+  const targetOn = (d: string) => (budgetS.data ? budgetOn(budgetS.data, d) : DEFAULTS.calorie_budget)
   const error = mealsS.error || budgetS.error || pickedS.error || trashError
   const eaten = (meals ?? []).reduce((a, m) => a + m.kcal, 0)
   const dayOpen = canEdit(day, today)
@@ -93,6 +106,7 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
   const shown = pickedDay ?? day
   const shownMeals = pickedDay ? pickedS.data : meals
   const shownEaten = pickedDay ? (pickedS.data ?? []).reduce((a, m) => a + m.kcal, 0) : eaten
+  const target = targetOn(shown)
   const shownOpen = canEdit(shown, today)
   const todayKcal = shown === today && shownMeals ? shownEaten : day === today ? eaten : undefined
 
@@ -114,12 +128,24 @@ function OpenSheet({ day, onClose, now: nowProp, focusForm = true }: Props) {
         </div>
         {error && <p class="alert" role="alert">{error}</p>}
         <span class="sheet__sub">History</span>
-        <CalorieHistory today={today} budget={budget} first={first ?? today} todayKcal={todayKcal} selected={shown} onSelect={setSel} />
+        <CalorieHistory today={today} targetOn={targetOn} first={first ?? today} todayKcal={todayKcal} selected={shown} onSelect={(d) => { setSel(d); setEditTarget(false); setTargetNote('') }} />
         <div class="hist__day cal-day" data-testid="cal-day">
           <div class="cal-day__head">
             <b>{shown === today ? 'Today' : longDate(shown)}</b>
-            <span class={shownEaten > budget ? 'is-over' : ''}>{kcal(shownEaten)} of {kcal(budget)} kcal</span>
+            {shown === today && budgetS.data && !editTarget ? (
+              <button ref={targetRef} type="button" class={`cal-day__target${shownEaten > target ? ' is-over' : ''}`} aria-label={`${kcal(shownEaten)} of ${kcal(target)} kcal, change the daily target`}
+                onClick={() => { setTargetNote(''); setTrashError(''); setEditTarget(true) }}>
+                <span>{kcal(shownEaten)} of {kcal(target)} kcal</span><Icon name="edit" size={18} />
+              </button>
+            ) : <span class={shownEaten > target ? 'is-over' : ''}>{kcal(shownEaten)} of {kcal(target)} kcal</span>}
           </div>
+          {editTarget && shown === today && (
+            <TargetForm target={target} now={nowProp} onLateError={fail} onDone={(r, open) => {
+              if (open) { backToTarget.current = true; setEditTarget(false) }
+              setTargetNote(r === 'saved' ? 'Target saved, from today on' : r === 'queued' ? 'Target saved offline · will sync' : '')
+            }} />
+          )}
+          {targetNote && shown === today && <p class="week-form__status" role="status">{targetNote}</p>}
           <div class="meal-list">
             {shownMeals == null ? <p class="soon">Loading…</p>
               : shownMeals.length === 0 ? <p class="soon">{shown === today ? 'No meals yet today' : 'No meals logged'}</p>

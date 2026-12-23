@@ -1,4 +1,4 @@
-import { getBudget, listMeals, peekBudget, peekMeals, type Meal } from '../../data/meals'
+import { budgetOn, getBudget, listMeals, peekBudget, peekMeals, type Meal } from '../../data/meals'
 import { useSaved } from '../../data/useSaved'
 import { Icon } from '../../ui/icons'
 import { kcal, MEALS_CHANGED } from './format'
@@ -17,14 +17,14 @@ export function calorieView(eaten: number, budget: number) {
 export type Calories = { eaten: number; budget: number; meals: number }
 const total = (meals: Meal[], budget: number): Calories => ({ eaten: meals.reduce((a, m) => a + m.kcal, 0), budget, meals: meals.length })
 
-/** Kcal eaten today and the budget: the saved copy at once, reloaded whenever a meal changes. */
+/** Kcal eaten today and the budget: the saved copy at once, reloaded whenever a meal or the target changes. */
 export function useCalories(day: string): { data: Calories | null; error: string } {
   const { data, error } = useSaved(
     () => {
       const meals = peekMeals(day), budget = peekBudget()
-      return meals && budget != null ? total(meals, budget) : null
+      return meals && budget != null ? total(meals, budgetOn(budget, day)) : null
     },
-    () => Promise.all([listMeals(day), getBudget()]).then(([meals, budget]) => total(meals, budget)),
+    () => Promise.all([listMeals(day), getBudget()]).then(([meals, budget]) => total(meals, budgetOn(budget, day))),
     day, [MEALS_CHANGED],
   )
   return { data, error }

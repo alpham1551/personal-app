@@ -73,13 +73,13 @@ test('server error message is returned verbatim', async () => {
 test('budget falls back to the neutral default without a settings row', async () => {
   fake.v.answer({ data: null, error: null })
   const { getBudget } = await load()
-  expect(await getBudget()).toBe(DEFAULTS.calorie_budget)
+  expect(await getBudget()).toEqual({ base: DEFAULTS.calorie_budget, changes: [] })
 })
 
 test('budget reads settings.calorie_budget', async () => {
   fake.v.answer({ data: { calorie_budget: 1900 }, error: null })
   const { getBudget } = await load()
-  expect(await getBudget()).toBe(1900)
+  expect(await getBudget()).toEqual({ base: 1900, changes: [] })
 })
 
 test('dayTotals sums kcal per day', async () => {
@@ -193,7 +193,7 @@ test('budget is remembered', async () => {
   fake.v.answer({ data: { calorie_budget: 1900 }, error: null })
   await m.getBudget()
   vi.resetModules()
-  expect((await load()).peekBudget()).toBe(1900)
+  expect((await load()).peekBudget()).toEqual({ base: 1900, changes: [] })
 })
 
 test('offline, the budget is the last one loaded', async () => {
@@ -201,7 +201,7 @@ test('offline, the budget is the last one loaded', async () => {
   const m = await load()
   await m.getBudget()
   fake.v.fail(new TypeError('Failed to fetch'))
-  expect(await m.getBudget()).toBe(1900)
+  expect(await m.getBudget()).toEqual({ base: 1900, changes: [] })
 })
 
 test('a day not loaded yet has no meals once this device has loaded any day', async () => {
@@ -219,4 +219,69 @@ test('21.12: a meal older than 7 days is refused before anything is sent', async
   expect(fake.v.calls).toHaveLength(0)
   fake.v.answer({ data: null, error: null })
   expect(await saveMeal(meal, new Date('2000-01-10T12:00:00Z'))).toBe('saved') // exactly 7 days after: still open
+})
+
+// --- 23.12: a target that changes from a day on ---
+
+const targets = (base: number, changes: unknown[]) => {
+  fake.v.answer({ data: { calorie_budget: base }, error: null })
+  fake.v.answer({ data: changes, error: null })
+}
+
+test('budgetOn: each day keeps the target it had; a change counts from its own day on', async () => {
+  const { budgetOn } = await load()
+  const b = { base: 2000, changes: [{ from_day: '2000-01-05', kcal: 1800 }, { from_day: '2000-01-10', kcal: 2100 }] }
+  expect(['1999-06-01', '2000-01-04', '2000-01-05', '2000-01-09', '2000-01-10', '2030-01-01'].map((d) => budgetOn(b, d)))
+    .toEqual([2000, 2000, 1800, 1800, 2100, 2100])
+})
+
+test('a new target is written for today (Bucharest) only, never into settings', async () => {
+  const { saveBudget } = await load()
+  expect(await saveBudget(1700, new Date('2000-01-03T22:30:00Z'))).toBe('saved') // 00:30 on 4 Jan in Bucharest
+  expect(fake.v.calls.map((c: any) => c.table)).toEqual(['calorie_target'])
+  expect(fake.v.op(fake.v.calls[0], 'upsert')).toEqual([{ from_day: '2000-01-04', kcal: 1700 }, { onConflict: 'user_id,from_day' }])
+})
+
+test('a saved target shows at once; a second change the same day replaces the first', async () => {
+  const m = await load()
+  targets(2000, [])
+  await m.getBudget()
+  await m.saveBudget(1700)
+  await m.saveBudget(1750)
+  expect(m.peekBudget()).toEqual({ base: 2000, changes: [{ from_day: DAY, kcal: 1750 }] })
+})
+
+test('offline, a target keeps the day it was set on, even when it is sent the next day', async () => {
+  const m = await load()
+  targets(2000, [])
+  await m.getBudget()
+  setOnline(false)
+  expect(await m.saveBudget(1700)).toBe('queued')
+  expect(m.mealsPending()).toBe(true)
+  expect(m.budgetOn(m.peekBudget()!, DAY)).toBe(1700)
+  expect(m.budgetOn(m.peekBudget()!, '2000-01-02')).toBe(2000)
+  vi.setSystemTime(new Date('2000-01-04T12:00:00Z'))
+  setOnline(true)
+  expect(await m.flushMeals()).toBe(1)
+  expect(fake.v.op(fake.v.calls.at(-1), 'upsert')[0]).toEqual({ from_day: DAY, kcal: 1700 })
+  expect(m.mealsPending()).toBe(false)
+})
+
+test('an answer older than a saved target is dropped', async () => {
+  const m = await load()
+  targets(2000, [])
+  await m.getBudget()
+  const h = hold()
+  fake.v.answer(h.answer)
+  fake.v.answer({ data: [], error: null })
+  const reading = m.getBudget()
+  await m.saveBudget(1700)
+  h.release({ data: { calorie_budget: 2000 }, error: null })
+  expect(m.budgetOn(await reading, DAY)).toBe(1700)
+  expect(m.budgetOn(m.peekBudget()!, DAY)).toBe(1700)
+})
+
+test('the copy saved by the earlier version (a plain number) is still read', async () => {
+  localStorage.setItem('cache:budget', '1900')
+  expect((await load()).peekBudget()).toEqual({ base: 1900, changes: [] })
 })

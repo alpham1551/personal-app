@@ -6,7 +6,7 @@ import { addDaysIso } from '../../health/workouts'
 const dayTotals = vi.hoisted(() => vi.fn())
 const listDays = vi.hoisted(() => vi.fn())
 const listWorkoutsBetween = vi.hoisted(() => vi.fn())
-vi.mock('../../data/meals', () => ({ dayTotals, getBudget: async () => 2000 }))
+vi.mock('../../data/meals', () => ({ dayTotals, getBudget: async () => ({ base: 2000, changes: [] }), budgetOn: (b: { base: number }) => b.base }))
 vi.mock('../../data/checkins', () => ({ listDays }))
 vi.mock('../../data/workouts', () => ({ listWorkoutsBetween, WORKOUTS_CHANGED: 'workouts:changed' }))
 import { Patterns } from './Patterns'

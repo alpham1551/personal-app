@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { listDays } from '../../data/checkins'
-import { dayTotals, getBudget } from '../../data/meals'
+import { budgetOn, dayTotals, getBudget, type Budget } from '../../data/meals'
 import { listWorkoutsBetween, WORKOUTS_CHANGED } from '../../data/workouts'
 import { findPatterns, MIN_DAYS, PATTERN_DAYS, type Finding } from '../../health/patterns'
 import type { DayChecks, EnergyDef } from '../../health/checks'
@@ -10,7 +10,7 @@ import { kcal, MEALS_CHANGED } from '../calories/format'
 import './insights.css'
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-type Data = { totals: Record<string, number>; days: Record<string, DayChecks>; wdays: Set<string>; budget: number }
+type Data = { totals: Record<string, number>; days: Record<string, DayChecks>; wdays: Set<string>; budget: Budget }
 
 function Bar({ label, value, top }: { label: string; value: number; top: number }) {
   return (
@@ -51,7 +51,7 @@ export function Patterns({ today, items }: { today: string; items: EnergyDef[] }
     return () => { live = false; window.removeEventListener(MEALS_CHANGED, load); window.removeEventListener(WORKOUTS_CHANGED, load) }
   }, [today])
 
-  const p = data && findPatterns({ totals: data.totals, days: data.days, workoutDays: data.wdays, items, budget: data.budget, today })
+  const p = data && findPatterns({ totals: data.totals, days: data.days, workoutDays: data.wdays, items, budget: (d) => budgetOn(data.budget, d), today })
   return (
     <>
       <SectionLabel text="What good days share" />
