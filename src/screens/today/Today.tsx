@@ -8,12 +8,13 @@ import { isBirthdayTodo, isSpecialDateTodo } from '../../friends/friends'
 import { useSaved } from '../../data/useSaved'
 import { listWorkouts, peekWorkouts, WORKOUTS_CHANGED } from '../../data/workouts'
 import { weekState, weekTarget, workoutDays } from '../../health/workouts'
-import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
+import { listLooks } from '../../lists/looks'
+import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { LISTS_CHANGED } from '../../lists/events'
 import type { Item } from '../../lists/groceries'
-import { LIST_ICON, LIST_KINDS, LIST_TAB, type ListKind } from '../../lists/kinds'
+import { LIST_KINDS, LIST_TAB } from '../../lists/kinds'
 import { leftPerList, listsSummary } from '../../lists/summary'
-import { daysBetween, longDay, shortDay, shortNames, withDeadline } from '../../lists/todos'
+import { daysBetween, longDay, shortDay, withDeadline } from '../../lists/todos'
 import { listWeeks, peekWeeks, type Week } from '../../data/measurements'
 import { energyDay, type CheckId } from '../../health/checks'
 import { bucharestDate, currentWeek, MEASURE_KEYS, measureStart, type Measures } from '../../health/measure'
@@ -132,7 +133,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const ls = lists && listsSummary(lists.items, lists.todos)
     const wk = weekState(workouts, today, target)
     const left = lists && leftPerList(lists.items, lists.todos)
-    const names: Record<ListKind, string> = { ...shortNames(partnerLabel(s)), Groceries: 'Groceries' }
+    const looks = listLooks(s), names = looks.name
     const deadlines = lists ? withDeadline(lists.todos) : []
     const meas = measurementsCard(curM, now)
     // A hand check gets a tick box; Workout gets an arrow (it is ticked by logging a workout).
@@ -181,7 +182,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
         <div class="list-counts" data-testid="list-counts">
           {LIST_KINDS.map((k) => (
             <a key={k} class="list-counts__item" href={`#/lists/${LIST_TAB[k]}`} aria-label={left ? `${names[k]}: ${left[k]} left` : names[k]}>
-              <Icon name={LIST_ICON[k]} size={20} />
+              <Icon name={looks.icon[k]} size={20} />
               <b>{left ? left[k] : '…'}</b>
             </a>
           ))}

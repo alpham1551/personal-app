@@ -109,3 +109,8 @@
 /* 21.12: 4 list buttons, icon + count, equal width. */
 .todo-seg__btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .todo-seg__btn svg { flex: none; }
+
+/* 25.12: the open list's ring carries a small pencil; holding a ring or button opens Edit list, so no text selection there. */
+.todos__rings, .todo-seg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.todos__rings .ring { justify-content: flex-start; }
+.ring__edit { position: absolute; right: -3px; bottom: -3px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #FFFFFF; border: 2px solid #0B0C0C; }

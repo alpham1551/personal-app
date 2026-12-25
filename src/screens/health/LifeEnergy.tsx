@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { useNow } from '../../ui/useNow'
 import { getDay, listDays, peekDay, setCheck } from '../../data/checkins'
 import { useSaved } from '../../data/useSaved'
@@ -6,6 +6,7 @@ import { listWorkouts, listWorkoutsBetween, peekWorkouts, WORKOUTS_CHANGED } fro
 import { allItems, EMPTY_DAY, energyDay, pastEnergy, type CheckId, type DayChecks, type EnergyDay, type EnergyDef, type EnergyItem } from '../../health/checks'
 import { bucharestDate } from '../../health/measure'
 import { addDaysIso, workoutDays } from '../../health/workouts'
+import { useHold } from '../../ui/useHold'
 import { Icon } from '../../ui/icons'
 import { Ring } from '../../ui/Ring'
 import { SectionLabel } from '../../ui/SectionLabel'
@@ -26,11 +27,6 @@ export function ringColumns(n: number): number {
   const rows = Math.max(1, Math.ceil(n / 7))
   return Math.max(1, Math.ceil(n / rows))
 }
-
-/** Long-press this long on a row (phone) opens Edit; right-click does it on the laptop. */
-export const LONG_PRESS_MS = 500
-/** A finger that moves further than this is scrolling, not pressing. */
-const MOVE_PX = 10
 
 function dueText(it: EnergyItem, since: number, today: string): string {
   if (it.auto) {
@@ -88,14 +84,12 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
   const [hist, loadRange, histError] = useHistory()
   /** The add / edit pop-up: undefined = closed, null = a new item. */
   const [sheet, setSheet] = useState<EnergyDef | null | undefined>(undefined)
-  const press = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
-  /** Set when a long-press opened Edit: the click that ends the press must not tick. */
-  const opened = useRef(false)
-  useEffect(() => () => { if (press.current) clearTimeout(press.current.timer) }, [])
   const [saveError, setSaveError] = useState('')
   const [status, setStatus] = useState('')
   const error = saveError || saved.error || itemsS.error
   const items = itemsS.data ?? peekItems()
+  // Long-press (phone) or right-click (laptop) on a row opens Edit.
+  const { holdProps, release } = useHold('data-check', (id) => { const d = items.find((x) => x.id === id); if (d) setSheet(d) })
   // The checks never wait for workouts: none known yet = none.
   const workouts = workS.data ?? []
 
@@ -145,38 +139,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
     )
   }
 
-  const editById = (id: string) => { const d = items.find((x) => x.id === id); if (d) setSheet(d) }
-  const rowId = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.('[data-check]')?.getAttribute('data-check') ?? null
-  const cancelPress = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null } }
-  // Long-press (phone) or right-click (laptop) on a row opens Edit. One set of handlers on the list.
-  const pressProps = {
-    onPointerDown: (ev: PointerEvent) => {
-      opened.current = false
-      if (ev.button > 0) return // right or middle button: the context menu handles it
-      const id = rowId(ev.target)
-      if (!id) return
-      cancelPress()
-      press.current = {
-        id, x: ev.clientX, y: ev.clientY,
-        timer: setTimeout(() => { press.current = null; opened.current = true; navigator.vibrate?.(15); editById(id) }, LONG_PRESS_MS),
-      }
-    },
-    onPointerMove: (ev: PointerEvent) => {
-      const p = press.current
-      if (p && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > MOVE_PX) cancelPress()
-    },
-    onPointerUp: cancelPress,
-    onPointerCancel: cancelPress,
-    onContextMenu: (ev: MouseEvent) => {
-      const id = rowId(ev.target)
-      if (!id) return
-      ev.preventDefault()
-      cancelPress()
-      if (!opened.current) { opened.current = true; editById(id) }
-    },
-    onClickCapture: (ev: MouseEvent) => { if (opened.current) { ev.preventDefault(); ev.stopPropagation(); opened.current = false } },
-  }
-  const closeSheet = () => { setSheet(undefined); opened.current = false }
+  const closeSheet = () => { setSheet(undefined); release() }
 
   return (
     <div class="energy">
@@ -191,7 +154,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
       {error && <p class="alert" role="alert">{error}</p>}
 
       <SectionLabel text="Daily checks" />
-      <div class="then then--editable" data-testid="checks" {...pressProps}>
+      <div class="then then--editable" data-testid="checks" {...holdProps}>
         {e.items.map((it) => {
           const done = it.state === 'done'
           const cls = `then__row${it.state === 'late' ? ' then__row--late' : ''}${done ? ' is-done' : ''}`

@@ -8,6 +8,7 @@ import { flushTodos, todosPending } from './todos'
 import { flushFriends, friendsPending } from './friends'
 import { flushPrivate, privatePending } from './myPrivate'
 import { cardPending, flushCard } from './myCard'
+import { flushSettings, settingsPending } from './settings'
 import { flushWorkouts, workoutsPending } from './workouts'
 import { installSync } from './outbox'
 
@@ -16,8 +17,8 @@ export function OutboxSync() {
   // 20.12: Home & rent removed; its device copy and any queued save are dropped once.
   useEffect(() => { try { localStorage.removeItem('cache:home'); localStorage.removeItem('outbox:home') } catch { /* no storage */ } }, [])
   useEffect(() => installSync(
-    async () => { await flushOutbox(); await flushItems(); await flushCheckins(); await flushMeals(); await flushGroceries(); await flushFriends(); await flushTodos(); await flushPrivate(); await flushCard(); await flushWorkouts() },
-    () => measurementsPending() || itemsPending() || checkinsPending() || mealsPending() || groceriesPending() || todosPending() || friendsPending() || privatePending() || cardPending() || workoutsPending(),
+    async () => { await flushOutbox(); await flushItems(); await flushCheckins(); await flushMeals(); await flushGroceries(); await flushFriends(); await flushTodos(); await flushPrivate(); await flushCard(); await flushWorkouts(); await flushSettings() },
+    () => measurementsPending() || itemsPending() || checkinsPending() || mealsPending() || groceriesPending() || todosPending() || friendsPending() || privatePending() || cardPending() || workoutsPending() || settingsPending(),
   ), [])
   return null
 }

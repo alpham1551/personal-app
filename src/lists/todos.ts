@@ -80,9 +80,8 @@ function order(a: Todo, b: Todo): number {
 
 export type TodoGroup = { name: string; count: string; items: Todo[] }
 
-/** Open to-dos only: a ticked one leaves the list at once and waits in the archive. `label` names the partner list. */
-export function groups(todos: Todo[], filter: TodoCategory | 'all', label: string = DEFAULTS.partner_list_label): TodoGroup[] {
-  const names = groupNames(label)
+/** Open to-dos only: a ticked one leaves the list at once and waits in the archive. `names` are the headings. */
+export function groups(todos: Todo[], filter: TodoCategory | 'all', names: Record<TodoCategory, string> = GROUP_NAME): TodoGroup[] {
   const out: TodoGroup[] = []
   for (const c of TODO_CATEGORIES) {
     if (filter !== 'all' && filter !== c) continue

@@ -19,6 +19,7 @@ vi.mock('./friends', () => mod('flushFriends', 'friendsPending'))
 vi.mock('./myPrivate', () => mod('flushPrivate', 'privatePending'))
 vi.mock('./myCard', () => mod('flushCard', 'cardPending'))
 vi.mock('./workouts', () => mod('flushWorkouts', 'workoutsPending'))
+vi.mock('./settings', () => mod('flushSettings', 'settingsPending'))
 vi.mock('./outbox', () => ({ installSync: (flush: () => Promise<void>) => { sync.flush = flush; return () => {} } }))
 import { OutboxSync } from './OutboxSync'
 

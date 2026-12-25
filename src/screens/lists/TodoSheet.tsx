@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
-import { addDays, partnerId, shortNames, TODO_CATEGORIES } from '../../lists/todos'
-import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
+import { addDays, partnerId, TODO_CATEGORIES } from '../../lists/todos'
+import { listLooks } from '../../lists/looks'
+import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { FRIENDS_CHANGED, listFriends, peekFriends } from '../../data/friends'
 import { useSaved } from '../../data/useSaved'
 import { Icon } from '../../ui/icons'
-import { KIND_LOOK } from './TodoKindPicker'
+import { KIND_COLOR } from './TodoKindPicker'
 import { bucharestDate } from '../../health/measure'
 
 type Props = { todo: Todo; now?: Date; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
@@ -28,7 +29,7 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   /** The friend was filled in by tapping the partner list, not chosen by the user. */
   const [autoFriend, setAutoFriend] = useState(false)
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
-  const SHORT = shortNames(partnerLabel(settings ?? peekSettings()))
+  const { name: SHORT, icon } = listLooks(settings ?? peekSettings())
   const friends = useSaved(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED]).data ?? []
   const today = bucharestDate(now ?? new Date())
   const quick = QUICK.map(([name, n]) => ({ name, iso: n == null ? null : addDays(today, n) }))
@@ -96,9 +97,9 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
           {/* 21.12: the list is an icon only, the same three as the add drop-down. */}
           <div class="todo-kinds" role="group" aria-label="Category">
             {TODO_CATEGORIES.map((c) => (
-              <button key={c} type="button" class={`todo-kind${category === c ? ' is-on' : ''}`} style={{ '--kind': KIND_LOOK[c].color }}
+              <button key={c} type="button" class={`todo-kind${category === c ? ' is-on' : ''}`} style={{ '--kind': KIND_COLOR[c] }}
                 aria-label={SHORT[c]} title={SHORT[c]} aria-pressed={category === c ? 'true' : 'false'}
-                onClick={() => pickCategory(c)}><Icon name={KIND_LOOK[c].icon} size={22} /></button>
+                onClick={() => pickCategory(c)}><Icon name={icon[c]} size={22} /></button>
             ))}
           </div>
           {/* 21.12: tasks have no Friend field; a friend linked earlier (birthdays, special dates) stays saved. */}

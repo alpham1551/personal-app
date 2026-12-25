@@ -4,8 +4,9 @@ import { listTodos, peekTodos, saveTodo, type Todo, type TodoCategory } from '..
 import { useSaved } from '../../data/useSaved'
 import { bucharestDate } from '../../health/measure'
 import { LISTS_CHANGED } from '../../lists/events'
-import { kindLabels, longDay, shortNames, TODO_CATEGORIES } from '../../lists/todos'
-import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
+import { longDay, TODO_CATEGORIES } from '../../lists/todos'
+import { listLooks } from '../../lists/looks'
+import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import {
   BIRTHDAY_AHEAD, birthdayText, closenessTone, daysTogether, daysToBirthday, displayName, firstName, inDays, isBirthdayTodo, isSpecialDateTodo, nextBirthday,
 } from '../../friends/friends'
@@ -18,9 +19,8 @@ import { Moments } from './Moments'
 import { SpecialDates } from './SpecialDates'
 import { FriendSheet } from './FriendSheet'
 
-const ICON: Record<TodoCategory, IconName> = { Task: 'check', Partner: 'chat', Recommendation: 'star' }
 /** Birthday to-dos get a cake, special-date ones a heart ("clearly visible", 20.12), the rest their category's icon. */
-const todoIcon = (t: Todo): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : ICON[t.category])
+const todoIcon = (t: Todo, icon: Record<TodoCategory, IconName>): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : icon[t.category])
 
 /**
  * One friend: days together (partner), birthday + gift ideas first when it is 7 days away or less, special dates,
@@ -30,9 +30,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
   const today = bucharestDate(new Date())
   const todosS = useSaved<Todo[]>(peekTodos, listTodos, 'todos', [LISTS_CHANGED])
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
-  const label = partnerLabel(settings ?? peekSettings())
-  const SHORT = shortNames(label)
-  const KIND = kindLabels(label)
+  const { name: SHORT, item: KIND, icon } = listLooks(settings ?? peekSettings())
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState<string | null>(null)
   const [text, setText] = useState('')
@@ -135,7 +133,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
         {theirs.length === 0 && <p class="fr-quiet">Nothing yet: films, books, tasks and conversations you add here show up in Lists too.</p>}
         {theirs.map((t) => (
           <a key={t.id} class={`fr-todo${t.done ? ' is-done' : ''}`} href={`#/lists/todos?item=${t.id}`}>
-            <span class="icon-box"><Icon name={todoIcon(t)} size={20} /></span>
+            <span class="icon-box"><Icon name={todoIcon(t, icon)} size={20} /></span>
             <span class="fr-todo__text">
               <span class="fr-todo__title">{t.title}</span>
               <span class="fr-todo__sub">{[SHORT[t.category], t.category === 'Task' && t.due ? longDay(t.due) : '', t.done ? 'done' : ''].filter(Boolean).join(' · ')}</span>

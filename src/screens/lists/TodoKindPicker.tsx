@@ -1,16 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { TodoCategory } from '../../data/todos'
-import { Icon, type IconName } from '../../ui/icons'
-import { kindLabels, TODO_CATEGORIES } from '../../lists/todos'
-import { loadSettings, partnerLabel, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
+import { Icon } from '../../ui/icons'
+import { TODO_CATEGORIES } from '../../lists/todos'
+import { listLooks } from '../../lists/looks'
+import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { useSaved } from '../../data/useSaved'
 
-/** Health-style colour per list: a round tile with a white glyph (21.12). */
-export const KIND_LOOK: Record<TodoCategory, { icon: IconName; color: string }> = {
-  Task: { icon: 'check', color: '#1666E0' },
-  Partner: { icon: 'chat', color: '#E0245E' },
-  Recommendation: { icon: 'star', color: '#E07A0B' },
-}
+/** Health-style colour per list: a round tile with a white glyph (21.12). The icon comes from listLooks (25.12). */
+export const KIND_COLOR: Record<TodoCategory, string> = { Task: '#1666E0', Partner: '#E0245E', Recommendation: '#E07A0B' }
 
 type Props = {
   /** The typed title, shown above the choices. */
@@ -29,7 +26,7 @@ type Props = {
 export function TodoKindPicker({ name, anchor, onPick, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
-  const KIND_LABEL = kindLabels(partnerLabel(settings ?? peekSettings()))
+  const { item: KIND_LABEL, icon } = listLooks(settings ?? peekSettings())
   const [top, setTop] = useState<number | null>(null)
 
   // Sit 8 px under the bar; follow it when the keyboard closes or the page scrolls.
@@ -81,11 +78,11 @@ export function TodoKindPicker({ name, anchor, onPick, onClose }: Props) {
         <p class="kind__name">{name}</p>
         <div class="kind__list" role="group" aria-label={`What is it? ${name}`}>
           {TODO_CATEGORIES.map((c) => (
-            <button key={c} type="button" class="kind__opt" style={{ '--kind': KIND_LOOK[c].color }} onClick={() => onPick(c)}
+            <button key={c} type="button" class="kind__opt" style={{ '--kind': KIND_COLOR[c] }} onClick={() => onPick(c)}
               aria-label={KIND_LABEL[c]} title={KIND_LABEL[c]}
               // The Enter that opened the card, held down, must not pick the first choice by key repeat.
               onKeyDown={(e) => { if (e.repeat) e.preventDefault() }}>
-              <span class="kind__tile" aria-hidden="true"><Icon name={KIND_LOOK[c].icon} size={26} /></span>
+              <span class="kind__tile" aria-hidden="true"><Icon name={icon[c]} size={26} /></span>
             </button>
           ))}
         </div>

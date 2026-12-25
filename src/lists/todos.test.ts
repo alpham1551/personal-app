@@ -32,7 +32,7 @@ test('partner list: own group after Tasks, counted "N to go" like Recommendation
     todo({ id: 'gdue', category: 'Partner', due: '2026-12-20' }),
   ]
   expect(groups(list, 'all').map((g) => [g.name, g.count])).toEqual([['Partner conversations', '2 to go'], ['Recommendations', '1 to go']])
-  expect(groups(list, 'all', 'Test Partner')[0].name).toBe('Test Partner conversations')
+  expect(groups(list, 'all', groupNames('Test Partner'))[0].name).toBe('Test Partner conversations')
   // An old dated partner row sorts as undated (only tasks carry a date, 20.12): newest first.
   expect(groups(list, 'Partner').map((g) => g.items.map((t) => t.id))).toEqual([['gdue', 'g1']])
   expect(categoryRings(list)[1]).toEqual({ category: 'Partner', left: 2, share: 5 / 7 })

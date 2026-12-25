@@ -10,6 +10,8 @@ const listTodos = vi.hoisted(() => vi.fn())
 const saveTodo = vi.hoisted(() => vi.fn())
 const todoRefusals = vi.hoisted(() => vi.fn())
 const clearTodoRefusals = vi.hoisted(() => vi.fn())
+const saveListLook = vi.hoisted(() => vi.fn())
+const resetLooks = vi.hoisted(() => vi.fn())
 vi.mock('../../data/groceries', () => ({
   loadGroceries, runAutoAdd, saveItem, peekGroceries: () => null, deleteItem: vi.fn(), saveGroup: vi.fn(), deleteGroup: vi.fn(), saveTick: vi.fn(), saveUntick: vi.fn(),
   groceryRefusals, clearGroceryRefusals,
@@ -18,8 +20,14 @@ vi.mock('../../data/todos', () => ({ listTodos, saveTodo, peekTodos: () => null,
 vi.mock('../../data/settings', async (importOriginal) => {
   // Made-up partner list label.
   const real = await importOriginal<typeof import('../../data/settings')>()
-  const s = { ...real.EMPTY_SETTINGS, partner_list_label: 'Test Partner' }
-  return { ...real, peekSettings: () => s, loadSettings: () => Promise.resolve(s) }
+  let s = { ...real.EMPTY_SETTINGS, partner_list_label: 'Test Partner' }
+  saveListLook.mockImplementation(async (kind: string, look: { name: string; icon: string }) => {
+    s = { ...s, list_looks: { ...s.list_looks, [kind]: look } }
+    window.dispatchEvent(new Event(real.SETTINGS_CHANGED))
+    return 'saved'
+  })
+  resetLooks.mockImplementation(() => { s = { ...s, list_looks: null } })
+  return { ...real, peekSettings: () => s, loadSettings: () => Promise.resolve(s), saveListLook }
 })
 import { Lists } from './Lists'
 
@@ -41,6 +49,8 @@ beforeEach(() => {
   saveTodo.mockReset().mockResolvedValue('saved')
   todoRefusals.mockReset().mockReturnValue([])
   clearTodoRefusals.mockReset()
+  saveListLook.mockClear()
+  resetLooks()
 })
 
 const show = () => within(screen.getByRole('group', { name: 'Show' }))
@@ -114,4 +124,48 @@ test('21.12: #/lists/recommendations and #/lists/partner open that list (links f
   first.unmount()
   render(<Lists tab="partner" />)
   expect(show().getByRole('button', { name: /^Test Partner/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+// 25.12: rename a list and change its icon.
+const ring = (name: RegExp) => within(screen.getByTestId('todo-rings')).getByRole('button', { name })
+const sheet = () => screen.getByRole('dialog', { name: 'Edit list' })
+
+test('25.12: tap the open list\'s ring → new name and icon show on the ring and the button', async () => {
+  render(<Lists tab="groceries" />)
+  await screen.findAllByText('Test apples')
+  fireEvent.click(ring(/^Groceries/))
+  expect(within(sheet()).getByLabelText('Name')).toHaveValue('Groceries')
+  fireEvent.input(within(sheet()).getByLabelText('Name'), { target: { value: '  Test   Shop ' } })
+  fireEvent.click(within(sheet()).getByRole('radio', { name: 'wallet' }))
+  fireEvent.submit(sheet().querySelector('form')!)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(saveListLook).toHaveBeenCalledWith('Groceries', { name: 'Test Shop', icon: 'wallet' })
+  expect(show().getByRole('button', { name: 'Test Shop 1' })).toHaveAttribute('aria-pressed', 'true')
+  expect(ring(/^Test Shop/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Groceries/ })).toBeNull()
+  expect(screen.getAllByText('Test apples').length).toBeGreaterThan(0) // what is in the list stays
+})
+
+test('25.12: tapping another ring only opens that list; right-click or hold edits any list', async () => {
+  render(<Lists />)
+  await screen.findByText('Film A')
+  fireEvent.click(ring(/Recommendations/))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(show().getByRole('button', { name: /^Recommendations/ })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.contextMenu(show().getByRole('button', { name: /^Tasks/ }))
+  expect(within(sheet()).getByLabelText('Name')).toHaveValue('Tasks')
+  expect(show().getByRole('button', { name: /^Recommendations/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('25.12: empty, too long and twin names are refused; an unchanged save sends nothing', async () => {
+  render(<Lists />)
+  await screen.findByText('Film A')
+  fireEvent.click(ring(/^Tasks/))
+  const save = (v: string) => { fireEvent.input(within(sheet()).getByLabelText('Name'), { target: { value: v } }); fireEvent.submit(sheet().querySelector('form')!) }
+  save(' '); expect(await within(sheet()).findByText('Name: 1 to 15 characters')).toBeInTheDocument()
+  save('x'.repeat(16)); expect(within(sheet()).getByText('Name: 1 to 15 characters')).toBeInTheDocument()
+  save('groceries'); expect(await within(sheet()).findByText('Already there: Groceries')).toBeInTheDocument()
+  save('Tasks')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(saveListLook).not.toHaveBeenCalled()
 })

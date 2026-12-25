@@ -492,6 +492,8 @@ test('partner list: its own filter, ring and group', async () => {
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Test Partner conversations'])
   expect(screen.getByText('1 to go')).toBeInTheDocument()
   expect(row('Test trip idea')).toHaveTextContent('Test Partner')
+  // From another list, its ring opens it (25.12: the open list's own ring opens Edit list instead).
+  showList('Tasks')
   fireEvent.click(within(screen.getByTestId('todo-rings')).getAllByRole('button')[1])
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Test Partner conversations'])
 })

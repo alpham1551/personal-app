@@ -26,7 +26,8 @@ vi.mock('../../data/energyItems', async (orig) => {
   }
   return { ...real, saveItem, peekItems: rows, listItems: async () => rows() }
 })
-import { LifeEnergy, LONG_PRESS_MS } from './LifeEnergy'
+import { LifeEnergy } from './LifeEnergy'
+import { LONG_PRESS_MS } from '../../ui/useHold'
 const LONG = LONG_PRESS_MS + 60
 
 const none: DayChecks = { ...EMPTY_DAY }
