@@ -5,6 +5,8 @@ import { bucharestDate } from '../health/measure'
 const KEY = 'unlock-credential'
 /** The day (Bucharest, yyyy-mm-dd) this device was last unlocked by fingerprint or password. */
 const DAY_KEY = 'unlocked-day'
+/** The setup page has been shown on this device; it never comes back by itself. */
+const OFFERED_KEY = 'fingerprint-offered'
 
 const toB64 = (buf: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -31,8 +33,18 @@ export function hasFingerprint(): boolean {
   return !!localStorage.getItem(KEY)
 }
 
+/** Also allows one new setup offer: without it a phone could never get its fingerprint back. */
 export function forgetFingerprint(): void {
   localStorage.removeItem(KEY)
+  localStorage.removeItem(OFFERED_KEY)
+}
+
+export function wasOffered(): boolean {
+  return !!localStorage.getItem(OFFERED_KEY)
+}
+
+export function markOffered(): void {
+  localStorage.setItem(OFFERED_KEY, '1')
 }
 
 export async function fingerprintAvailable(): Promise<boolean> {

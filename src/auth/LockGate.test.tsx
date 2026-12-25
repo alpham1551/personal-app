@@ -141,3 +141,40 @@ test('a new tab in the same browser session stays logged in', async () => {
   expect(await screen.findByRole('navigation')).toBeInTheDocument()
   expect(auth.signOut).not.toHaveBeenCalled()
 })
+
+/** A new browser session with a fresh password login, on a device that keeps its localStorage. */
+const logInAgain = () => { clearLoggedIn(); sessionStorage.clear(); markLoggedIn() }
+
+test('25.12: the setup page shows once per device: after "Not now" a later login goes straight in', async () => {
+  markLoggedIn()
+  const first = render(<LockGate><Shell /></LockGate>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+  expect(await screen.findByRole('navigation')).toBeInTheDocument()
+  first.unmount()
+  logInAgain()
+  render(<LockGate><Shell /></LockGate>)
+  expect(await screen.findByRole('navigation')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Set up fingerprint' })).toBeNull()
+})
+
+test('25.12: closing the setup page without an answer also counts as shown', async () => {
+  markLoggedIn()
+  const first = render(<LockGate><Shell /></LockGate>)
+  await screen.findByRole('button', { name: 'Set up fingerprint' })
+  first.unmount()
+  logInAgain()
+  render(<LockGate><Shell /></LockGate>)
+  expect(await screen.findByRole('navigation')).toBeInTheDocument()
+})
+
+test('25.12: "Use password" drops the fingerprint, so the next login may offer it once more', async () => {
+  withPasskey(); localStorage.setItem('fingerprint-offered', '1')
+  lock.checkFingerprint.mockRejectedValue(new Error('cancelled'))
+  const first = render(<LockGate><Shell /></LockGate>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Use password' }))
+  await waitFor(() => expect(auth.signOut).toHaveBeenCalled())
+  first.unmount()
+  logInAgain()
+  render(<LockGate><Shell /></LockGate>)
+  expect(await screen.findByRole('button', { name: 'Set up fingerprint' })).toBeInTheDocument()
+})

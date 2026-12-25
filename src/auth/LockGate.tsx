@@ -2,7 +2,8 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { supabase } from '../data/supabase'
 import {
-  checkFingerprint, fingerprintAvailable, forgetFingerprint, hasFingerprint, markUnlocked, needsUnlock, registerFingerprint,
+  checkFingerprint, fingerprintAvailable, forgetFingerprint, hasFingerprint, markOffered, markUnlocked, needsUnlock, registerFingerprint,
+  wasOffered,
 } from './deviceLock'
 import { OFFER_FLAG, clearLoggedIn, isSessionLive } from './session'
 
@@ -68,8 +69,10 @@ export function LockGate({ children }: { children: ComponentChildren }) {
         await supabase.auth.signOut({ scope: 'local' })
         return
       }
-      const offer = !!sessionStorage.getItem(OFFER_FLAG) && (await fingerprintAvailable())
-      if (alive) setState(offer ? 'setup' : 'open')
+      const offer = !!sessionStorage.getItem(OFFER_FLAG) && !wasOffered() && (await fingerprintAvailable())
+      if (!alive) return
+      if (offer) markOffered()
+      setState(offer ? 'setup' : 'open')
     })()
 
     const onVisibility = () => {

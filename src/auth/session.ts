@@ -5,7 +5,7 @@ import { clearUnlocked, markUnlocked } from './deviceLock'
  * and window, cleared when the browser closes. sessionStorage would be per tab.
  */
 const COOKIE = 'session-live'
-/** Set at password login: offer fingerprint setup once, right after, in that tab. */
+/** Set at password login: offer fingerprint setup right after, in that tab, if this device was never offered it. */
 export const OFFER_FLAG = 'offer-fingerprint'
 
 const secure = () => (location.protocol === 'https:' ? '; Secure' : '')
