@@ -10,9 +10,9 @@ export const longDate = (iso: string) => LONG.format(new Date(`${iso}T12:00:00Z`
 
 /**
  * good/warn/late/open = a zone (open = today, still in progress); done/miss = one check, exercise or
- * workout; none = no data or future.
+ * workout; half = Hobbies half done; none = no data or future.
  */
-export type CellState = 'good' | 'warn' | 'late' | 'open' | 'done' | 'miss' | 'none'
+export type CellState = 'good' | 'warn' | 'late' | 'open' | 'done' | 'half' | 'miss' | 'none'
 
 /** Bar area: the (highest) target line sits at LINE px, bars stop at CAP px, a day with data but 0 shows a STUB. */
 const LINE = 104, CAP = 126, STUB = 4

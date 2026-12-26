@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks'
 import { flushOutbox, measurementsPending } from './measurements'
 import { checkinsPending, flushCheckins } from './checkins'
 import { flushItems, itemsPending } from './energyItems'
+import { flushHobbies, hobbiesPending } from './hobbies'
 import { flushMeals, mealsPending } from './meals'
 import { flushGroceries, groceriesPending } from './groceries'
 import { flushTodos, todosPending } from './todos'
@@ -17,8 +18,8 @@ export function OutboxSync() {
   // 20.12: Home & rent removed; its device copy and any queued save are dropped once.
   useEffect(() => { try { localStorage.removeItem('cache:home'); localStorage.removeItem('outbox:home') } catch { /* no storage */ } }, [])
   useEffect(() => installSync(
-    async () => { await flushOutbox(); await flushItems(); await flushCheckins(); await flushMeals(); await flushGroceries(); await flushFriends(); await flushTodos(); await flushPrivate(); await flushCard(); await flushWorkouts(); await flushSettings() },
-    () => measurementsPending() || itemsPending() || checkinsPending() || mealsPending() || groceriesPending() || todosPending() || friendsPending() || privatePending() || cardPending() || workoutsPending() || settingsPending(),
+    async () => { await flushOutbox(); await flushItems(); await flushHobbies(); await flushCheckins(); await flushMeals(); await flushGroceries(); await flushFriends(); await flushTodos(); await flushPrivate(); await flushCard(); await flushWorkouts(); await flushSettings() },
+    () => measurementsPending() || itemsPending() || hobbiesPending() || checkinsPending() || mealsPending() || groceriesPending() || todosPending() || friendsPending() || privatePending() || cardPending() || workoutsPending() || settingsPending(),
   ), [])
   return null
 }

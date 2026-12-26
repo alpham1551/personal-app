@@ -1,4 +1,4 @@
-import { itemsOn, type DayChecks, type EnergyDef } from './checks'
+import { hobbiesPart, itemsOn, type DayChecks, type EnergyDef } from './checks'
 
 /** The findings look at the last 12 weeks, today left out (it is not over). */
 export const PATTERN_DAYS = 84
@@ -55,8 +55,9 @@ export function findPatterns({ totals, days, workoutDays, items, budget, today }
     for (const d of full) {
       if (!itemsOn([it], d).length) continue
       const day = days[d]
-      if (!it.auto && !(day && Object.values(day).some(Boolean))) continue
-      ;((it.auto ? workoutDays.has(d) : day[it.id] === true) ? yes : no).push(totals[d])
+      if (it.auto !== 'workout' && !(day && Object.values(day).some(Boolean))) continue
+      const done = it.auto === 'workout' ? workoutDays.has(d) : it.auto === 'hobbies' ? hobbiesPart(it, day, d).part === 1 : day[it.id] === true
+      ;(done ? yes : no).push(totals[d])
     }
     const diff = clearDiff(yes, no, MIN_SIDE)
     if (diff != null) found.push({ id: it.id, title: it.title, diff: Math.round(diff), with: Math.round(mean(yes)), without: Math.round(mean(no)), days: yes.length + no.length })

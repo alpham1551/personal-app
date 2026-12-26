@@ -21,7 +21,7 @@ import { bucharestDate, currentWeek, MEASURE_KEYS, measureStart, type Measures }
 import { measurementsCard, todos, type Todo } from '../../today/firstThing'
 import { Icon } from '../../ui/icons'
 import { iconOf } from '../../health/checkIcons'
-import { ENERGY_ITEMS_CHANGED, listItems, peekItems } from '../../data/energyItems'
+import { useEnergyItems } from '../../data/useEnergyItems'
 import { Ring } from '../../ui/Ring'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { CalorieCard, useCalories } from '../calories/CalorieCard'
@@ -33,8 +33,8 @@ const UNDO_MS = 5000
 const DOUBLE_TAP_MS = 300
 
 function dueText(t: Todo): string {
-  if (t.late) return 'late'
-  return t.due ? `by ${hhmm(t.due)}` : ''
+  const due = t.late ? 'late' : t.due ? `by ${hhmm(t.due)}` : ''
+  return t.count ? `${t.count.done} of ${t.count.of} · ${due}` : due
 }
 
 type ListsData = { items: Item[]; todos: ListTodo[] }
@@ -62,7 +62,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
   const cal = useCalories(today)
   const workS = useSaved(peekWorkouts, () => listWorkouts(today), today, [WORKOUTS_CHANGED])
   // Life energy items (20.12): never waited for; the device copy or the built-in 7 shows at once.
-  const itemsS = useSaved(peekItems, listItems, today, [ENERGY_ITEMS_CHANGED])
+  const { items } = useEnergyItems(today)
   const { data: s0 } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const s = s0 ?? peekSettings()
   const target = weekTarget(s)
@@ -127,7 +127,6 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const curM = measuresOf(weeks.find((w) => w.week === cur))
     const filled = MEASURE_KEYS.filter((k) => curM[k] != null).length
     const wdays = workoutDays(workouts)
-    const items = itemsS.data ?? peekItems()
     const open = todos({ day, dayIso: today, now, workoutDays: wdays, items })
     const energy = energyDay(day, today, now, wdays, items).share
     const ls = lists && listsSummary(lists.items, lists.todos)
@@ -136,7 +135,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const looks = listLooks(s), names = looks.name
     const deadlines = lists ? withDeadline(lists.todos) : []
     const meas = measurementsCard(curM, now)
-    // A hand check gets a tick box; Workout gets an arrow (it is ticked by logging a workout).
+    // A hand check gets a tick box; Workout and Hobbies get an arrow (they tick themselves from their Health tab).
     const end = (t: Todo) => t.check
       ? (
         <button type="button" class="tick" aria-label={`Mark ${t.title} done`} onClick={() => tick(t.check!, t.title)}>

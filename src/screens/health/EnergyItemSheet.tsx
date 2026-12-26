@@ -6,7 +6,7 @@ import { iconOf, ITEM_ICONS } from '../../health/checkIcons'
 import type { EnergyDef } from '../../health/checks'
 import { bucharestTime } from '../../health/measure'
 import { addDaysIso } from '../../health/workouts'
-import { Icon } from '../../ui/icons'
+import { IconPicker } from '../../ui/IconPicker'
 
 type Props = {
   /** The item to edit, or null to add a new one. */
@@ -26,7 +26,7 @@ const shortOf = (name: string) => clean(name).split(' ')[0]?.slice(0, 9) ?? ''
 /**
  * 20.12: add a Life energy item (+ Add under Daily checks), or edit one (long-press on the
  * phone, right-click on the laptop): name, short name for its ring, icon, time. Remove hides it from
- * today on (history keeps it). Workout ticks itself, so it can be renamed and re-timed, never removed.
+ * today on (history keeps it). Workout and Hobbies tick themselves; Workout can be renamed and re-timed, never removed.
  */
 export function EnergyItemSheet({ item, today, onClose, onSaved, now }: Props) {
   const [title, setTitle] = useState(item?.title ?? '')
@@ -94,20 +94,13 @@ export function EnergyItemSheet({ item, today, onClose, onSaved, now }: Props) {
             </label>
           </div>
           <div class="todo-form__field">Icon
-            <div class="energy-icons" role="radiogroup" aria-label="Icon">
-              {ITEM_ICONS.map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={icon === n ? 'true' : 'false'} aria-label={n}
-                  class={`energy-icons__opt${icon === n ? ' is-on' : ''}`} onClick={() => setIcon(n)}>
-                  <Icon name={n} size={22} color={icon === n ? '#0B0C0C' : '#FFFFFF'} />
-                </button>
-              ))}
-            </div>
+            <IconPicker icons={ITEM_ICONS} value={icon} onChange={setIcon} />
           </div>
-          {item?.auto && <p class="energy-form__note">Ticks itself when you log a workout.</p>}
+          {item?.auto && <p class="energy-form__note">{item.auto === 'hobbies' ? 'Ticks itself from the Hobbies tab.' : 'Ticks itself when you log a workout.'}</p>}
           {error && <p class="alert" role="alert">{error}</p>}
           <div class="todo-form__actions">
             <button type="submit" class="btn-primary" disabled={busy}>Save</button>
-            {item && !item.auto && (confirm
+            {item && item.auto !== 'workout' && (confirm
               ? <span class="todo-form__confirm">Remove? <button type="button" class="btn-secondary" disabled={busy} onClick={() => void save(true)}>Yes</button></span>
               : <button type="button" class="btn-secondary" disabled={busy} onClick={() => setConfirm(true)}>Remove</button>)}
           </div>

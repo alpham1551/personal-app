@@ -12,6 +12,7 @@ const { order, sync, mod } = vi.hoisted(() => {
 vi.mock('./measurements', () => mod('flushOutbox', 'measurementsPending'))
 vi.mock('./checkins', () => mod('flushCheckins', 'checkinsPending'))
 vi.mock('./energyItems', () => mod('flushItems', 'itemsPending'))
+vi.mock('./hobbies', () => mod('flushHobbies', 'hobbiesPending'))
 vi.mock('./meals', () => mod('flushMeals', 'mealsPending'))
 vi.mock('./groceries', () => mod('flushGroceries', 'groceriesPending'))
 vi.mock('./todos', () => mod('flushTodos', 'todosPending'))

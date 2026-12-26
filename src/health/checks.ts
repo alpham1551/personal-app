@@ -1,6 +1,7 @@
+import { hobbyDay, type HobbyDef, type Part } from './hobbies'
 import { bucharestTime } from './measure'
 
-/** The 6 built-in checks ticked by hand (F3, 20.12). Items the user adds get a uuid as id. */
+/** The built-in checks stored as columns (F3, 20.12). `recharge` is Hobbies since 26.12. Items the user adds get a uuid as id. */
 export type BuiltinId = 'shower' | 'meditation' | 'sunlight' | 'parents' | 'friend' | 'recharge'
 /** Any check ticked by hand: a built-in one or one the user added. */
 export type CheckId = string
@@ -8,7 +9,7 @@ export type CheckId = string
 export type StoredId = BuiltinId | 'movement'
 /** What a day stores: the built-in columns, plus one key per added item that has a tick saved. */
 export type DayChecks = Record<StoredId, boolean> & Record<string, boolean>
-/** What Life energy shows: hand checks plus Workout, which is automatic. */
+/** What Life energy shows: hand checks plus Workout and Hobbies, which tick themselves. */
 export type EnergyId = string
 export type CheckStatus = 'done' | 'late' | 'soon' | 'calm'
 /** `rest` = Workout left out of the quota (a workout 1 or 2 days ago). */
@@ -23,11 +24,14 @@ export const WORKOUT_COUNT_START = '2026-12-19'
 /** Last workout this many days ago or fewer: Workout is not needed today. */
 export const REST_DAYS = 2
 
+/** What ticks an automatic item: a logged workout, or the day's hobbies. */
+export type AutoKind = 'workout' | 'hobbies'
+
 /**
  * One Life energy item as the user set it up. `from` / `until` (yyyy-mm-dd, `until` not included) say on which
  * days it counts: an added item from the day it was added, a removed one up to the day it was removed.
  */
-export type EnergyDef = { id: string; title: string; label: string; icon: string; deadline: string; auto: boolean; from: string | null; until: string | null }
+export type EnergyDef = { id: string; title: string; label: string; icon: string; deadline: string; auto: AutoKind | false; from: string | null; until: string | null; /** the hobbies behind the Hobbies item */ hobbies?: HobbyDef[] }
 
 // Neutral built-in items. Titles, icons and times are changed per user in energy_item (see mergeItems).
 export const DEFAULT_ITEMS: EnergyDef[] = [
@@ -36,8 +40,8 @@ export const DEFAULT_ITEMS: EnergyDef[] = [
   { id: 'sunlight', title: 'Sunlight', label: 'Sunlight', icon: 'sun', deadline: '12:00', auto: false, from: null, until: null },
   { id: 'parents', title: 'Call family', label: 'Parents', icon: 'phone', deadline: '12:00', auto: false, from: null, until: null },
   { id: 'friend', title: 'Talk to a friend', label: 'Friend', icon: 'chat', deadline: '12:00', auto: false, from: null, until: null },
-  { id: 'recharge', title: 'Recharge', label: 'Recharge', icon: 'leaf', deadline: '12:00', auto: false, from: null, until: null },
-  { id: 'workout', title: 'Workout', label: 'Workout', icon: 'dumbbell', deadline: '12:00', auto: true, from: null, until: null },
+  { id: 'recharge', title: 'Hobbies', label: 'Hobbies', icon: 'sparkle', deadline: '12:00', auto: 'hobbies', from: null, until: null },
+  { id: 'workout', title: 'Workout', label: 'Workout', icon: 'dumbbell', deadline: '12:00', auto: 'workout', from: null, until: null },
 ]
 const BUILTIN_IDS: BuiltinId[] = ['shower', 'meditation', 'sunlight', 'parents', 'friend', 'recharge']
 /** Movement's deadline before F3. */
@@ -86,29 +90,41 @@ export function daysSinceWorkout(dayIso: string, workoutDays: Set<string>): numb
   return Math.max(0, Math.round((toUtc(dayIso) - toUtc(last)) / DAY_MS))
 }
 
-export type EnergyItem = { id: EnergyId; title: string; label: string; icon: string; deadline: string; state: EnergyState; auto: boolean }
+export type EnergyItem = { id: EnergyId; title: string; label: string; icon: string; deadline: string; state: EnergyState; auto: AutoKind | false; /** how much of it is done; only Hobbies can be half */ part: Part; /** Hobbies: practised, of how many */ count?: { done: number; of: number } }
 export type EnergyDay = { items: EnergyItem[]; share: number; zone: Zone; since: number }
+
+/** Hobbies on a day. A day ticked by hand (before the Hobbies section existed) stays done. */
+export function hobbiesPart(d: EnergyDef, day: DayChecks, dayIso: string): { part: Part; count: { done: number; of: number } } {
+  const { done, of, part } = hobbyDay(day, dayIso, d.hobbies ?? [])
+  return { part: day[d.id] === true ? 1 : part, count: { done, of } }
+}
 
 /**
  * Life energy for one day: the items that count that day (`defs`, default = the built-in 7), in time order.
  * Hand checks are done when ticked. Workout is done when a workout is logged that day; left out after a
  * workout 1–2 days ago; open, late after its time, from the 3rd day. Before F3: the stored Movement tick
- * (or a logged workout) counts as Workout done, due 20:00.
+ * (or a logged workout) counts as Workout done, due 20:00. Hobbies is done when every hobby was practised that
+ * day; half done (at least 40% of them) counts as half an item and stays open.
  */
 export function energyDay(day: DayChecks, dayIso: string, now: Date, workoutDays: Set<string>, defs: EnergyDef[] = DEFAULT_ITEMS): EnergyDay {
   const since = daysSinceWorkout(dayIso, workoutDays)
   const old = dayIso < F3_LIVE
   const worked = workoutDays.has(dayIso)
-  const items: EnergyItem[] = itemsOn(defs, dayIso).map(({ from: _f, until: _u, ...d }) => {
-    if (!d.auto) return { ...d, state: timedStatus(day[d.id] === true, dayIso, d.deadline, now) }
+  const items: EnergyItem[] = itemsOn(defs, dayIso).map((def) => {
+    const { from: _f, until: _u, hobbies: _h, ...d } = def
+    if (d.auto === 'hobbies') {
+      const h = hobbiesPart(def, day, dayIso)
+      return { ...d, ...h, state: timedStatus(h.part === 1, dayIso, d.deadline, now) }
+    }
+    if (!d.auto) return { ...d, part: day[d.id] === true ? 1 : 0, state: timedStatus(day[d.id] === true, dayIso, d.deadline, now) }
     const deadline = old ? OLD_MOVEMENT_DEADLINE : d.deadline
     const state: EnergyState = old
       ? timedStatus(day.movement || worked, dayIso, deadline, now)
       : worked ? 'done' : since <= REST_DAYS ? 'rest' : timedStatus(false, dayIso, deadline, now)
-    return { ...d, deadline, state }
+    return { ...d, deadline, state, part: state === 'done' ? 1 : 0 }
   })
   const counted = items.filter((i) => i.state !== 'rest')
-  const done = counted.filter((i) => i.state === 'done').length
+  const done = counted.reduce((sum, i) => sum + i.part, 0)
   const share = counted.length ? done / counted.length : 0
   return { items, share, zone: zoneOf(share, false), since }
 }
@@ -129,7 +145,7 @@ export function mergeItems(rows: ItemRow[]): EnergyDef[] {
   const builtins = DEFAULT_ITEMS.map((d) => {
     const r = byId.get(d.id)
     if (!r) return d
-    return { ...d, title: r.title, label: r.label, icon: r.icon, deadline: r.deadline, until: d.auto ? null : r.removed_on }
+    return { ...d, title: r.title, label: r.label, icon: r.icon, deadline: r.deadline, until: d.auto === 'workout' ? null : r.removed_on }
   })
   const added = rows
     .filter((r) => !DEFAULT_ITEMS.some((d) => d.id === r.id))
@@ -137,3 +153,7 @@ export function mergeItems(rows: ItemRow[]): EnergyDef[] {
     .map((r): EnergyDef => ({ id: r.id, title: r.title, label: r.label, icon: r.icon, deadline: r.deadline, auto: false, from: r.added_on, until: r.removed_on }))
   return [...builtins, ...added]
 }
+
+/** The items with the user's hobbies put behind the Hobbies item. */
+export const withHobbies = (defs: EnergyDef[], hobbies: HobbyDef[]): EnergyDef[] =>
+  defs.map((d) => (d.auto === 'hobbies' ? { ...d, hobbies } : d))

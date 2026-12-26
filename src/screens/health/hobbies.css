@@ -1,0 +1,11 @@
+.hob { display: flex; flex-direction: column; gap: 14px; }
+.hob__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hob__count { font: 700 22px/1.1 Geist, sans-serif; letter-spacing: -0.02em; }
+.hob__state { font-size: 14px; font-weight: 700; color: #9BA3AF; }
+.hob__state--half { color: #FFC83D; }
+.hob__state--done { color: #7DB6FF; }
+.hob__edit { border: 0; padding: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.hob__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hob__text .then__title { overflow-wrap: anywhere; }
+.hob__stats { font-size: 12px; color: #9BA3AF; }
+.icon-box.hob__icon--done { background: #1666E0; }

@@ -36,7 +36,9 @@ test('Workout shows every day until a workout is logged (20.12), due at its time
 test('hand checks carry their check id; done checks leave', () => {
   const list = todos(base({ day: { ...EMPTY_DAY, sunlight: true } }))
   expect(list.find((t) => t.kind === 'sunlight')).toBeUndefined()
-  expect(list.every((t) => t.check === t.kind)).toBe(true)
+  expect(list.filter((t) => t.kind !== 'recharge').every((t) => t.check === t.kind)).toBe(true)
+  expect(list.find((t) => t.kind === 'recharge')).toMatchObject({ href: '#/health/hobbies' })
+  expect(list.find((t) => t.kind === 'recharge')!.check).toBeUndefined()
 })
 
 test('everything done → empty list', () => {

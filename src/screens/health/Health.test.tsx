@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/preact'
 
 vi.mock('./Measurements', () => ({ Measurements: (p: any) => <div data-testid="measurements-view" data-log={String(!!p.log)} data-month={p.month ?? ''} /> }))
 vi.mock('./LifeEnergy', () => ({ LifeEnergy: () => <div data-testid="life-energy" /> }))
+vi.mock('./Hobbies', () => ({ Hobbies: () => <div data-testid="hobbies-view" /> }))
 vi.mock('./Workouts', () => ({ Workouts: () => <div data-testid="workouts-view" /> }))
 vi.mock('./SessionLog', () => ({ SessionLog: (p: any) => <div data-testid="session-log" data-id={p.id} /> }))
 vi.mock('./RoutineEditor', () => ({ RoutineEditor: (p: any) => <div data-testid="routine-editor" data-id={p.id} /> }))
@@ -10,10 +11,10 @@ vi.mock('../calories/CalorieCard', () => ({ CalorieCard: () => <button type="but
 vi.mock('../calories/CalorieSheet', () => ({ CalorieSheet: (p: any) => (p.open ? <div data-testid="cal-sheet" data-day={p.day} /> : null) }))
 import { Health } from './Health'
 
-test('three tabs in order', () => {
+test('four tabs in order, Hobbies between Workouts and Measurements', () => {
   render(<Health />)
   const tabs = screen.getAllByRole('tab').map((t) => t.textContent)
-  expect(tabs).toEqual(['Life energy', 'Workouts', 'Measurements'])
+  expect(tabs).toEqual(['Life energy', 'Workouts', 'Hobbies', 'Measurements'])
   expect(screen.getByRole('tablist')).toBeInTheDocument()
 })
 
@@ -38,6 +39,11 @@ test('workouts tab shows the workouts view', () => {
   expect(screen.getByTestId('workouts-view')).toBeInTheDocument()
 })
 
+test('the hobbies link opens the Hobbies tab', () => {
+  render(<Health tab="hobbies" />)
+  expect(screen.getByTestId('hobbies-view')).toBeInTheDocument()
+})
+
 test('a workout or a routine link takes the whole screen', () => {
   const { unmount } = render(<Health tab="workouts" params={{ session: 'w1' }} />)
   expect(screen.getByTestId('session-log')).toHaveAttribute('data-id', 'w1')
@@ -49,7 +55,7 @@ test('a workout or a routine link takes the whole screen', () => {
 
 test('calorie card is docked after the content on every Health tab (22.12)', () => {
   render(<Health />)
-  for (const name of ['Life energy', 'Workouts', 'Measurements']) {
+  for (const name of ['Life energy', 'Workouts', 'Hobbies', 'Measurements']) {
     fireEvent.click(screen.getByRole('tab', { name }))
     const card = screen.getByTestId('calorie-card')
     expect(card.closest('.cal-dock')).not.toBeNull()
@@ -69,4 +75,13 @@ test('calories route = Life energy with the sheet open', () => {
   render(<Health tab="calories" params={{ day: '2026-12-18' }} />)
   expect(screen.getByRole('tab', { name: 'Life energy' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByTestId('cal-sheet')).toHaveAttribute('data-day', '2026-12-18')
+})
+
+test('26.12 a link to the tab first opened still works after tapping another tab', async () => {
+  location.hash = '#/health/hobbies'
+  render(<Health tab="hobbies" />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Life energy' }))
+  expect(location.hash).toBe('#/health/energy')
+  location.hash = '#/health/hobbies'
+  expect(await screen.findByTestId('hobbies-view')).toBeInTheDocument()
 })

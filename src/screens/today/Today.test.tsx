@@ -31,6 +31,8 @@ vi.mock('../../data/settings', async (orig) => {
   const real = await orig<typeof import('../../data/settings')>()
   return { ...real, loadSettings: async () => real.peekSettings() }
 })
+const hobbyRows = vi.hoisted(() => ({ v: [] as any[] }))
+vi.mock('../../data/hobbies', () => ({ peekHobbies: () => hobbyRows.v, listHobbies: async () => hobbyRows.v, HOBBIES_CHANGED: 'hobbies:changed' }))
 import { Today } from './Today'
 
 const local = (hhmm: string) => new Date(`2026-12-19T${hhmm}:00+02:00`)
@@ -41,6 +43,7 @@ const week53 = { ...week54, week: 2, week_start: '2026-12-07', waist_cm: 100, hi
 afterEach(() => vi.useRealTimers())
 beforeEach(() => {
   localStorage.setItem('cache:settings', JSON.stringify({ workouts_per_week: 4 })) // made-up target
+  hobbyRows.v = []
   setCheck.mockReset().mockResolvedValue('saved')
   for (const f of Object.values(peek)) f.mockReset().mockReturnValue(null)
   getDay.mockReset().mockResolvedValue({ ...EMPTY_DAY, movement: true, friend: true })
@@ -143,11 +146,26 @@ test('22.12: one plain list of the open checks: no big first card, no "Then"; ne
   expect(rows[0]).toHaveTextContent('Sunlight')
   expect(rows[0]).toHaveTextContent('by 15:00')
   expect(rows[0]).toHaveAttribute('href', '#/health/energy')
-  expect(rows[1]).toHaveTextContent('Recharge') // by time: Recharge 19:15 before Call family 20:30
+  expect(rows[1]).toHaveTextContent('Hobbies') // by time: Hobbies 19:15 before Call family 20:30
   expect(rows[2]).toHaveTextContent('Call family')
   expect(new Set(rows.map((a) => a.parentElement!.className))).toEqual(new Set(['then__row']))
   expect(screen.queryByText('Then')).toBeNull()
   expect(rows.some((a) => /kcal left|measurements/.test(a.textContent!))).toBe(false)
+})
+
+test('26.12 Hobbies on Today opens the Hobbies tab instead of a tick box, shows how many, and leaves once all are done', async () => {
+  hobbyRows.v = ['h1', 'h2'].map((id) => ({ id, title: id, icon: 'star', added_on: '2026-12-01', removed_on: null, created_at: id }))
+  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true })
+  const { unmount } = render(<Today now={local('14:20')} />)
+  const link = await screen.findByRole('link', { name: /Hobbies/ })
+  expect(link).toHaveAttribute('href', '#/health/hobbies')
+  expect(link).toHaveTextContent('1 of 2 · by 19:15')
+  expect(screen.queryByRole('button', { name: 'Mark Hobbies done' })).toBeNull()
+  unmount()
+  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true, h2: true })
+  render(<Today now={local('14:20')} />)
+  await screen.findByTestId('checks-list')
+  expect(screen.queryByRole('link', { name: /Hobbies/ })).toBeNull()
 })
 
 test('Today title matches the other screens: white word, blue cursor', async () => {

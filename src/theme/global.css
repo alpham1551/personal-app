@@ -64,7 +64,7 @@ a { color: inherit; }
 .tabs { display: grid; background: #16181B; padding: 4px; }
 .tabs__tab {
   min-height: 40px; border: 0; background: transparent; color: #FFFFFF; cursor: pointer;
-  font: 600 14px Geist, sans-serif;
+  font: 600 14px Geist, sans-serif; padding: 0 4px; white-space: nowrap;
 }
 .tabs__tab.is-current { background: #FFFFFF; color: #0B0C0C; }
 .tabs__tab:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
@@ -292,7 +292,7 @@ a { color: inherit; }
 .ya__m { position: absolute; top: 0; font: 600 9px/1 Geist, sans-serif; color: #9BA3AF; }
 .ya__grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 1px; }
 .ya__grid i { display: block; aspect-ratio: 1; }
-.c-good, .c-done { background: #1666E0; } .c-warn { background: #FFC83D; } .c-late { background: #C42B33; }
+.c-good, .c-done { background: #1666E0; } .c-warn, .c-half { background: #FFC83D; } .c-late { background: #C42B33; }
 .c-miss, .c-open { background: #3A3F45; }
 .c-none { box-shadow: inset 0 0 0 1px #3A3F45; }
 .c-out { visibility: hidden; }
@@ -354,7 +354,7 @@ button.cb { flex: none; width: 56px; min-height: 44px; align-self: stretch; padd
 .hbar__bar--good, .hbar__bar--done { background: #1666E0; }
 .hbar__bar--late { background: #C42B33; }
 .hbar__bar--miss, .hbar__bar--open { background: #3A3F45; }
-.hbar__bar--warn { background: #FFC83D; }
+.hbar__bar--warn, .hbar__bar--half { background: #FFC83D; }
 .hbar__bar--none { background: transparent; }
 .hbar__bar--good.is-today, .hbar__bar--done.is-today { background: #7DB6FF; }
 .hbar__col.is-sel .hbar__bar { box-shadow: 0 0 0 2px #FFFFFF; }

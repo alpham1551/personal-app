@@ -14,7 +14,8 @@ import { longDate, type CellState } from '../../ui/HistoryChart'
 import { HistoryGrid } from '../../ui/HistoryGrid'
 import { daysOf, last7 } from '../../ui/historyPeriod'
 import { iconOf } from '../../health/checkIcons'
-import { ENERGY_ITEMS_CHANGED, listItems, peekItems } from '../../data/energyItems'
+import { useEnergyItems } from '../../data/useEnergyItems'
+import { AUTO_HREF } from '../../today/firstThing'
 import { EnergyItemSheet } from './EnergyItemSheet'
 import { Patterns } from './Patterns'
 
@@ -30,6 +31,10 @@ export function ringColumns(n: number): number {
 }
 
 function dueText(it: EnergyItem, since: number, today: string): string {
+  if (it.auto === 'hobbies') {
+    const due = it.state === 'late' ? 'late' : `by ${it.deadline}`
+    return it.state === 'done' ? 'Done' : it.count?.done ? `${it.count.done} of ${it.count.of} · ${due}` : due
+  }
   if (it.auto) {
     if (it.state === 'rest') return 'not needed today'
     if (it.state === 'done') return 'Done'
@@ -81,14 +86,13 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
     today,
   )
   const workS = useSaved(peekWorkouts, () => listWorkouts(today), today, [WORKOUTS_CHANGED])
-  const itemsS = useSaved(peekItems, listItems, today, [ENERGY_ITEMS_CHANGED])
+  const { items, error: itemsError } = useEnergyItems(today)
   const [hist, loadRange, histError] = useHistory()
   /** The add / edit pop-up: undefined = closed, null = a new item. */
   const [sheet, setSheet] = useState<EnergyDef | null | undefined>(undefined)
   const [saveError, setSaveError] = useState('')
   const [status, setStatus] = useState('')
-  const error = saveError || saved.error || itemsS.error
-  const items = itemsS.data ?? peekItems()
+  const error = saveError || saved.error || itemsError
   // Long-press (phone) or right-click (laptop) on a row opens Edit.
   const { holdProps, release } = useHold('data-check', (id) => { const d = items.find((x) => x.id === id); if (d) setSheet(d) })
   // The checks never wait for workouts: none known yet = none.
@@ -123,7 +127,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
     if (f === 'overall') return r.zone
     const it = r.items.find((i) => i.id === f)
     if (!it) return 'none'
-    return it.state === 'done' ? 'done' : 'miss'
+    return it.part === 1 ? 'done' : it.part ? 'half' : 'miss'
   }
   const detail = (d: string) => {
     const r = dayOf(d)
@@ -134,7 +138,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
         <span class="hist__items">
           {r.items.map((it) => it.state === 'rest'
             ? <span key={it.id} class="is-off">{it.title} · rest day</span>
-            : <span key={it.id} class={it.state === 'done' ? '' : 'is-off'}>{it.state === 'done' ? <Icon name="check" size={14} /> : '–'} {it.title}</span>)}
+            : <span key={it.id} class={it.part ? '' : 'is-off'}>{it.part === 1 ? <Icon name="check" size={14} /> : it.part ? '½' : '–'} {it.title}</span>)}
         </span>
       </>
     )
@@ -147,7 +151,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
       <p class="energy__head" data-testid="energy-head">Life energy · <b>{pct}%</b> done today</p>
       <div class="energy__rings" style={{ gridTemplateColumns: `repeat(${ringColumns(e.items.length)}, minmax(0, 1fr))` }}>
         {e.items.map((it) => it.auto
-          ? <Ring key={it.id} share={it.state === 'done' ? 1 : 0} size={44} icon={iconOf(it.icon)} label={it.label} sub="" href="#/health/workouts" name={`Ring · ${it.title}`} />
+          ? <Ring key={it.id} share={it.part} size={44} icon={iconOf(it.icon)} label={it.label} sub="" href={AUTO_HREF[it.auto]} name={`Ring · ${it.title}`} />
           : <Ring key={it.id} share={it.state === 'done' ? 1 : 0} size={44} icon={iconOf(it.icon)} label={it.label} sub=""
             onClick={() => toggle(it.id as CheckId)} pressed={it.state === 'done'} name={`Ring · ${it.title}`} />)}
       </div>
@@ -168,7 +172,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
           )
           return it.auto ? (
             <div key={it.id} class={cls} data-check={it.id} data-status={it.state}>
-              <a class="then__link" href="#/health/workouts">{inner}</a>
+              <a class="then__link" href={AUTO_HREF[it.auto]}>{inner}</a>
               <span class="go" aria-hidden="true"><Icon name="right" size={22} /></span>
             </div>
           ) : (
@@ -191,7 +195,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
 
       <SectionLabel text="History" />
       {histError && <p class="alert" role="alert">{histError}</p>}
-      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} share={(d) => dayOf(d)?.share ?? 0} detail={detail} onRange={loadRange} />
+      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} share={(d) => dayOf(d)?.share ?? 0} detail={detail} halfOn={items.find((d) => d.auto === 'hobbies')?.id} onRange={loadRange} />
 
       <Patterns today={today} items={items} />
     </div>
