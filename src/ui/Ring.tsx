@@ -2,8 +2,7 @@ import { Icon, type IconName } from './icons'
 
 type Props = {
   share: number
-  /** 44 = the small rings (F3: 7 Life energy checks in one row). */
-  size: 44 | 58 | 64 | 78
+  size: 58 | 64 | 78
   icon: IconName
   label: string
   sub: string
@@ -28,14 +27,14 @@ export function Ring({ share, size, icon, label, sub, href, onClick, pressed, na
     <>
       <span class="ring__disc" role="img" aria-label={`${label}: ${pct}%`} style={`width: ${size}px; height: ${size}px; --p: ${pct}`}>
         <span class="ring__arc" />
-        <span class="ring__hole"><Icon name={icon} size={size > 60 ? 26 : size < 50 ? 18 : 22} /></span>
+        <span class="ring__hole"><Icon name={icon} size={size > 60 ? 26 : 22} /></span>
         <span class="ring__arm" aria-hidden="true"><span class="ring__dot" /></span>
       </span>
       <span class="ring__label">{label}</span>
       {sub && <span class="ring__sub">{sub}</span>}
     </>
   )
-  const cls = size === 44 ? 'ring ring--s' : 'ring'
+  const cls = 'ring'
   if (href) return <a class={cls} href={href} aria-label={name}>{body}</a>
   if (onClick) return <button type="button" class={cls} onClick={onClick} aria-pressed={pressed ? 'true' : 'false'} aria-label={name} data-hold={holdId}>{body}</button>
   return <span class={cls}>{body}</span>

@@ -8,7 +8,6 @@ import { bucharestDate } from '../../health/measure'
 import { addDaysIso, workoutDays } from '../../health/workouts'
 import { useHold } from '../../ui/useHold'
 import { Icon } from '../../ui/icons'
-import { Ring } from '../../ui/Ring'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { longDate, type CellState } from '../../ui/HistoryChart'
 import { HistoryGrid } from '../../ui/HistoryGrid'
@@ -23,12 +22,6 @@ import { Patterns } from './Patterns'
 export const HISTORY_START = '2026-12-19'
 const isoToUtc = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) }
 const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-/** Rings per row (20.12): up to 7 in one row; more wrap into rows kept about equally full (8 → 4+4, 9 → 5+4). */
-export function ringColumns(n: number): number {
-  const rows = Math.max(1, Math.ceil(n / 7))
-  return Math.max(1, Math.ceil(n / rows))
-}
 
 function dueText(it: EnergyItem, since: number, today: string): string {
   if (it.auto === 'hobbies') {
@@ -104,7 +97,8 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
   const setDay = (id: CheckId, done: boolean) => saved.set((cur) => cur && { ...cur, day: { ...cur.day, [id]: done } })
 
   const e = energyDay(day, today, now, wdays, items)
-  const pct = Math.round(e.share * 100)
+  // 26.12: a done check drops to the bottom; unticked, or on a new day, it is back at its time.
+  const rows = [...e.items.filter((it) => it.state !== 'done'), ...e.items.filter((it) => it.state === 'done')]
 
   async function toggle(id: CheckId) {
     const next = !day[id]
@@ -148,19 +142,12 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
 
   return (
     <div class="energy">
-      <p class="energy__head" data-testid="energy-head">Life energy · <b>{pct}%</b> done today</p>
-      <div class="energy__rings" style={{ gridTemplateColumns: `repeat(${ringColumns(e.items.length)}, minmax(0, 1fr))` }}>
-        {e.items.map((it) => it.auto
-          ? <Ring key={it.id} share={it.part} size={44} icon={iconOf(it.icon)} label={it.label} sub="" href={AUTO_HREF[it.auto]} name={`Ring · ${it.title}`} />
-          : <Ring key={it.id} share={it.state === 'done' ? 1 : 0} size={44} icon={iconOf(it.icon)} label={it.label} sub=""
-            onClick={() => toggle(it.id as CheckId)} pressed={it.state === 'done'} name={`Ring · ${it.title}`} />)}
-      </div>
       {status && <p class="week-form__status" role="status">{status}</p>}
       {error && <p class="alert" role="alert">{error}</p>}
 
       <SectionLabel text="Daily checks" />
       <div class="then then--editable" data-testid="checks" {...holdProps}>
-        {e.items.map((it) => {
+        {rows.map((it) => {
           const done = it.state === 'done'
           const cls = `then__row${it.state === 'late' ? ' then__row--late' : ''}${done ? ' is-done' : ''}`
           const inner = (

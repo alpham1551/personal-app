@@ -59,10 +59,10 @@ beforeEach(() => {
   hobbyRows.v = []
 })
 
-test('7 rows by time: 5 hand checks with deadlines + Workout and Hobbies (saved times)', async () => {
+test('7 rows by time (done ones last): 5 hand checks with deadlines + Workout and Hobbies (saved times)', async () => {
   await show(local('08:59'))
   const rows = [...screen.getByTestId('checks').querySelectorAll('[data-check]')].map((r) => r.getAttribute('data-check'))
-  expect(rows).toEqual(['shower', 'meditation', 'sunlight', 'workout', 'recharge', 'parents', 'friend'])
+  expect(rows).toEqual(['shower', 'meditation', 'sunlight', 'recharge', 'parents', 'friend', 'workout']) // the workout is logged
   expect(row('shower')).toHaveTextContent('by 09:30')
   expect(row('meditation')).toHaveTextContent('by 10:30')
   expect(row('parents')).toHaveTextContent('by 20:30')
@@ -71,13 +71,7 @@ test('7 rows by time: 5 hand checks with deadlines + Workout and Hobbies (saved 
   expect(row('recharge')).toHaveTextContent('by 19:15')
 })
 
-test('7 small rings in one row', async () => {
-  await show(local('08:59'))
-  const rings = document.querySelectorAll('.energy__rings .ring--s')
-  expect(rings).toHaveLength(7)
-})
-
-test('the tick box on the right ticks: row stays, greyed and crossed out; tap again unticks', async () => {
+test('the tick box on the right ticks: greyed and crossed out; tap again unticks', async () => {
   await show(local('08:59'))
   fireEvent.click(box('sunlight'))
   await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'sunlight', true))
@@ -88,10 +82,30 @@ test('the tick box on the right ticks: row stays, greyed and crossed out; tap ag
   expect(row('sunlight')).not.toHaveClass('is-done')
 })
 
-test('a ring also ticks its check', async () => {
-  await show(local('08:59'))
-  fireEvent.click(screen.getByRole('img', { name: 'Shower: 0%' }).closest('button')!)
-  await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'shower', true))
+const order = () => [...screen.getByTestId('checks').querySelectorAll('[data-check]')].map((r) => r.getAttribute('data-check'))
+test('26.12: a done check drops to the bottom, done ones in time order; unticked it is back at its time; no rings', async () => {
+  await show(local('08:59'), {}, {}, [wo('2026-12-21')]) // workout open
+  const byTime = ['shower', 'meditation', 'sunlight', 'workout', 'recharge', 'parents', 'friend']
+  expect(order()).toEqual(byTime)
+  expect(document.querySelector('.energy .ring')).toBeNull()
+  fireEvent.click(box('sunlight'))
+  await waitFor(() => expect(order()).toEqual(['shower', 'meditation', 'workout', 'recharge', 'parents', 'friend', 'sunlight']))
+  fireEvent.click(box('shower'))
+  await waitFor(() => expect(order()).toEqual(['meditation', 'workout', 'recharge', 'parents', 'friend', 'shower', 'sunlight']))
+  fireEvent.click(box('sunlight'))
+  await waitFor(() => expect(order()).toEqual(['meditation', 'sunlight', 'workout', 'recharge', 'parents', 'friend', 'shower']))
+  fireEvent.click(box('shower'))
+  await waitFor(() => expect(order()).toEqual(byTime))
+})
+
+test('26.12: on a new day every check is back at its time', async () => {
+  getDay.mockImplementation(async (d: string) => (d === THU ? { ...none, shower: true } : { ...none }))
+  listDays.mockResolvedValue({}); listWorkouts.mockResolvedValue([])
+  const { rerender } = render(<LifeEnergy now={local('23:58')} />)
+  await screen.findByTestId('checks')
+  expect(order().at(-1)).toBe('shower')
+  rerender(<LifeEnergy now={local('00:01', '2026-12-25')} />)
+  await waitFor(() => expect(order()[0]).toBe('shower'))
 })
 
 test('Workout has no tick box: done by a logged workout today; it links to Workouts', async () => {
@@ -105,14 +119,14 @@ test('Workout after a workout 2 days ago: not needed today, and 6 ticks = 100%',
   const six = { shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true }
   await show(local('08:59'), six, {}, [wo('2026-12-22')])
   expect(row('workout')).toHaveTextContent('not needed today')
-  expect(screen.getByTestId('energy-head')).toHaveTextContent('100% done today')
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('100% done · now')
 })
 
 test('Workout after 3 days: open, then late after its time (red row)', async () => {
   await show(local('19:30'), { shower: true, meditation: true, sunlight: true, parents: true, friend: true, recharge: true }, {}, [wo('2026-12-21')])
   expect(row('workout')).toHaveAttribute('data-status', 'late')
   expect(row('workout')).toHaveTextContent('late · last Mon')
-  expect(screen.getByTestId('energy-head')).toHaveTextContent('86% done today')
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('86% done · now')
 })
 
 test('22.12: today is judged by the share done, live: in progress, over 50% yellow, all done blue', async () => {
@@ -193,23 +207,18 @@ test('a server error keeps the checks and shows the alert', async () => {
   expect(row('sunlight')).toBeInTheDocument()
 })
 
-// 20.12: add, edit (long-press / right-click), remove; rings wrap into balanced rows.
+// 20.12: add, edit (long-press / right-click), remove.
 const READ = { id: 'a1', title: 'Read 20 pages', label: 'Read', icon: 'book', deadline: '21:30', added_on: THU, removed_on: null }
 const dialog = () => screen.getByRole('dialog')
 const field = (name: string) => within(dialog()).getByLabelText(name) as HTMLInputElement
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-test('ring columns: up to 7 in a row, then rows kept about equally full', async () => {
-  const { ringColumns } = await import('./LifeEnergy')
-  expect([1, 7, 8, 9, 10, 13, 14, 15].map(ringColumns)).toEqual([1, 7, 4, 5, 5, 7, 7, 5])
-})
-
-test('+ Add opens a new item: the short name follows the name; Save stores it from today', async () => {
+test('+ Add opens a new item: no short name to fill in, it comes from the name; Save stores it from today', async () => {
   await show(local('08:59'))
   fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
   expect(within(dialog()).getByRole('heading')).toHaveTextContent('New item')
   fireEvent.input(field('Name'), { target: { value: 'Read 20 pages' } })
-  expect(field('Short name · on the ring').value).toBe('Read')
+  expect(within(dialog()).queryByLabelText(/Short name/)).toBeNull()
   fireEvent.input(field('Time'), { target: { value: '21:30' } })
   fireEvent.click(within(dialog()).getByRole('radio', { name: 'book' }))
   expect(within(dialog()).queryByRole('button', { name: 'Remove' })).toBeNull()
@@ -223,9 +232,7 @@ test('+ Add opens a new item: the short name follows the name; Save stores it fr
 test('an empty name is refused before saving', async () => {
   await show(local('08:59'))
   fireEvent.click(screen.getByRole('button', { name: '+ Add' }))
-  fireEvent.input(field('Name'), { target: { value: 'Stretch' } })
-  fireEvent.input(field('Short name · on the ring'), { target: { value: '   ' } })
-  fireEvent.input(field('Name'), { target: { value: '' } })
+  fireEvent.input(field('Name'), { target: { value: '   ' } })
   fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
   expect(within(dialog()).getByRole('alert')).toHaveTextContent('Name: 1 to 40 characters')
   expect(saveItem).not.toHaveBeenCalled()
@@ -281,17 +288,14 @@ test('Workout can be edited but not removed', async () => {
   expect(dialog()).toHaveTextContent('Ticks itself when you log a workout.')
 })
 
-test('an added item is a row and a ring in time order; its tick saves under its id; 8 rings = 2 rows of 4', async () => {
+test('an added item is a row in time order; its tick saves under its id', async () => {
   itemRows.v = [READ]
   await show(local('08:59'))
   const ids = [...screen.getByTestId('checks').querySelectorAll('[data-check]')].map((r) => r.getAttribute('data-check'))
-  expect(ids.at(-1)).toBe('a1')
+  expect(ids.at(-2)).toBe('a1') // before the done workout
   expect(row('a1')).toHaveTextContent('by 21:30')
   fireEvent.click(box('a1'))
   await waitFor(() => expect(setCheck).toHaveBeenCalledWith(THU, 'a1', true))
-  const grid = document.querySelector('.energy__rings') as HTMLElement
-  expect(grid.querySelectorAll('.ring--s')).toHaveLength(8)
-  expect(grid.style.gridTemplateColumns).toMatch(/^repeat\(4,/)
 })
 
 test('a removed item leaves today but keeps its History filter', async () => {
@@ -339,15 +343,14 @@ test('History rest-day line uses the renamed Workout title', async () => {
 
 const hobby = (id: string, title: string) => ({ id, title, icon: 'star', added_on: '2026-12-20', removed_on: null, created_at: id })
 
-test('26.12 Hobbies has no tick box and opens the Hobbies tab; half done fills half the ring and counts half', async () => {
+test('26.12 Hobbies has no tick box and opens the Hobbies tab; half done counts half', async () => {
   hobbyRows.v = [hobby('h1', 'Knitting'), hobby('h2', 'Pottery')]
   await show(local('08:59'), { h1: true })
   expect(within(row('recharge')).queryByRole('button')).toBeNull()
   expect(within(row('recharge')).getByRole('link')).toHaveAttribute('href', '#/health/hobbies')
   expect(row('recharge')).toHaveTextContent('1 of 2 · by 19:15')
   expect(row('recharge')).not.toHaveClass('is-done')
-  expect(screen.getByRole('img', { name: 'Hobbies: 50%' }).closest('a')).toHaveAttribute('href', '#/health/hobbies')
-  expect(screen.getByTestId('energy-head')).toHaveTextContent('21% done today') // workout + half of 7
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('21% done · now') // workout + half of 7
   fireEvent.change(screen.getByLabelText('Filter'), { target: { value: 'recharge' } })
   expect(screen.getByTestId('hist-week').querySelector(`[data-day="${THU}"]`)).toHaveAttribute('data-state', 'half')
 })

@@ -20,19 +20,16 @@ type Props = {
 }
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ')
-/** The ring label used unless the user types one: the first word of the name, at most 9 letters. */
+/** The short name still stored with each item (no screen shows it since 26.12): the first word of the name, at most 9 letters. */
 const shortOf = (name: string) => clean(name).split(' ')[0]?.slice(0, 9) ?? ''
 
 /**
  * 20.12: add a Life energy item (+ Add under Daily checks), or edit one (long-press on the
- * phone, right-click on the laptop): name, short name for its ring, icon, time. Remove hides it from
+ * phone, right-click on the laptop): name, icon, time. Remove hides it from
  * today on (history keeps it). Workout and Hobbies tick themselves; Workout can be renamed and re-timed, never removed.
  */
 export function EnergyItemSheet({ item, today, onClose, onSaved, now }: Props) {
   const [title, setTitle] = useState(item?.title ?? '')
-  const [label, setLabel] = useState(item?.label ?? '')
-  /** The short name follows the name until the user types one. */
-  const [ownLabel, setOwnLabel] = useState(!!item)
   const [icon, setIcon] = useState(item ? iconOf(item.icon) : 'star')
   const [deadline, setDeadline] = useState(item?.deadline ?? '12:00')
   const [confirm, setConfirm] = useState(false)
@@ -52,9 +49,8 @@ export function EnergyItemSheet({ item, today, onClose, onSaved, now }: Props) {
 
   async function save(removed: boolean) {
     setError('')
-    const t = clean(title), l = clean(label) || shortOf(title)
+    const t = clean(title), l = item?.label || shortOf(title)
     if (t.length < 1 || t.length > 40) { setError('Name: 1 to 40 characters'); return }
-    if (l.length < 1 || l.length > 9) { setError('Short name: 1 to 9 characters'); return }
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(deadline)) { setError('Time: pick an hour and minutes'); return }
     // Added after its time today: it starts tomorrow, so today does not count a miss for something new (review 20.12).
     const late = !item && (now ?? new Date()).getTime() > bucharestTime(today, deadline).getTime()
@@ -83,12 +79,9 @@ export function EnergyItemSheet({ item, today, onClose, onSaved, now }: Props) {
         <form class="todo-form" onSubmit={(e) => { e.preventDefault(); void save(false) }}>
           <label class="todo-form__field">Name
             <input ref={nameRef} value={title} maxLength={40} enterKeyHint="done"
-              onInput={(e) => { const v = (e.target as HTMLInputElement).value; setTitle(v); if (!ownLabel) setLabel(shortOf(v)) }} />
+              onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
           </label>
           <div class="energy-form__row">
-            <label class="todo-form__field">Short name · on the ring
-              <input value={label} maxLength={9} onInput={(e) => { setLabel((e.target as HTMLInputElement).value); setOwnLabel(true) }} />
-            </label>
             <label class="todo-form__field energy-form__time">Time
               <input type="time" value={deadline} required onInput={(e) => setDeadline((e.target as HTMLInputElement).value)} />
             </label>
