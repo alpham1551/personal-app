@@ -32,6 +32,8 @@ test('ticking 1 of 2 = half done, 2 of 2 = done; the tick is saved under the hob
   fireEvent.click(screen.getByRole('button', { name: 'Mark Knitting done' }))
   expect(m.setCheck).toHaveBeenCalledWith(THU, 'h1', true)
   await waitFor(() => expect(head).toHaveTextContent('1 of 2 todayHalf done'))
+  expect(row('h1')).toHaveClass('is-done') // greyed out and crossed out, as in Life energy
+  expect(row('h2')).not.toHaveClass('is-done')
   expect(screen.getByTestId('hist-week').querySelector(`[data-day="${THU}"]`)).toHaveAttribute('data-state', 'half')
   fireEvent.click(screen.getByRole('button', { name: 'Mark Pottery done' }))
   await waitFor(() => expect(head).toHaveTextContent('2 of 2 todayDone'))

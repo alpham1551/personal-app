@@ -112,9 +112,9 @@ export function Hobbies({ now: nowProp }: { now?: Date } = {}) {
           {active.map((h) => {
             const done = day[h.id] === true
             return (
-              <div key={h.id} class="then__row" data-hobby={h.id}>
+              <div key={h.id} class={`then__row${done ? ' is-done' : ''}`} data-hobby={h.id}>
                 <button type="button" class="then__link hob__edit" aria-label={`Edit ${h.title}`} aria-describedby={`hob-${h.id}`} onClick={() => setSheet(h)}>
-                  <span class={`icon-box${done ? ' hob__icon--done' : ''}`} aria-hidden="true"><Icon name={iconOf(h.icon)} size={20} /></span>
+                  <span class="icon-box" aria-hidden="true"><Icon name={iconOf(h.icon)} size={20} /></span>
                   <span class="hob__text">
                     <span class="then__title">{h.title}</span>
                     <span class="hob__stats" id={`hob-${h.id}`}>{statLine(h, recent, today)}</span>

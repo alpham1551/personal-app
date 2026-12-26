@@ -8,4 +8,3 @@
 .hob__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hob__text .then__title { overflow-wrap: anywhere; }
 .hob__stats { font-size: 12px; color: #9BA3AF; }
-.icon-box.hob__icon--done { background: #1666E0; }
