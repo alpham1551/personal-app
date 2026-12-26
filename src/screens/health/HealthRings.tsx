@@ -11,7 +11,7 @@ export function HealthRings({ rings, current, onChange }: { rings: HealthRing[];
       {rings.map((r) => (
         <button key={r.id} type="button" role="tab" id={`tab-${r.id}`} class="health__ring" aria-selected={r.id === current ? 'true' : 'false'}
           aria-controls={`panel-${r.id}`} aria-label={`${r.label}, ${r.sub}`} onClick={() => onChange(r.id)}>
-          <Ring share={r.share} size={64} icon={r.icon} iconColor={r.id === current ? '#0B0C0C' : undefined} label={r.label} sub={r.sub} />
+          <Ring share={r.share} size={64} icon={r.icon} label={r.label} sub={r.sub} />
         </button>
       ))}
     </div>

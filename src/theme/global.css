@@ -69,13 +69,13 @@ a { color: inherit; }
 .tabs__tab.is-current { background: #FFFFFF; color: #0B0C0C; }
 .tabs__tab:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .health__panel { padding-top: 20px; }
-/* 26.12: the Health sections as progress circles, sized as on Today; the open one has a white middle. */
+/* 26.12: the Health sections as progress circles, sized as on Today; the open one's name is underlined, as on Lists. */
 .health__rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px 0; }
 .health__ring { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-width: 0; display: flex; justify-content: center; border-radius: 14px; }
 .health__ring:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .health__ring .ring__label { font-size: 11.5px; white-space: nowrap; letter-spacing: -0.01em; }
 .health__ring .ring__sub { white-space: nowrap; }
-.health__ring[aria-selected='true'] .ring__hole { background: #FFFFFF; }
+.health__ring[aria-selected='true'] .ring__label { text-decoration: underline; text-decoration-color: #2F8CFF; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .soon { margin: 0; padding: 16px; background: #16181B; color: #9BA3AF; font-size: 15px; }
 
 /* Measurements (prototype v3 tokens) */
