@@ -98,7 +98,16 @@ export async function listWeeks(): Promise<Week[]> {
   return withQueue(rows ?? readCache() ?? [])
 }
 
+/** Fired on window after a week is saved, so the Health circles repaint. */
+export const WEEKS_CHANGED = 'weeks:changed'
+
 export async function saveWeek(week: number, week_start: string, m: Measures): Promise<'saved' | 'queued'> {
+  const result = await sendWeek(week, week_start, m)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(WEEKS_CHANGED))
+  return result
+}
+
+async function sendWeek(week: number, week_start: string, m: Measures): Promise<'saved' | 'queued'> {
   const row: Row = { week, week_start, ...m }
   const queue = () => { outbox.put(String(week), row); return 'queued' as const }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return queue()

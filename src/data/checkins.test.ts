@@ -305,3 +305,14 @@ test('listDays reads added-item ticks page by page (Supabase answers at most 100
   const ticks = fake.v.calls.filter((c: any) => c.table === 'energy_tick')
   expect(ticks.map((c: any) => fake.v.op(c, 'range'))).toEqual([[0, 999], [1000, 1999]])
 })
+
+test('26.12 a tick announces itself at once and again when the server has answered', async () => {
+  const m = await load()
+  const seen = vi.fn()
+  window.addEventListener(m.CHECKINS_CHANGED, seen)
+  const saving = m.setCheck(DAY, 'sunlight', true)
+  expect(seen).toHaveBeenCalledTimes(1)
+  await saving.catch(() => undefined)
+  await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(2))
+  window.removeEventListener(m.CHECKINS_CHANGED, seen)
+})

@@ -10,6 +10,13 @@ export type Measures = {
 
 export const MEASURE_KEYS = ['weight_kg', 'neck_cm', 'chest_cm', 'bicep_cm', 'waist_cm', 'hip_cm', 'thigh_cm'] as const
 
+/** How many of the 7 values this week has. */
+export function filledThisWeek(weeks: (Measures & { week: number; week_start: string })[], start: string | null, now: Date): number {
+  const cur = currentWeek(now, measureStart(start, weeks, now))
+  const w = weeks.find((x) => x.week === cur)
+  return w ? MEASURE_KEYS.filter((k) => w[k] != null).length : 0
+}
+
 /** US Navy body fat (metric, men). Null when an input or the height is missing, or waist <= neck. */
 export function bodyFat(neck: number | null, waist: number | null, heightCm: number | null): number | null {
   if (neck == null || waist == null || !(waist > neck)) return null

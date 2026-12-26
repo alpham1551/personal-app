@@ -9,6 +9,10 @@ import { EMPTY_DAY, STORED, type CheckId, type DayChecks, type StoredId } from '
  */
 type Patch = { day: string; [id: string]: string | boolean }
 
+/** Fired on window when a check is ticked and when its save settles, so the Health circles repaint. */
+export const CHECKINS_CHANGED = 'checkins:changed'
+const changed = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHECKINS_CHANGED)) }
+
 const CACHE = 'cache:checkins'
 const COLUMNS = ['day', ...STORED].join(',')
 const isStored = (k: string): k is StoredId => (STORED as string[]).includes(k)
@@ -172,7 +176,10 @@ export async function listDays(from: string, to: string): Promise<Record<string,
 /** Ticks or unticks one check. The tick counts from this call, before the server answers. */
 export function setCheck(day: string, id: CheckId, done: boolean): Promise<'saved' | 'queued'> {
   const patch: Patch = { day, [id]: done }
-  return guard.track(`${day}:${id}`, patch, () => inOrder(() => saveCheck(patch, id)))
+  const saving = guard.track(`${day}:${id}`, patch, () => inOrder(() => saveCheck(patch, id)))
+  changed()
+  void saving.then(changed, changed) // a refused tick goes back too
+  return saving
 }
 
 async function saveCheck(patch: Patch, id: CheckId): Promise<'saved' | 'queued'> {
