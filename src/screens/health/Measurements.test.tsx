@@ -12,7 +12,6 @@ vi.mock('../../data/settings', async (orig) => {
   return { ...real, loadSettings: async () => real.peekSettings() }
 })
 import { Measurements } from './Measurements'
-import { weekStartOf } from '../../health/measure'
 
 // Made-up values only. Week 0 starts 28.12.1999; "now" = Sat 13.01.2001 → current week 54 (row 08.01.2001).
 const NOW = new Date('2001-01-13T12:00:00Z')
@@ -51,26 +50,63 @@ beforeEach(() => {
   saveWeek.mockReset().mockResolvedValue('saved')
 })
 
-test('timeline: this week to log, a card per logged week, weeks without values share one line that opens', async () => {
+const quarter = (id: string) => document.querySelector(`[data-quarter="${id}"]`) as HTMLElement
+
+test('timeline: weeks by quarter with their first and last day; weeks without values are not mentioned', async () => {
   await show()
-  expect(row(54)).toHaveTextContent('8 Jan · this weekLog it')
-  expect(row(53)).toHaveTextContent('1 Jan99.0 kg111 cmsame')
-  expect(row(52)).toHaveTextContent('25 Dec 2000100.0 kg26.1 % fat111 cm−1')
+  expect(row(54)).toHaveTextContent('8 – 14 JanThis weekLog it')
+  expect(row(53)).toHaveTextContent('1 – 7 Jan111 cmsame99.0 kg')
+  expect(quarter('2001-1')).toHaveTextContent('Q1 2001 Jan–Marwaist same')
+  // An older quarter opens and closes with a tap; the one with nothing logged is not there.
+  expect(quarter('2000-4')).toHaveTextContent('Q4 2000 Oct–Decwaist −19 cm')
+  expect(row(52)).toBeNull()
+  fireEvent.click(quarter('2000-4'))
+  expect(row(52)).toHaveTextContent('25 – 31 Dec111 cm−1100.0 kg26.1 % fat')
   expect(row(51)).toHaveTextContent('112 cm−18')
-  expect(row(0)).toHaveTextContent('130 cmstart')
-  expect(row(30)).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '50 weeks not logged' }))
-  expect(row(30)).toHaveTextContent('Log it')
-  fireEvent.click(row(30))
-  expect(screen.getByRole('heading', { name: /^Week 30/ })).toBeInTheDocument()
+  fireEvent.click(quarter('2000-4'))
+  expect(row(52)).toBeNull()
+  expect(quarter('2000-3')).toBeNull()
+  // Week 0 has 6 days and most of them are in 1999's last quarter.
+  fireEvent.click(quarter('1999-4'))
+  expect(row(0)).toHaveTextContent('28 Dec – 2 Jan130 cmstart')
+  expect(screen.queryByText(/not logged/)).toBeNull()
 })
 
-test('timeline: a higher waist is yellow; the newest 6 logged weeks first, a button shows the rest', async () => {
-  await show(Array.from({ length: 9 }, (_, i) => full(45 + i, weekStartOf(45 + i, '1999-12-28'), { waist_cm: 100 + i })))
-  expect(row(53).querySelector('.tl__bar')).toHaveClass('tl__bar--up')
-  expect(document.querySelectorAll('.tl__week')).toHaveLength(6)
-  fireEvent.click(screen.getByRole('button', { name: 'Show all 9 logged weeks' }))
-  expect(document.querySelectorAll('.tl__week')).toHaveLength(9)
+test('a new quarter with only the empty week in it: the last one with values is open too; a higher waist is yellow', async () => {
+  await show([full(52, '2000-12-25', { waist_cm: 105 }), full(51, '2000-12-18', { waist_cm: 104 })])
+  expect(row(54)).toBeInTheDocument()
+  expect(row(52).querySelector('.tl__bar')).toHaveClass('tl__bar--up')
+})
+
+test('add a past week: pick it by its dates, enter values, and it gets its card', async () => {
+  await show()
+  fireEvent.click(screen.getByRole('button', { name: 'Add a past week' }))
+  // 55 weeks up to now, less the 4 with values and this one.
+  expect(document.querySelectorAll('[data-add]')).toHaveLength(50)
+  fireEvent.click(screen.getByRole('button', { name: '11 – 17 Dec' }))
+  expect(document.querySelector('[data-add]')).toBeNull()
+  expect(screen.getByRole('heading', { name: '11 – 17 Dec 2000' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter at least one number')
+  expect(saveWeek).not.toHaveBeenCalled()
+  type('Waist (cm)', '113')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(row(50)).toHaveTextContent('11 – 17 Dec113 cm−17'))
+  expect(saveWeek).toHaveBeenCalledWith(50, '2000-12-11', expect.objectContaining({ waist_cm: 113 }))
+  expect(screen.queryByRole('form')).toBeNull()
+  expect(screen.getByRole('status')).toHaveTextContent('Saved')
+})
+
+test('a tapped week is edited right under its card; a second tap or Cancel closes it', async () => {
+  await show()
+  fireEvent.click(row(53))
+  const heading = screen.getByRole('heading', { name: '1 – 7 Jan 2001' })
+  expect(row(53).parentElement).toContainElement(heading)
+  fireEvent.click(row(53))
+  expect(heading).not.toBeInTheDocument()
+  fireEvent.click(row(53))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('form')).toBeNull()
 })
 
 async function openLog() {
@@ -164,8 +200,9 @@ test('nothing logged yet: it says so', async () => {
 
 test('tapping a past week opens the form prefilled with its values', async () => {
   await show()
+  fireEvent.click(quarter('2000-4'))
   fireEvent.click(row(52))
-  expect(screen.getByRole('heading', { name: /Week 52/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '25 – 31 Dec 2000' })).toBeInTheDocument()
   expect(input('Waist (cm)').value).toBe('111')
   expect(input('Chest (cm)').value).toBe('109')
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -184,7 +221,7 @@ test('no settings: no waist goal, body fat asks for a height, weeks still counte
   setSettings({})
   await openLog()
   expect(screen.queryByTestId('waist-goal')).toBeNull()
-  expect(screen.getByRole('heading', { name: /^Week 54/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '8 – 14 Jan 2001' })).toBeInTheDocument()
   expect(screen.getByText('Body fat needs your height (settings)')).toBeInTheDocument()
   type('Neck (cm)', '40')
   type('Waist (cm)', '100')
@@ -200,7 +237,7 @@ test('log button reads "Done" when the current week is complete', async () => {
 test('log opens the current week form', async () => {
   listWeeks.mockResolvedValue(base)
   render(<Measurements now={NOW} log />)
-  expect(await screen.findByRole('heading', { name: /^Week 54/ })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '8 – 14 Jan 2001' })).toBeInTheDocument()
 })
 
 test('month highlights that month\'s rows', async () => {
@@ -209,6 +246,7 @@ test('month highlights that month\'s rows', async () => {
   await screen.findByTestId('timeline')
   expect(row(54)).toHaveClass('is-hit')
   expect(row(53)).toHaveClass('is-hit')
+  fireEvent.click(quarter('2000-4'))
   expect(row(52)).not.toHaveClass('is-hit') // 25.12.2000
 })
 
@@ -233,7 +271,7 @@ test('a server error keeps the weeks and shows the alert', async () => {
 test('F7 measurement weeks: tap a week, Trash empties its values; Undo saves them back ', async () => {
   await show()
   fireEvent.click(row(53))
-  fireEvent.click(screen.getByRole('button', { name: /Trash: empty week 53/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Trash: empty this week/ }))
   await waitFor(() => expect(saveWeek).toHaveBeenCalledWith(53, '2001-01-01', expect.objectContaining({ weight_kg: null, waist_cm: null })))
   expect(row(53)).toBeNull() // now one of the weeks not logged
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -282,7 +320,7 @@ test('the log button closes the form too, and typed numbers are still there when
   // Another week open: the button goes to this week instead of closing.
   fireEvent.click(row(53))
   fireEvent.click(screen.getByRole('button', { name: /Log this week/ }))
-  expect(screen.getByRole('heading', { name: /^Week 54/ })).toBeVisible()
+  expect(screen.getByRole('heading', { name: '8 – 14 Jan 2001' })).toBeVisible()
 })
 
 test('the waist goal and the first target are edited on the page', async () => {

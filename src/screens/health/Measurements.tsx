@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useMemo, useState } from 'preact/hooks'
 import { listWeeks, peekWeeks, saveWeek, type Week } from '../../data/measurements'
 import { useSaved } from '../../data/useSaved'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
@@ -10,7 +10,7 @@ import { GoalForm } from './GoalForm'
 import { WeekForm } from './WeekForm'
 import { PaceCard } from './PaceCard'
 import { TopCards } from './TopCards'
-import { isLogged, WeeksTimeline, type WeekRow } from './WeeksTimeline'
+import { isLogged, rangeOf, WeeksTimeline, type WeekRow } from './WeeksTimeline'
 
 const emptyMeasures = (): Measures => Object.fromEntries(MEASURE_KEYS.map((k) => [k, null])) as Measures
 
@@ -25,10 +25,9 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
   const [editing, setEditing] = useState<number | null>(() => (log ? currentWeek(now, start) : null))
   /** 26.12: the log button closes the form too; it is only hidden, so numbers typed so far stay. */
   const [closed, setClosed] = useState(false)
-  /** A week tapped in the timeline: its form opens at the top, so the page goes there. */
-  const formRef = useRef<HTMLDivElement>(null)
-  const [picked, setPicked] = useState(0)
-  useEffect(() => { if (picked) formRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }, [picked])
+  /** 26.12: a week tapped in the timeline is edited right there; the log button's form stays at the top. */
+  const [inList, setInList] = useState(false)
+  const [weekNote, setWeekNote] = useState<{ week: number; text: string } | null>(null)
   const [editGoal, setEditGoal] = useState(false)
   const [goalNote, setGoalNote] = useState('')
   const [trashError, setTrashError] = useState('')
@@ -55,9 +54,11 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
   const goalName = goal == null ? '' : goalLow != null && goalLow < goal ? `Waist to ${goalLow}–${goal} cm` : `Waist to ${goal} cm`
 
   const current = rows[0]
-  const pick = (week: number) => { setEditing(week); setClosed(false) }
-  const logOpen = editing === current.week && !closed
-  const onLog = () => { if (logOpen) setClosed(true); else pick(current.week) }
+  const pick = (week: number, list: boolean) => { setEditing(week); setClosed(false); setInList(list); setWeekNote(null) }
+  const logOpen = editing === current.week && !inList && !closed
+  const onLog = () => { if (logOpen) setClosed(true); else pick(current.week, false) }
+  /** A tap on the week that is open closes it. */
+  const onPick = (week: number) => { if (inList && editing === week) setEditing(null); else pick(week, true) }
   const editRow = editing == null ? null : rows.find((r) => r.week === editing) ?? null
 
   function onSaved(week: number, ws: string, m: Measures) {
@@ -71,16 +72,34 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
    * tap on the week opens.
    */
   async function emptyWeek(r: WeekRow) {
-    setTrashError('')
+    setTrashError(''); setWeekNote(null)
     const old = Object.fromEntries(MEASURE_KEYS.map((k) => [k, r[k]])) as Measures
     try { await saveWeek(r.week, r.week_start, emptyMeasures()) } catch (e) { setTrashError(e instanceof Error ? e.message : String(e)); return }
     onSaved(r.week, r.week_start, emptyMeasures())
     setEditing(null)
-    offerUndo(`Week ${r.week} emptied`, () => {
+    offerUndo(`${rangeOf(r)} emptied`, () => {
       saveWeek(r.week, r.week_start, old).then(() => onSaved(r.week, r.week_start, old),
         (e) => setTrashError(e instanceof Error ? e.message : String(e)))
     })
   }
+
+  const form = editRow && (
+    <div class="measure__form" hidden={closed}>
+      <WeekForm key={editRow.week} week={editRow.week} range={rangeOf(editRow, true)} weekStart={editRow.week_start}
+        initial={Object.fromEntries(MEASURE_KEYS.map((k) => [k, editRow[k]])) as Measures} heightCm={s.height_cm}
+        onSaved={(m, r) => {
+          onSaved(editRow.week, editRow.week_start, m)
+          // In the list the card shows the new values, so the form is done.
+          if (inList) { setEditing(null); setWeekNote({ week: editRow.week, text: r === 'saved' ? 'Saved' : 'Saved offline · will sync' }) }
+        }} />
+      {inList && <button type="button" class="btn-secondary" onClick={() => setEditing(null)}>Cancel</button>}
+      {isLogged(editRow) && (
+        <button type="button" class="btn-secondary week-trash" onClick={() => void emptyWeek(editRow)}>
+          <Icon name="trash" size={18} /> Trash: empty this week
+        </button>
+      )}
+    </div>
+  )
 
   return (
     <div class="measure" data-testid="measurements-view">
@@ -90,16 +109,7 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
         ? <button type="button" class="btn-secondary" aria-expanded={logOpen} onClick={onLog}>{logOpen ? 'Close' : 'Done'} · week {current.week}</button>
         : <button type="button" class={logOpen ? 'btn-secondary' : 'btn-primary'} aria-expanded={logOpen} onClick={onLog}>{logOpen ? `Close · week ${current.week}` : 'Log this week · due Sun 23:59'}</button>}
 
-      {editRow && <div class="measure__form" ref={formRef} hidden={closed}>
-        <WeekForm key={editRow.week} week={editRow.week} weekStart={editRow.week_start}
-          initial={Object.fromEntries(MEASURE_KEYS.map((k) => [k, editRow[k]])) as Measures} heightCm={s.height_cm}
-          onSaved={(m) => onSaved(editRow.week, editRow.week_start, m)} />
-      {isLogged(editRow) && (
-        <button type="button" class="btn-secondary week-trash" onClick={() => void emptyWeek(editRow)}>
-          <Icon name="trash" size={18} /> Trash: empty week {editRow.week}
-        </button>
-      )}
-      </div>}
+      {!inList && form}
 
       <TopCards rows={rows} settings={s} today={bucharestDate(now)} />
 
@@ -133,7 +143,7 @@ export function Measurements({ now: nowProp, log, month }: Props = {}) {
 
       {goalNote && <p class="week-form__status" role="status">{goalNote}</p>}
 
-      <WeeksTimeline rows={rows} today={bucharestDate(now)} onPick={(w) => { pick(w); setPicked((n) => n + 1) }} month={month} />
+      <WeeksTimeline rows={rows} onPick={onPick} editing={inList ? editing : null} form={form} note={weekNote} month={month} />
       {undoLine}
     </div>
   )

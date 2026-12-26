@@ -25,3 +25,24 @@ export function shortDay(iso: string, today: string): string {
   const [y, m, d] = iso.split('-')
   return `${Number(d)} ${MON[Number(m) - 1]}${y === today.slice(0, 4) ? '' : ` ${y}`}`
 }
+
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000)
+
+/**
+ * A week's first and last day: "14 – 20 Dec", "30 Nov – 6 Dec". Week 0 has 6 days
+ * (see weekStartOf). `year` adds the year of the last day.
+ */
+export function weekRange(start: string, week0 = false, year = false): string {
+  const a = addDays(start, 0), b = addDays(start, week0 ? 5 : 6)
+  const day = (d: Date) => String(d.getUTCDate())
+  const mon = (d: Date) => MON[d.getUTCMonth()]
+  return `${day(a)}${a.getUTCMonth() === b.getUTCMonth() ? '' : ` ${mon(a)}`} – ${day(b)} ${mon(b)}${year ? ` ${b.getUTCFullYear()}` : ''}`
+}
+
+export const QUARTER_MONTHS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec']
+
+/** The quarter that has most of the week's days: the one of its 4th day. */
+export function quarterOf(start: string): { year: number; q: number } {
+  const mid = addDays(start, 3)
+  return { year: mid.getUTCFullYear(), q: Math.floor(mid.getUTCMonth() / 3) + 1 }
+}
