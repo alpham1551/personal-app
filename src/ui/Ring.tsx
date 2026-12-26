@@ -14,8 +14,6 @@ type Props = {
   name?: string
   /** Marks the button for useHold: long-press edits it. */
   holdId?: string
-  /** A small pencil on the ring: one more tap edits it. */
-  editable?: boolean
 }
 
 /**
@@ -24,7 +22,7 @@ type Props = {
  * 20.12 rebuild: track, line and dot all hang off the disc's one centre. The line is a masked band,
  * the dot sits on an arm that turns around that centre, so its middle is always the line's end.
  */
-export function Ring({ share, size, icon, label, sub, href, onClick, pressed, name, holdId, editable }: Props) {
+export function Ring({ share, size, icon, label, sub, href, onClick, pressed, name, holdId }: Props) {
   const pct = Math.round(Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0)) * 100)
   const body = (
     <>
@@ -32,7 +30,6 @@ export function Ring({ share, size, icon, label, sub, href, onClick, pressed, na
         <span class="ring__arc" />
         <span class="ring__hole"><Icon name={icon} size={size > 60 ? 26 : size < 50 ? 18 : 22} /></span>
         <span class="ring__arm" aria-hidden="true"><span class="ring__dot" /></span>
-        {editable && <span class="ring__edit" aria-hidden="true"><Icon name="edit" size={12} color="#0B0C0C" /></span>}
       </span>
       <span class="ring__label">{label}</span>
       {sub && <span class="ring__sub">{sub}</span>}

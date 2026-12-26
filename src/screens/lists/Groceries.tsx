@@ -1,5 +1,4 @@
 import './groceries.css'
-import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteItem, loadGroceries, peekGroceries, runAutoAdd, saveItem, saveTick, saveUntick } from '../../data/groceries'
 import { ringShare } from '../../lists/archive'
@@ -24,8 +23,6 @@ export type GroceriesProps = {
   params?: Record<string, string>
   /** When given, the header card is drawn by the parent (above the tabs) from this summary. */
   onHero?: (hero: HeroSummary | null) => void
-  /** Drawn right under the add bar: the Lists screen's 4 list buttons (21.12). */
-  slot?: ComponentChildren
 }
 export type HeroSummary = { n: number; auto: number }
 
@@ -55,7 +52,7 @@ export function GroceryHero({ n, auto, loading = false }: HeroSummary & { loadin
   )
 }
 
-export function Groceries({ params = {}, onHero, slot }: GroceriesProps) {
+export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const [groups, setGroups] = useState<Group[]>(() => peekGroceries()?.groups ?? [])
   const [items, setItemsState] = useState<Item[] | null>(() => peekGroceries()?.items ?? null)
   /** 20.12: archive lines (one per tick), ticked in the last 30 days. */
@@ -348,7 +345,6 @@ export function Groceries({ params = {}, onHero, slot }: GroceriesProps) {
           </div>
         )}
       </div>
-      {slot}
 
       <h2 class="section-label"><span aria-hidden="true" class="section-label__pixels"><span /><span /></span>On the list<span class="section-label__n">{list.length} to buy</span></h2>
       <div class="gl" data-testid="current-list">

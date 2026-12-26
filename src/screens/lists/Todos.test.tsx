@@ -83,9 +83,10 @@ test('3 categories: Tasks, partner list (label from settings), Recommendations; 
   expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__label')?.textContent)).toEqual(['Tasks', 'Test Partner', 'Recommendations', 'Groceries'])
   const filter = screen.getByRole('group', { name: 'Show' })
   // Filters count items left; Book A is ticked, so it is in the archive (20.12).
-  // 21.12: icons + counts on the buttons; the name is each button's label.
-  await waitFor(() => expect(within(filter).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks 3', 'Test Partner 0', 'Recommendations 2', 'Groceries 0']))
-  expect(within(filter).getAllByRole('button').map((b) => b.textContent)).toEqual(['3', '0', '2', '0'])
+  await waitFor(() => expect(within(filter).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(
+    ['Tasks, 3 left, edit name and icon', 'Test Partner, 0 left', 'Recommendations, 2 left', 'Groceries, 0 left']))
+  // 26.12: the circles are the only list buttons; the icon + count row under the add bar is gone.
+  expect(screen.getAllByRole('button', { name: /^Recommendations/ })).toHaveLength(1)
   expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__sub')?.textContent)).toEqual(['3 left', '0 left', '2 left', '0 left'])
   // Ring = 5 ÷ (5 + left): 3 left = 63%, 0 left = 100%, 2 left = 71%.
   expect(within(rings).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Tasks: 63%', 'Test Partner: 100%', 'Recommendations: 71%', 'Groceries: 100%'])
@@ -213,7 +214,7 @@ test('archive: untick puts it back in its list', async () => {
   await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'book', done: false, done_at: null })))
   expect(inList('Book A')).toBe(true)
   expect(archiveToggle()).toHaveTextContent('Archive · 0')
-  expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /^Recommendations/ })).toHaveAccessibleName('Recommendations 3')
+  expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /^Recommendations/ })).toHaveAccessibleName('Recommendations, 3 left, edit name and icon')
 })
 
 test('archive follows the filter chip', async () => {
@@ -245,7 +246,7 @@ test('late task card is red, due in 2 days is yellow', async () => {
   expect(inList('Book A')).toBe(false) // ticked: in the archive
 })
 
-test('tapping a ring or chip filters', async () => {
+test('tapping a ring filters', async () => {
   await show()
   fireEvent.click(within(screen.getByTestId('todo-rings')).getAllByRole('button')[2])
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Recommendations'])
@@ -462,7 +463,7 @@ const PARTNER_F = { ...FRIEND, id: 'f0000000-0000-4000-8000-000000000002', name:
 test('partner list: its own filter, ring and group', async () => {
   listTodos.mockResolvedValue([...data(), td('gf', 'Test trip idea', { category: 'Partner' })])
   await show()
-  fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Test Partner 1' }))
+  fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Test Partner, 1 left' }))
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Test Partner conversations'])
   expect(screen.getByText('1 to go')).toBeInTheDocument()
   expect(row('Test trip idea')).toHaveTextContent('Test Partner')

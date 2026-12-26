@@ -131,18 +131,17 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const replace = (t: Todo) => setTodos((list) => (list ?? []).map((x) => (x.id === t.id ? t : x)))
   const [offerUndo, undoLine] = useUndo()
   const friends = useSaved(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED]).data ?? []
-  /** Items to buy, for the 4th ring and button while another list is shown. */
+  /** Items to buy, for the 4th ring while another list is shown. */
   const toBuy = useSaved(peekGroceries, loadGroceries, 'groceries', [LISTS_CHANGED]).data?.items.filter((i) => i.qty > 0).length ?? null
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const looks = listLooks(settings ?? peekSettings())
   const NAME = looks.name
   /** Birthday tasks a cake, special dates a heart (also in the archive), else the list's icon. */
   const todoIcon = (t: Todo): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : looks.icon[t.category])
-  /** 25.12: the list whose name and icon are being changed. Tap the open list's ring, or hold any ring or button. */
+  /** 25.12: the list whose name and icon are being changed. Tap the open list's ring, or hold any ring. */
   const [renaming, setRenaming] = useState<ListKind | null>(null)
   const { holdProps, release } = useHold('data-hold', (k) => setRenaming(k as ListKind))
   const onRing = (k: ListKind) => { if (filter === k) setRenaming(k); else setFilter(k) }
-  const ringName = (k: ListKind, sub: string) => (filter === k ? `${NAME[k]}, ${sub ? `${sub}, ` : ''}edit name and icon` : undefined)
   const friendName = (id: string | null) => { const f = id ? friends.find((x) => x.id === id) : undefined; return f ? firstName(f) : '' }
 
   /** Swipe → Trash (F7): deleted at once; Undo saves it back with the same id. */
@@ -252,40 +251,21 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const linked = params.item ? list.find((t) => t.id === params.item) : undefined
   const linkedArchived = !!linked && linked.done && !(linked.done_at && isExpired(linked.done_at, now))
 
-  /** Items left in a list (20.12); null while it loads. */
-  const count = (k: ListKind): number | null =>
-    k === 'Groceries' ? toBuy : todos ? rings.find((r) => r.category === k)!.left : null
-  // 21.12: 4 lists, so the buttons show an icon and the count; the name is the button's label.
-  const chips = (
-    <div class="todo-seg" role="group" aria-label="Show" {...holdProps}>
-      {LIST_KINDS.map((k) => {
-        const n = count(k)
-        return (
-          <button key={k} type="button" class={`todo-seg__btn${filter === k ? ' is-on' : ''}`} aria-pressed={filter === k ? 'true' : 'false'}
-            aria-label={n == null ? NAME[k] : `${NAME[k]} ${n}`} data-hold={k} onClick={() => setFilter(k)}>
-            <Icon name={looks.icon[k]} size={20} color={filter === k ? '#0B0C0C' : '#FFFFFF'} />
-            {n != null && <span class="count">{n}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-
   return (
     <div class="todos">
-      <div class="todos__rings" data-testid="todo-rings" {...holdProps}>
-        {rings.map((r) => (
-          <Ring key={r.category} share={todos ? r.share : 0} size={58} icon={looks.icon[r.category]} label={NAME[r.category]}
-            sub={todos ? `${r.left} left` : ''} pressed={filter === r.category} onClick={() => onRing(r.category)}
-            holdId={r.category} editable={filter === r.category} name={ringName(r.category, todos ? `${r.left} left` : '')} />
-        ))}
-        <Ring share={toBuy == null ? 0 : ringShare(toBuy)} size={58} icon={looks.icon.Groceries} label={NAME.Groceries}
-          sub={toBuy == null ? '' : `${toBuy} left`} pressed={filter === 'Groceries'} onClick={() => onRing('Groceries')}
-          holdId="Groceries" editable={filter === 'Groceries'} name={ringName('Groceries', toBuy == null ? '' : `${toBuy} left`)} />
+      <div class="sec-rings todos__rings" role="group" aria-label="Show" data-testid="todo-rings" {...holdProps}>
+        {LIST_KINDS.map((k) => {
+          const r = k === 'Groceries' ? (toBuy == null ? null : { share: ringShare(toBuy), left: toBuy }) : todos && rings.find((x) => x.category === k)!
+          const sub = r ? `${r.left} left` : '…'
+          return (
+            <Ring key={k} share={r ? r.share : 0} size={64} icon={looks.icon[k]} label={NAME[k]} sub={sub} pressed={filter === k}
+              onClick={() => onRing(k)} holdId={k} name={`${NAME[k]}, ${sub}${filter === k ? ', edit name and icon' : ''}`} />
+          )
+        })}
       </div>
 
       {filter === 'Groceries' ? (
-        <Groceries params={initial === 'Groceries' && !moved ? params : {}} onHero={noHero} slot={chips} />
+        <Groceries params={initial === 'Groceries' && !moved ? params : {}} onHero={noHero} />
       ) : (<>
       <div class="todos__add">
         <form class="todos__bar" onSubmit={(e) => { e.preventDefault(); onEnter() }}>
@@ -295,7 +275,6 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
         </form>
       </div>
 
-      {chips}
       {error && <p class="alert" role="alert">{error}</p>}
 
       {todos == null ? (!error && <p class="soon">Loading…</p>) : (() => {

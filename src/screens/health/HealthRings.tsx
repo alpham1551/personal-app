@@ -7,9 +7,9 @@ export type HealthRing = { id: HealthTab; label: string; icon: IconName; share: 
 /** 26.12: the sections of Health as progress circles, like the ones on Today. */
 export function HealthRings({ rings, current, onChange }: { rings: HealthRing[]; current: HealthTab; onChange: (id: HealthTab) => void }) {
   return (
-    <div role="tablist" aria-label="Health sections" class="health__rings">
+    <div role="tablist" aria-label="Health sections" class="sec-rings">
       {rings.map((r) => (
-        <button key={r.id} type="button" role="tab" id={`tab-${r.id}`} class="health__ring" aria-selected={r.id === current ? 'true' : 'false'}
+        <button key={r.id} type="button" role="tab" id={`tab-${r.id}`} class="sec-ring" aria-selected={r.id === current ? 'true' : 'false'}
           aria-controls={`panel-${r.id}`} aria-label={`${r.label}, ${r.sub}`} onClick={() => onChange(r.id)}>
           <Ring share={r.share} size={64} icon={r.icon} label={r.label} sub={r.sub} />
         </button>

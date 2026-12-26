@@ -1,7 +1,5 @@
 /* To-dos (prototype v3 Todos.dc.html). */
 .todos { display: flex; flex-direction: column; gap: 14px; }
-.todos__rings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.todos__rings .ring[aria-pressed='true'] .ring__label { text-decoration: underline; text-decoration-color: #2F8CFF; text-underline-offset: 3px; }
 
 .todos__add { display: flex; flex-direction: column; gap: 8px; }
 .todos__bar { display: flex; align-items: center; gap: 10px; background: #202328; padding: 0 18px; min-height: 54px; }
@@ -9,12 +7,6 @@
 .todos__bar input::placeholder { color: #8A939C; }
 .todos__bar:focus-within { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .todos__bar input:focus-visible { outline: none; }
-
-/* 20.12: buttons share the row by their text width, so a longer list name fits on a phone, never wraps or scrolls. */
-.todo-seg { display: flex; background: #16181B; padding: 4px; }
-.todo-seg__btn { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 0 6px; border: 0; background: transparent; color: #FFFFFF; font: 700 13px Geist, sans-serif; cursor: pointer; }
-.todo-seg__btn.is-on { background: #FFFFFF; color: #0B0C0C; }
-.todo-seg__btn:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 
 .todo-chip {
   min-height: 44px; padding: 0 14px; border: 2px solid #3A3F45; background: transparent; color: #FFFFFF;
@@ -70,7 +62,7 @@
 .todo-form__confirm .btn-secondary { flex: 1; }
 
 /* 20.12: the number of items a filter holds, quieter than its name. */
-.todo-seg__btn .count, .groc-toggle .count { font-weight: 500; opacity: .62; }
+.groc-toggle .count { font-weight: 500; opacity: .62; }
 
 /* Edit sheet: the list as three icon buttons (21.12). Off = grey tile, on = the list's colour with a white ring. */
 .todo-kinds { display: flex; gap: 12px; }
@@ -81,11 +73,5 @@
 .todo-kind.is-on { background: var(--kind); opacity: 1; box-shadow: 0 0 0 2px #16181B, 0 0 0 4px #FFFFFF; }
 .todo-kind:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 4px; }
 
-/* 21.12: 4 list buttons, icon + count, equal width. */
-.todo-seg__btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.todo-seg__btn svg { flex: none; }
-
-/* 25.12: the open list's ring carries a small pencil; holding a ring or button opens Edit list, so no text selection there. */
-.todos__rings, .todo-seg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.todos__rings .ring { justify-content: flex-start; }
-.ring__edit { position: absolute; right: -3px; bottom: -3px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #FFFFFF; border: 2px solid #0B0C0C; }
+/* Holding a circle opens Edit list, so no text selection there. */
+.todos__rings { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

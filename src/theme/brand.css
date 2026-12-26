@@ -31,8 +31,8 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 .btn-primary { transition: transform .12s var(--ease), filter .12s; }
 .btn-primary:active, .btn-secondary:active { transform: scale(.97); }
 
-.tabs, .seg3, .todo-seg { border-radius: var(--r-ctl); }
-.tabs__tab, .seg3 button, .todo-seg__btn { border-radius: 10px; transition: background-color .2s, color .2s; }
+.tabs, .seg3 { border-radius: var(--r-ctl); }
+.tabs__tab, .seg3 button { border-radius: 10px; transition: background-color .2s, color .2s; }
 .fr-chip, .todo-chip, .bottom-bar__badge { border-radius: var(--r-pill); }
 .icon-box { border-radius: 50%; width: 40px; height: 40px; background: #202328; }
 .sheet__close, .hist__arrow { border-radius: 50%; }

@@ -59,20 +59,20 @@ test('one screen, no tabs (21.12): 4 list buttons, opens on Tasks; no to-dos tot
   render(<Lists />)
   await screen.findByText('Film A')
   expect(screen.queryByRole('tab')).toBeNull()
-  await waitFor(() => expect(show().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks 1', 'Test Partner 0', 'Recommendations 0', 'Groceries 1']))
+  await waitFor(() => expect(show().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks, 1 left, edit name and icon', 'Test Partner, 0 left', 'Recommendations, 0 left', 'Groceries, 1 left']))
   expect(show().getByRole('button', { name: /^Tasks/ })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toContain('Groceries: 83%') // 4th ring: 1 to buy
   expect(document.querySelector('.groc-head')).toBeNull()
   expect(screen.queryByText('To-dos')).toBeNull()
 })
 
-test('#/lists/groceries opens Groceries: its add bar, then the 4 buttons, then the list; no total on top', async () => {
+test('#/lists/groceries opens Groceries: the 4 circles, then its add bar, then the list; no total on top', async () => {
   render(<Lists tab="groceries" />)
   await screen.findAllByText('Test apples')
   expect(show().getByRole('button', { name: /^Groceries/ })).toHaveAttribute('aria-pressed', 'true')
   const bar = screen.getByPlaceholderText('Find or add an item, press Enter')
   expect(screen.queryByLabelText('Add a to-do')).toBeNull()
-  expect(bar.compareDocumentPosition(screen.getByRole('group', { name: 'Show' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(bar.compareDocumentPosition(screen.getByRole('group', { name: 'Show' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   expect(document.querySelector('.groc-head')).toBeNull()
   expect(screen.queryByRole('switch')).toBeNull() // no shopping mode (20.12)
 })
@@ -130,7 +130,7 @@ test('21.12: #/lists/recommendations and #/lists/partner open that list (links f
 const ring = (name: RegExp) => within(screen.getByTestId('todo-rings')).getByRole('button', { name })
 const sheet = () => screen.getByRole('dialog', { name: 'Edit list' })
 
-test('25.12: tap the open list\'s ring → new name and icon show on the ring and the button', async () => {
+test('25.12: tap the open list\'s ring → new name and icon show on the ring', async () => {
   render(<Lists tab="groceries" />)
   await screen.findAllByText('Test apples')
   fireEvent.click(ring(/^Groceries/))
@@ -140,7 +140,7 @@ test('25.12: tap the open list\'s ring → new name and icon show on the ring an
   fireEvent.submit(sheet().querySelector('form')!)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(saveListLook).toHaveBeenCalledWith('Groceries', { name: 'Test Shop', icon: 'wallet' })
-  expect(show().getByRole('button', { name: 'Test Shop 1' })).toHaveAttribute('aria-pressed', 'true')
+  expect(show().getByRole('button', { name: /^Test Shop, 1 left/ })).toHaveAttribute('aria-pressed', 'true')
   expect(ring(/^Test Shop/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Groceries/ })).toBeNull()
   expect(screen.getAllByText('Test apples').length).toBeGreaterThan(0) // what is in the list stays
