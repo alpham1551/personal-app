@@ -71,13 +71,10 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
   box-shadow: inset 0 0 0 1px #2C3038, inset 0 1px 0 rgba(255,255,255,.08), 0 16px 40px rgba(0,0,0,.6);
 }
 .bottom-bar__link { border-radius: var(--r-pill); }
-.bottom-bar__link::before {
-  content: ''; position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
-  background: #1666E0; transform: scale(.4); opacity: 0; transition: transform .45s var(--spring), opacity .2s;
-}
+.bottom-bar__link { -webkit-tap-highlight-color: transparent; } /* no blue square from Android on a tap */
+.bottom-bar__blob { position: absolute; bottom: 8px; width: 48px; height: 48px; border-radius: 99px; background: #1666E0; pointer-events: none; } /* moved by NavBlob */
 .bottom-bar__link svg { position: relative; z-index: 1; }
 .bottom-bar__link.is-current { background: transparent; }
-.bottom-bar__link.is-current::before { transform: none; opacity: 1; }
 .bottom-bar__badge { z-index: 2; top: 2px; right: calc(50% - 26px); box-shadow: 0 0 0 2px #16181B; }
 
 /* ---- Today and Health: calories dock into the console, right above the buttons (22.12) ------ */

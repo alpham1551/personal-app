@@ -7,6 +7,7 @@ import { listsBadge } from '../lists/summary'
 import { ROUTES, type Route } from '../router'
 import { tokens } from '../theme/tokens'
 import { Icon, type IconName } from './icons'
+import { NavBlob } from './NavBlob'
 
 export const LABELS: Record<Route, string> = {
   today: 'Today',
@@ -46,6 +47,7 @@ export function BottomBar({ current }: { current: Route }) {
   const badge = useListsBadge()
   return (
     <nav aria-label="Sections" class="bottom-bar">
+      <NavBlob index={ROUTES.indexOf(current)} />
       {ROUTES.map(r => {
         const on = r === current
         const count = r === 'lists' ? badge : 0
