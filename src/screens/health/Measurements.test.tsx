@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import type { Week } from '../../data/measurements'
 
 const listWeeks = vi.hoisted(() => vi.fn())
@@ -12,6 +12,7 @@ vi.mock('../../data/settings', async (orig) => {
   return { ...real, loadSettings: async () => real.peekSettings() }
 })
 import { Measurements } from './Measurements'
+import { weekStartOf } from '../../health/measure'
 
 // Made-up values only. Week 0 starts 28.12.1999; "now" = Sat 13.01.2001 → current week 54 (row 08.01.2001).
 const NOW = new Date('2001-01-13T12:00:00Z')
@@ -35,9 +36,9 @@ const base: Week[] = [
 async function show(weeks: Week[] = base) {
   listWeeks.mockResolvedValue(weeks)
   render(<Measurements now={NOW} />)
-  await screen.findByRole('table')
+  await screen.findByTestId('timeline')
 }
-const row = (n: number) => document.querySelector(`tr[data-week="${n}"]`) as HTMLElement
+const row = (n: number) => document.querySelector(`.tl [data-week="${n}"]`) as HTMLElement
 
 // Made-up settings.
 const SETTINGS = { height_cm: 170, waist_goal_cm: 100, waist_goal_low_cm: 95, measure_start: '1999-12-28' }
@@ -50,21 +51,26 @@ beforeEach(() => {
   saveWeek.mockReset().mockResolvedValue('saved')
 })
 
-test('table shows empty cells as "empty"', async () => {
+test('timeline: this week to log, a card per logged week, weeks without values share one line that opens', async () => {
   await show()
-  const cells = within(row(53)).getAllByText('empty')
-  expect(cells.length).toBe(6) // neck, chest, bicep, hip, thigh, body fat
-  expect(within(row(53)).getByText('99.0')).toBeInTheDocument()
+  expect(row(54)).toHaveTextContent('8 Jan · this weekLog it')
+  expect(row(53)).toHaveTextContent('1 Jan99.0 kg111 cmsame')
+  expect(row(52)).toHaveTextContent('25 Dec 2000100.0 kg26.1 % fat111 cm−1')
+  expect(row(51)).toHaveTextContent('112 cm−18')
+  expect(row(0)).toHaveTextContent('130 cmstart')
+  expect(row(30)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '50 weeks not logged' }))
+  expect(row(30)).toHaveTextContent('Log it')
+  fireEvent.click(row(30))
+  expect(screen.getByRole('heading', { name: /^Week 30/ })).toBeInTheDocument()
 })
 
-
-
-test('weeks are listed newest first, every week from 0 to the current one', async () => {
-  await show()
-  const weeks = [...document.querySelectorAll('tbody tr')].map((r) => Number((r as HTMLElement).dataset.week))
-  expect(weeks.length).toBe(55)
-  expect(weeks[0]).toBe(54)
-  expect(weeks[54]).toBe(0)
+test('timeline: a higher waist is yellow; the newest 6 logged weeks first, a button shows the rest', async () => {
+  await show(Array.from({ length: 9 }, (_, i) => full(45 + i, weekStartOf(45 + i, '1999-12-28'), { waist_cm: 100 + i })))
+  expect(row(53).querySelector('.tl__bar')).toHaveClass('tl__bar--up')
+  expect(document.querySelectorAll('.tl__week')).toHaveLength(6)
+  fireEvent.click(screen.getByRole('button', { name: 'Show all 9 logged weeks' }))
+  expect(document.querySelectorAll('.tl__week')).toHaveLength(9)
 })
 
 async function openLog() {
@@ -129,39 +135,36 @@ test('load error is shown verbatim in an alert', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(/^JWT expired$/)
 })
 
-const trend = (name: string) => screen.getByTestId(`stat-${name}`).dataset.trend
+const top = (name: string) => screen.getByTestId(`top-${name}`)
 
-test('change card: lower waist shows blue, higher shows yellow', async () => {
+test('top cards: waist, weight and body fat against the reading before, named by its date', async () => {
   await show()
-  expect(trend('waist_cm')).toBe('better')
-  expect(screen.getByTestId('stat-waist_cm')).toHaveClass('stat--better')
-  cleanupAndShow([full(52, '2000-12-25', { waist_cm: 123 }), full(51, '2000-12-18', { waist_cm: 122 })])
-  await screen.findByRole('table')
-  expect(trend('waist_cm')).toBe('worse')
-  expect(screen.getByTestId('stat-waist_cm')).toHaveClass('stat--worse')
+  // Waist: 111 this time and last; weight 99 (1 Jan) after 100; body fat was not worked out in week 53.
+  expect(top('waist_cm')).toHaveTextContent('Waist0 since 25 Dec 2000111cm')
+  expect(top('waist_cm').dataset.trend).toBe('same')
+  expect(top('waist_cm')).toHaveTextContent('19 cm down11 cm to 100')
+  expect(top('weight_kg')).toHaveTextContent('Weight99.0kg−1 since 25 Dec 2000−1 since start')
+  expect(top('weight_kg').dataset.trend).toBe('better')
+  expect(top('body_fat')).toHaveTextContent('26.1%−0.4 since 18 Dec 2000')
+  expect(top('rest')).toHaveTextContent('40Neck109Chest36Bicep105Hip60Thigh')
 })
 
-test('change card: higher bicep shows blue, lower shows yellow', async () => {
-  await show()
-  expect(trend('bicep_cm')).toBe('better')
-  cleanupAndShow([full(52, '2000-12-25', { bicep_cm: 34 }), full(51, '2000-12-18', { bicep_cm: 35 })])
-  await screen.findByRole('table')
-  expect(trend('bicep_cm')).toBe('worse')
+test('top cards: a higher waist is "worse"; the first target counts before the goal', async () => {
+  setSettings({ ...SETTINGS, waist_pace_cm: 105, waist_pace_by: '2001-06-30' })
+  await show([full(52, '2000-12-25', { waist_cm: 123 }), full(40, '2000-10-02', { waist_cm: 122 })])
+  expect(top('waist_cm').dataset.trend).toBe('worse')
+  expect(top('waist_cm')).toHaveTextContent('+1 since 2 Oct 2000')
+  expect(screen.getByTestId('top-goal')).toHaveTextContent('1 cm up18 cm to 105')
 })
 
-test('change card: lower chest shows blue', async () => {
-  await show()
-  expect(trend('chest_cm')).toBe('better')
-})
-
-test('change card: unchanged value has no colour', async () => {
-  await show()
-  expect(trend('neck_cm')).toBe('same')
+test('nothing logged yet: it says so', async () => {
+  await show([])
+  expect(screen.getByText('No measurements yet')).toBeInTheDocument()
 })
 
 test('tapping a past week opens the form prefilled with its values', async () => {
   await show()
-  fireEvent.click(within(row(52)).getByRole('button', { name: 'Edit week 52' }))
+  fireEvent.click(row(52))
   expect(screen.getByRole('heading', { name: /Week 52/ })).toBeInTheDocument()
   expect(input('Waist (cm)').value).toBe('111')
   expect(input('Chest (cm)').value).toBe('109')
@@ -175,7 +178,6 @@ test('waist goal text', async () => {
   await show()
   expect(screen.getByTestId('waist-goal')).toHaveTextContent('19 down · 11 to go')
   expect(screen.getByText('Waist to 95–100 cm')).toBeInTheDocument()
-  expect(screen.getByText(/^All weeks since 28\.12\.1999/)).toBeInTheDocument()
 })
 
 test('no settings: no waist goal, body fat asks for a height, weeks still counted from the stored week 0', async () => {
@@ -183,7 +185,6 @@ test('no settings: no waist goal, body fat asks for a height, weeks still counte
   await openLog()
   expect(screen.queryByTestId('waist-goal')).toBeNull()
   expect(screen.getByRole('heading', { name: /^Week 54/ })).toBeInTheDocument()
-  expect(screen.getByText(/^All weeks · swipe/)).toBeInTheDocument()
   expect(screen.getByText('Body fat needs your height (settings)')).toBeInTheDocument()
   type('Neck (cm)', '40')
   type('Waist (cm)', '100')
@@ -196,14 +197,6 @@ test('log button reads "Done" when the current week is complete', async () => {
   expect(screen.queryByRole('button', { name: /Log this week/ })).toBeNull()
 })
 
-
-import { cleanup } from '@testing-library/preact'
-function cleanupAndShow(weeks: Week[]) {
-  cleanup()
-  listWeeks.mockResolvedValue(weeks)
-  render(<Measurements now={NOW} />)
-}
-
 test('log opens the current week form', async () => {
   listWeeks.mockResolvedValue(base)
   render(<Measurements now={NOW} log />)
@@ -213,7 +206,7 @@ test('log opens the current week form', async () => {
 test('month highlights that month\'s rows', async () => {
   listWeeks.mockResolvedValue(base)
   render(<Measurements now={NOW} month="2001-01" />)
-  await screen.findByRole('table')
+  await screen.findByTestId('timeline')
   expect(row(54)).toHaveClass('is-hit')
   expect(row(53)).toHaveClass('is-hit')
   expect(row(52)).not.toHaveClass('is-hit') // 25.12.2000
@@ -225,7 +218,7 @@ test('paints the saved weeks before the server answers', () => {
   peekWeeks.mockReturnValue(base)
   listWeeks.mockReturnValue(new Promise(() => {}))
   render(<Measurements now={NOW} />)
-  expect(screen.getByRole('table')).toBeInTheDocument()
+  expect(screen.getByTestId('timeline')).toBeInTheDocument()
   expect(screen.queryByText('Loading…')).toBeNull()
 })
 
@@ -234,32 +227,23 @@ test('a server error keeps the weeks and shows the alert', async () => {
   listWeeks.mockRejectedValue(new Error('boom'))
   render(<Measurements now={NOW} />)
   expect(await screen.findByRole('alert')).toHaveTextContent(/^boom$/)
-  expect(screen.getByRole('table')).toBeInTheDocument()
+  expect(screen.getByTestId('timeline')).toBeInTheDocument()
 })
 
-test('no "late" anywhere (F2): no late card, no due/late badges; an unlogged week shows empty cells', async () => {
+test('F7 measurement weeks: tap a week, Trash empties its values; Undo saves them back ', async () => {
   await show()
-  expect(screen.queryByRole('button', { name: /is late/ })).toBeNull()
-  expect(within(row(53)).queryByText('late')).toBeNull()
-  expect(within(row(54)).queryByText('due')).toBeNull()
-  expect(within(row(54)).getAllByText('empty').length).toBeGreaterThan(0)
-  expect(screen.getByRole('button', { name: /Log this week · due Sun 23:59/ })).toBeInTheDocument()
-})
-
-test('F7 measurement weeks: tap a week, Trash empties its values; Undo saves them back (the table keeps its sideways scroll)', async () => {
-  await show()
-  fireEvent.click(within(row(53)).getByRole('button', { name: 'Edit week 53' }))
+  fireEvent.click(row(53))
   fireEvent.click(screen.getByRole('button', { name: /Trash: empty week 53/ }))
   await waitFor(() => expect(saveWeek).toHaveBeenCalledWith(53, '2001-01-01', expect.objectContaining({ weight_kg: null, waist_cm: null })))
-  expect(within(row(53)).getAllByText('empty')).toHaveLength(8)
+  expect(row(53)).toBeNull() // now one of the weeks not logged
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(saveWeek).toHaveBeenLastCalledWith(53, '2001-01-01', expect.objectContaining({ weight_kg: 99, waist_cm: 111 })))
-  await waitFor(() => expect(within(row(53)).getAllByText('empty')).toHaveLength(6)) // weight and waist back
+  await waitFor(() => expect(row(53)).toHaveTextContent('111 cm'))
 })
 
 test('F7: an empty week has no Trash', async () => {
   await show()
-  fireEvent.click(within(row(54)).getByRole('button', { name: 'Edit week 54' }))
+  fireEvent.click(row(54))
   expect(screen.queryByRole('button', { name: /Trash: empty/ })).toBeNull()
 })
 
@@ -278,4 +262,49 @@ test('pace card: the whole past and the predicted month', async () => {
   expect(screen.getByTestId('pace-status')).toHaveTextContent('6 weeks after your target, 30 Jun 2001')
   expect(screen.getByTestId('pace-status')).toHaveTextContent('At your average since Jan 2000: −0.4 cm a week')
   expect(card).toHaveTextContent('Next step: 110 cm1 cm to go')
+})
+
+// --- 26.12: closing the log, editing the goal ---
+
+const saveWaistGoal = vi.hoisted(() => vi.fn())
+vi.mock('../../data/settings', async (orig) => ({ ...(await orig<object>()), saveWaistGoal }))
+
+test('the log button closes the form too, and typed numbers are still there when it opens again', async () => {
+  await openLog()
+  type('Weight (kg)', '98')
+  const btn = screen.getByRole('button', { name: 'Close · week 54' })
+  expect(btn).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(btn)
+  expect(input('Weight (kg)')).not.toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /Log this week/ }))
+  expect(input('Weight (kg)')).toBeVisible()
+  expect(input('Weight (kg)').value).toBe('98')
+  // Another week open: the button goes to this week instead of closing.
+  fireEvent.click(row(53))
+  fireEvent.click(screen.getByRole('button', { name: /Log this week/ }))
+  expect(screen.getByRole('heading', { name: /^Week 54/ })).toBeVisible()
+})
+
+test('the waist goal and the first target are edited on the page', async () => {
+  saveWaistGoal.mockReset().mockResolvedValue('saved')
+  setSettings({ ...SETTINGS, waist_pace_cm: 105, waist_pace_by: '2001-06-30' })
+  await show()
+  fireEvent.click(screen.getByRole('button', { name: 'Waist to 95–100 cm, edit goal' }))
+  expect([input('Goal from (cm)').value, input('Goal to (cm)').value, input('First target on the way (cm)').value]).toEqual(['95', '100', '105'])
+  type('Goal from (cm)', '110')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Goal: "from" is above "to"')
+  expect(saveWaistGoal).not.toHaveBeenCalled()
+  type('Goal from (cm)', '92,5')
+  fireEvent.change(screen.getByLabelText('Target month'), { target: { value: '9' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveWaistGoal).toHaveBeenCalledWith({ waist_goal_cm: 100, waist_goal_low_cm: 92.5, waist_pace_cm: 105, waist_pace_by: '2001-09-30' }))
+  expect(await screen.findByText('Goal saved')).toBeInTheDocument()
+})
+
+test('no goal yet: a button sets one', async () => {
+  setSettings({})
+  await show()
+  fireEvent.click(screen.getByRole('button', { name: '+ Waist goal' }))
+  expect(screen.getByRole('form', { name: 'Waist goal' })).toBeInTheDocument()
 })

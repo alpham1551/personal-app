@@ -102,22 +102,33 @@ const deliverLook = (op: LookSave) => guard.track(op.kind, op, async () => {
 })
 const lookOutbox = createOutbox<LookSave>('outbox:list-looks', deliverLook, isNetworkError)
 
-/** The settings last loaded on this device, unsent list names included; all-unset before the first load. Never null, so pure helpers can use it. */
+export type WaistGoal = Pick<Settings, 'waist_goal_cm' | 'waist_goal_low_cm' | 'waist_pace_cm' | 'waist_pace_by'>
+const goalOf = (s: WaistGoal): WaistGoal => ({ waist_goal_cm: s.waist_goal_cm, waist_goal_low_cm: s.waist_goal_low_cm, waist_pace_cm: s.waist_pace_cm, waist_pace_by: s.waist_pace_by })
+const goalGuard = createWriteGuard<WaistGoal>()
+const deliverGoal = (g: WaistGoal) => goalGuard.track('waist', g, async () => {
+  const { error } = await supabase.from('settings').upsert(g, { onConflict: 'user_id' })
+  if (error) throw error
+  remember({ ...readCache(), ...g })
+})
+const goalOutbox = createOutbox<WaistGoal>('outbox:waist-goal', deliverGoal, isNetworkError)
+
+/** The settings last loaded on this device, unsent list names and waist goal included; all-unset before the first load. Never null, so pure helpers can use it. */
 export function peekSettings(): Settings {
-  const s = readCache()
+  const s = { ...readCache(), ...goalOutbox.items().waist, ...goalGuard.flying()[0] }
   const waiting = [...Object.values(lookOutbox.items()), ...guard.flying()]
   return waiting.length ? { ...s, list_looks: { ...s.list_looks, ...Object.fromEntries(waiting.map((w) => [w.kind, w.look])) } } : s
 }
 
 /** The settings from the server (all-unset if no row yet); the device copy when offline. */
 export async function loadSettings(): Promise<Settings> {
-  const overlapped = guard.mark()
+  const overlapped = guard.mark(), goalOverlapped = goalGuard.mark()
   try {
     const { data, error } = await supabase.from('settings').select(COLUMNS).maybeSingle()
     if (error) throw error
     const s = toSettings(data)
     // A list name saved while this answer was on its way is newer than the answer.
     if (overlapped()) s.list_looks = readCache().list_looks
+    if (goalOverlapped()) Object.assign(s, goalOf(readCache()))
     const before = localStorage.getItem(CACHE)
     remember(s)
     if (before !== JSON.stringify(s)) changed()
@@ -143,8 +154,23 @@ export async function saveListLook(kind: string, look: ListLook): Promise<'saved
   changed()
   return result
 }
-export const flushSettings = (): Promise<number> => lookOutbox.flush()
-export const settingsPending = (): boolean => lookOutbox.size() > 0
+
+/** Saves the waist goal and the first target on the way. Queued when offline. */
+export async function saveWaistGoal(g: WaistGoal): Promise<'saved' | 'queued'> {
+  let result: 'saved' | 'queued' = 'saved'
+  try {
+    await deliverGoal(g)
+    goalOutbox.remove('waist')
+  } catch (e) {
+    if (!isNetworkError(e)) throw new Error(messageOf(e))
+    goalOutbox.put('waist', g)
+    result = 'queued'
+  }
+  changed()
+  return result
+}
+export const flushSettings = async (): Promise<number> => (await lookOutbox.flush()) + (await goalOutbox.flush())
+export const settingsPending = (): boolean => lookOutbox.size() > 0 || goalOutbox.size() > 0
 
 /** The partner list's name: the owner's label, or 'Partner'. */
 export const partnerLabel = (s: Settings = peekSettings()): string => s.partner_list_label ?? DEFAULTS.partner_list_label

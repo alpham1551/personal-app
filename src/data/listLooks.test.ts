@@ -22,7 +22,7 @@ vi.mock('./supabase', () => ({
     }),
   },
 }))
-import { flushSettings, loadSettings, peekSettings, saveListLook, settingsPending } from './settings'
+import { flushSettings, loadSettings, peekSettings, saveListLook, saveWaistGoal, settingsPending } from './settings'
 
 beforeEach(() => { localStorage.clear(); Object.assign(srv, { row: { calorie_budget: 1234 }, down: false, refuse: '', selects: [], hold: false }) })
 
@@ -61,4 +61,29 @@ test('refused by the server: the reason is thrown and nothing changes', async ()
   await expect(saveListLook('Groceries', { name: 'Test Shop', icon: 'wallet' })).rejects.toThrow('violates check constraint')
   expect(settingsPending()).toBe(false)
   expect(peekSettings().list_looks).toBeNull()
+})
+
+const GOAL = { waist_goal_cm: 100, waist_goal_low_cm: 95, waist_pace_cm: 110, waist_pace_by: '2001-06-30' }
+
+test('the waist goal: saved without touching other settings; offline it is queued, shown and sent later', async () => {
+  expect(await saveWaistGoal(GOAL)).toBe('saved')
+  expect(srv.row).toEqual({ calorie_budget: 1234, ...GOAL })
+  srv.down = true
+  expect(await saveWaistGoal({ ...GOAL, waist_goal_low_cm: null, waist_pace_cm: 108 })).toBe('queued')
+  expect(settingsPending()).toBe(true)
+  expect(await loadSettings()).toMatchObject({ waist_goal_low_cm: null, waist_pace_cm: 108 })
+  srv.down = false
+  await flushSettings()
+  expect(settingsPending()).toBe(false)
+  expect(srv.row).toMatchObject({ waist_goal_low_cm: null, waist_pace_cm: 108 })
+})
+
+test('a load that started before the goal was saved cannot bring the old goal back', async () => {
+  srv.row = { ...GOAL }
+  srv.hold = true
+  const load = loadSettings()
+  srv.hold = false
+  await saveWaistGoal({ ...GOAL, waist_goal_cm: 98 })
+  srv.selects.forEach((r) => r())
+  expect((await load).waist_goal_cm).toBe(98)
 })

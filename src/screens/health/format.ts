@@ -18,3 +18,10 @@ export function fmtDate(iso: string, short = false): string {
   const [y, m, d] = iso.split('-')
   return short ? `${d}.${m}` : `${d}.${m}.${y}`
 }
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** yyyy-mm-dd → "23 Nov", with the year when it is not today's year. */
+export function shortDay(iso: string, today: string): string {
+  const [y, m, d] = iso.split('-')
+  return `${Number(d)} ${MON[Number(m) - 1]}${y === today.slice(0, 4) ? '' : ` ${y}`}`
+}

@@ -13,7 +13,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.035em; }
 .screen__title { font-weight: 600; letter-spacing: -0.035em; }
 
 /* ---- Shape: rounded cards, rows, controls ---------------------------------------------- */
-.alert, .soon, .offline-banner, .stat, .goal, .weeks, .week-form, .cal-card, .first-thing, .meas-card, .zone-card,
+.alert, .soon, .offline-banner, .goal, .week-form, .cal-card, .first-thing, .meas-card, .zone-card,
 .hist__day, .wo-card, .wo-log, .wo-new, .use-chart, .week-form__bf,
 .card-edit, .gl-row, .fr-card, .fr-block, .wo-hist__row, .next-row { border-radius: var(--r-card); }
 .then__row, .next7__row, .check, .meal-row, .groc-row, .todo-row { border-radius: var(--r-row); }
@@ -33,7 +33,7 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 
 .tabs, .seg3, .todo-seg { border-radius: var(--r-ctl); }
 .tabs__tab, .seg3 button, .todo-seg__btn { border-radius: 10px; transition: background-color .2s, color .2s; }
-.chip, .fr-chip, .todo-chip, .bottom-bar__badge { border-radius: var(--r-pill); }
+.fr-chip, .todo-chip, .bottom-bar__badge { border-radius: var(--r-pill); }
 .icon-box { border-radius: 50%; width: 40px; height: 40px; background: #202328; }
 .sheet__close, .hist__arrow { border-radius: 50%; }
 .cal-card__track, .cal-card__fill, .goal__track, .goal__fill, .wo-prog, .wo-prog__fill { border-radius: var(--r-pill); }
@@ -41,7 +41,7 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 .hbar__bar, .use-chart__bar { border-radius: 6px 6px 2px 2px; }
 
 /* Cards sit on the ground with a hairline of light on top instead of the old offset shadow. */
-.then__row, .next7__row, .check, .stat, .goal, .weeks, .week-form, .hist__day, .soon { box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.then__row, .next7__row, .check, .goal, .week-form, .hist__day, .soon { box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
 .cal-card { box-shadow: inset 0 0 0 1px color-mix(in oklab, #1666E0 50%, transparent); }
 
 /* ---- Section labels: quiet sentence case, no rule, no pixels ----------------------------- */

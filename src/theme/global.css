@@ -74,34 +74,17 @@ a { color: inherit; }
 /* Measurements (prototype v3 tokens) */
 .measure { display: flex; flex-direction: column; gap: 14px; }
 .measure > .btn-primary, .measure > .btn-secondary { width: 100%; }
-.measure__head { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
-.measure__legend { font-size: 13px; color: #9BA3AF; }
-.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.stat { padding: 14px; display: flex; flex-direction: column; gap: 6px; background: #16181B; color: #FFFFFF; min-width: 0; }
-.stat--better { background: #1666E0; }
-.stat--worse { background: #FFC83D; color: #0B0C0C; }
-.stat__name { font-size: 13px; font-weight: 600; }
-.stat__value { font-size: 13px; font-weight: 600; }
-.stat__value b { font: 700 28px/1 Geist, sans-serif; letter-spacing: -0.02em; }
-.stat__chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { font-size: 12px; font-weight: 700; padding: 3px 8px; background: rgba(0,0,0,.22); }
 .goal { background: #16181B; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .goal__row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .goal__name { font-weight: 600; }
+.goal__row { align-items: center; }
+.goal__edit { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -12px 0 -12px -8px; padding: 0 8px; border: 0; background: transparent; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer; }
+.goal__edit:focus-visible { outline: 2px solid #2F8CFF; outline-offset: -4px; }
+.measure__form { display: flex; flex-direction: column; gap: 14px; }
+.measure__form[hidden] { display: none; }
 .goal__text { color: #9BA3AF; }
 .goal__track { height: 12px; background: #2C3038; }
 .goal__fill { height: 12px; background: linear-gradient(90deg,#0E4FB8,#2F8CFF,#7DB6FF); }
-.weeks { background: #16181B; padding: 14px 6px 6px; display: flex; flex-direction: column; gap: 6px; }
-.weeks__title { font-size: 14px; font-weight: 600; padding: 0 10px; }
-.weeks__scroll { overflow-x: auto; }
-.weeks__table { border-collapse: separate; border-spacing: 0; width: 640px; font-size: 14px; color: #FFFFFF; }
-.weeks__table th, .weeks__table td { padding: 10px 8px; border-bottom: 1px solid #2C3038; text-align: right; white-space: nowrap; }
-.weeks__table .l { text-align: left; }
-.weeks__table thead th { font-weight: 600; color: #9BA3AF; font-size: 12px; }
-.weeks__table tbody tr { cursor: pointer; }
-.weeks__table tbody tr:hover { background: #202328; }
-.weeks__empty { color: #5A6168; } /* F2: an unlogged week is empty, not late */
-.weeks__pick { border: 0; background: transparent; color: #FFFFFF; font: 700 14px Geist, sans-serif; padding: 0; cursor: pointer; min-width: 24px; text-align: left; }
 .weeks__pick:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .week-form { background: #16181B; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .week-form__title { margin: 0; font-size: 20px; }
@@ -292,8 +275,6 @@ a { color: inherit; }
 .next7__title { flex: 1; font-size: 15px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .next7__due { flex: none; font: 700 16px Geist, sans-serif; }
 
-.weeks__table tbody tr.is-hit { background: #0B2A4A; }
-.weeks__table tbody tr.is-hit th, .weeks__table tbody tr.is-hit td { border-bottom-color: #1666E0; }
 
 /* F4: History grid (one shared component, prototype F0) */
 .hist { display: flex; flex-direction: column; gap: 10px; }
