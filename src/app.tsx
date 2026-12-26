@@ -46,7 +46,7 @@ export function App() {
           <OutboxSync />
           <SettingsSync />
           <RunSync />
-          {route === 'health' ? <Health key={`${tab ?? ''}?${new URLSearchParams(params)}`} tab={tab} params={params} /> : route === 'today' ? <Today /> : route === 'lists' ? <Lists key={`${tab ?? ''}?${new URLSearchParams(params)}`} tab={tab} params={params} /> : route === 'friends' ? <Friends key={tab ?? ''} id={tab} /> : route === 'people' ? <MyCard key={new URLSearchParams(params).toString()} params={params} /> : <Placeholder title={LABELS[route]} />}
+          {route === 'health' ? <Health key={`${tab ?? ''}?${new URLSearchParams(params)}`} tab={tab} params={params} /> : route === 'today' ? <Today /> : route === 'lists' ? <Lists key={`${tab ?? ''}?${new URLSearchParams(params)}`} tab={tab} params={params} /> : route === 'friends' ? <Friends key={tab ?? ''} id={tab} params={params} /> : route === 'people' ? <MyCard key={new URLSearchParams(params).toString()} params={params} /> : <Placeholder title={LABELS[route]} />}
           <BottomBar current={route} />
         </LockGate>
       </AuthGate>

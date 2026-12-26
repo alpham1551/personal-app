@@ -16,6 +16,7 @@ vi.mock('../../data/friends', () => ({
   FRIENDS_CHANGED: 'friends:changed', peekFriends: () => null, listFriends, saveFriend, deleteFriend, patchFriend,
   newFriend: (name: string) => ({ ...cia, id: 'f0000000-0000-4000-8000-0000000000ff', name }),
 }))
+vi.mock('../../data/groups', () => ({ GROUPS_CHANGED: 'groups:changed', peekGroups: () => null, listGroups: async () => [] }))
 const listTodos = vi.hoisted(() => vi.fn())
 const saveTodo = vi.hoisted(() => vi.fn())
 const deleteTodo = vi.hoisted(() => vi.fn())
@@ -265,7 +266,7 @@ test('profile: days together, special dates soonest first, details by section, t
   expect(times.map((b) => b.textContent)).toEqual(['3 Nov 2026 · Hike', '12 Oct 2026 · Concert night · Test Concert Hall', '+ Add a time'])
   // Order on the page: together, birthday, special dates, likes, details, times, to-dos.
   const order = [...document.querySelectorAll('.fr-together, .fr-line, section[aria-label]')].map((x) => x.getAttribute('aria-label') ?? x.className)
-  expect(order.slice(0, 8)).toEqual(['fr-together', 'fr-line', 'Special dates', 'Likes', 'Dislikes', 'Gift ideas', 'Details', 'Times together'])
+  expect(order.slice(0, 9)).toEqual(['fr-together', 'fr-line', 'Special dates', 'Social groups', 'Likes', 'Dislikes', 'Gift ideas', 'Details', 'Times together'])
 })
 
 test('profile: details edits send only the details column; a new line goes under its own section', async () => {

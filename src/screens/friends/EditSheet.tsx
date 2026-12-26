@@ -7,7 +7,9 @@ export function EditSheet({ id, title, onClose, children }: { id: string; title:
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    panel.current?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+    // A sheet that starts with buttons marks one, so the keyboard does not open on a later, optional box.
+    const start = panel.current?.querySelector<HTMLElement>('[data-autofocus="true"]') ?? panel.current?.querySelector<HTMLElement>('input, textarea, select')
+    start?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('keydown', onKey); opener?.focus?.() }

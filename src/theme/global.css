@@ -164,8 +164,8 @@ a { color: inherit; }
 .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; flex-direction: column; justify-content: flex-end; }
 .sheet__panel { background: #16181B; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 92dvh; overflow: auto; }
 .sheet__head { display: flex; justify-content: space-between; align-items: center; }
-.sheet__title { margin: 0; font-size: 26px; line-height: 1; }
-.sheet__close { width: 44px; height: 44px; border: 0; background: #2C3038; color: #FFFFFF; font-size: 20px; cursor: pointer; }
+.sheet__title { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 26px; line-height: 1; }
+.sheet__close { flex: none; width: 44px; height: 44px; border: 0; background: #2C3038; color: #FFFFFF; font-size: 20px; cursor: pointer; }
 .sheet__close:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .sheet__sub { font-size: 14px; font-weight: 700; }
 .meal-form { display: flex; flex-direction: column; gap: 10px; }

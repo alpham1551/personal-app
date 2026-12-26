@@ -10,9 +10,11 @@ import {
 import { daysBetween } from '../../lists/todos'
 import { Icon } from '../../ui/icons'
 import { SwipeRow } from '../../ui/SwipeRow'
+import { Tabs, type TabItem } from '../../ui/Tabs'
 import { useUndo } from '../../ui/useUndo'
 import { FriendProfile } from './FriendProfile'
 import { FriendSheet } from './FriendSheet'
+import { GroupList, GroupPage } from './Groups'
 import { StatusFilter } from './StatusFilter'
 
 /** Days to their nearest special date, or null when they have none. */
@@ -24,9 +26,21 @@ function nearestSpecial(fr: Friend, today: string): number | null {
 /** Kept while the app is open, so coming back from a profile keeps the search and filters. */
 let last: FriendFilter = { q: '', city: ALL, closeness: ALL }
 
-/** 20.12: Friends replaces Home & rent. `id` = a profile (#/friends/<id>), none = the list. */
-export function Friends({ id }: { id?: string }) {
+const VIEWS: TabItem[] = [{ id: 'people', label: 'People', icon: 'person' }, { id: 'groups', label: 'Social groups', icon: 'group' }]
+const openView = (v: string) => { location.hash = v === 'groups' ? '#/friends/groups' : '#/friends' }
+
+/** 20.12: Friends replaces Home & rent. `id` = a profile (#/friends/<id>), none = the list; 26.12: `groups` = social groups, ?id= one of them. */
+export function Friends({ id, params = {} }: { id?: string; params?: Record<string, string> }) {
   const { data, error } = useSaved<Friend[]>(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED])
+  if (id === 'groups') {
+    return params.id ? <GroupPage key={params.id} id={params.id} friends={data} /> : (
+      <main class="screen friends">
+        <h1 class="screen__title">Friends<span class="screen__cursor">_</span></h1>
+        <Tabs items={VIEWS} current="groups" onChange={openView} />
+        <section role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" class="friends__panel"><GroupList friends={data} /></section>
+      </main>
+    )
+  }
   return id ? <FriendProfile id={id} friends={data} error={error} /> : <FriendList friends={data} error={error} />
 }
 
@@ -84,6 +98,8 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
   return (
     <main class="screen friends">
       <h1 class="screen__title">Friends<span class="screen__cursor">_</span></h1>
+      <Tabs items={VIEWS} current="people" onChange={openView} />
+      <section role="tabpanel" id="panel-people" aria-labelledby="tab-people" class="friends__panel">
       {(error || err) && <p class="alert" role="alert">{err || error}</p>}
 
       <label class="fr-search">
@@ -148,6 +164,7 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
         <input ref={addRef} value={adding} aria-label="Add a friend" placeholder="Add a friend, press Enter" maxLength={120}
           enterKeyHint="enter" autoComplete="off" onInput={(e) => setAdding((e.target as HTMLInputElement).value)} />
       </form>
+      </section>
 
       {undoLine}
       {editing && <FriendSheet friend={editing} friends={all} onClose={() => setEditing(null)} onDeleted={() => setEditing(null)} />}

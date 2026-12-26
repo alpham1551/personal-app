@@ -18,6 +18,7 @@ import { dayMonthYear } from './EditSheet'
 import { Moments } from './Moments'
 import { SpecialDates } from './SpecialDates'
 import { FriendSheet } from './FriendSheet'
+import { FriendGroups } from './Groups'
 
 /** Birthday to-dos get a cake, special-date ones a heart ("clearly visible", 20.12), the rest their category's icon. */
 const todoIcon = (t: Todo, icon: Record<TodoCategory, IconName>): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : icon[t.category])
@@ -122,6 +123,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
       )}
       <SpecialDates f={f} today={today} onSave={(special_dates) => save({ special_dates })} />
 
+      <FriendGroups friend={f} />
       <ChipList title="Likes" tone="like" items={f.likes} placeholder="Add a like, press Enter" onChange={(likes) => save({ likes })} />
       <ChipList title="Dislikes" tone="dislike" items={f.dislikes} placeholder="Add a dislike, press Enter" onChange={(dislikes) => save({ dislikes })} />
       <ChipList title="Gift ideas" tone="gift" items={f.gifts} placeholder="Add a gift idea, press Enter" onChange={(gifts) => save({ gifts })} />
