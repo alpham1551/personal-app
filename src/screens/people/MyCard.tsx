@@ -3,6 +3,7 @@ import { CARD_CHANGED, loadCard, peekCard, type MyCard as Card } from '../../dat
 import { useSaved } from '../../data/useSaved'
 import { Qr } from '../../card/Qr'
 import { shortLink } from '../../card/links'
+import type { IconName } from '../../ui/icons'
 import { Tabs } from '../../ui/Tabs'
 import { CardSheet } from './CardSheet'
 import { useScreenOn } from './useScreenOn'
@@ -11,10 +12,10 @@ import { initials } from '../../friends/friends'
 import './people.css'
 
 type Kind = 'linkedin' | 'whatsapp' | 'revolut'
-const KINDS: { id: Kind; label: string }[] = [
-  { id: 'linkedin', label: 'LinkedIn' },
-  { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'revolut', label: 'Revolut' },
+const KINDS: { id: Kind; label: string; icon: IconName }[] = [
+  { id: 'linkedin', label: 'LinkedIn', icon: 'linkedin' },
+  { id: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp' },
+  { id: 'revolut', label: 'Revolut', icon: 'revolut' },
 ]
 
 /** Initials for the card mark: first letters of the first two words; titles after a comma are ignored. */
@@ -61,9 +62,11 @@ export function MyCard({ params = {} }: { params?: Record<string, string> }) {
       <h1 class="screen__title">My card<span class="screen__cursor">_</span></h1>
       {error && <p class="alert" role="alert">{error}</p>}
 
-      {(name || data?.title) && (
+      {(name || data?.title || data?.photo) && (
         <div class="card-me">
-          {name && <div class="card-me__mark" aria-hidden="true">{cardInitials(name)}</div>}
+          {data?.photo
+            ? <img class="card-me__mark" src={data.photo} alt="" width={56} height={56} />
+            : name && <div class="card-me__mark" aria-hidden="true">{cardInitials(name)}</div>}
           <div class="card-me__text">
             {name && <strong>{name}</strong>}
             {data?.title && <span>{data.title}</span>}

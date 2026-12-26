@@ -54,6 +54,10 @@ const PATHS = {
   target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   smile: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
   flame: 'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5.3 1.6 1 2.5 2 3 0-3.5-.5-6 1-8.5z',
+  // 26.12: app logos as outlines (My card tabs).
+  linkedin: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM8 11v5.5M8 7.5h.01M12 16.5V11M12 13.5a2.2 2.2 0 0 1 4.4 0v3',
+  whatsapp: 'M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9zM9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1',
+  revolut: 'M6 9.5V21M6 3.5h7.2a4.7 4.7 0 0 1 0 9.4H11l6.3 8.1',
 } satisfies Record<string, string>
 
 export type IconName = keyof typeof PATHS

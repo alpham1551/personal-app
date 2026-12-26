@@ -15,8 +15,8 @@ vi.mock('../../data/settings', async (original) => {
 import { cardInitials, MyCard } from './MyCard'
 
 // Made-up name and links.
-const card = { display_name: 'Sample Person, MSc', title: 'Sample title', linkedin: 'https://www.linkedin.com/in/sample-name/', whatsapp: 'https://wa.me/40700000001', revolut: 'https://revolut.me/samplehandle' }
-const none = { display_name: null, title: null, linkedin: null, whatsapp: null, revolut: null }
+const card = { display_name: 'Sample Person, MSc', title: 'Sample title', linkedin: 'https://www.linkedin.com/in/sample-name/', whatsapp: 'https://wa.me/40700000001', revolut: 'https://revolut.me/samplehandle', photo: null }
+const none = { display_name: null, title: null, linkedin: null, whatsapp: null, revolut: null, photo: null }
 
 beforeEach(() => {
   peekCard.mockReset().mockReturnValue(null)
@@ -106,4 +106,14 @@ test('the search entry "Card details" opens the sheet with the saved values', as
 test('private info sits on My card, hidden behind a switch that starts off (20.12)', async () => {
   render(<MyCard />)
   expect(await screen.findByRole('switch', { name: /Private info/ })).toHaveAttribute('aria-checked', 'false')
+})
+
+test('26.12: a saved photo takes the place of the initials; each tab shows its app logo', async () => {
+  const photo = 'data:image/webp;base64,AAAA'
+  loadCard.mockResolvedValue({ ...card, photo })
+  render(<MyCard />)
+  await screen.findByRole('tab', { name: 'LinkedIn' })
+  expect(document.querySelector('img.card-me__mark')).toHaveAttribute('src', photo)
+  expect(screen.queryByText('SP')).toBeNull()
+  for (const t of screen.getAllByRole('tab')) expect(t.querySelector('svg')).not.toBeNull()
 })

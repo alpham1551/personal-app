@@ -21,12 +21,12 @@ test('26.12: Week, Month, Year in that order; opens on Week (Mon–Sun), the fir
   expect(cols('week')).toHaveLength(7)
 })
 
-test('overall: the bar is the share done, 90% is the target line; a filter: a full bar when done, a stub when not', () => {
+test('overall: the bar is the share done, 80% is the target line; a filter: a full bar when done, a stub when not', () => {
   show()
   const [sat, sun] = cols('week').slice(5)
   expect(sat).toHaveTextContent('60%')
-  expect(bar(sat).style.height).toBe('69px') // 60 of 90, line at 104 px
-  expect(bar(sun).style.height).toBe('116px')
+  expect(bar(sat).style.height).toBe('78px') // 60 of 80, line at 104 px
+  expect(bar(sun).style.height).toBe('126px') // stops at the top
   expect(screen.getByText('Target')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Filter'), { target: { value: 'x' } })
   expect(cols('week')[6]).toHaveTextContent('✓')

@@ -10,7 +10,7 @@ vi.mock('./supabase', async () => {
 const setOnline = (v: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => v })
 const load = () => import('./myCard')
 // Made-up links.
-const row = { display_name: 'Sample Person', title: 'Sample title', linkedin: 'https://linkedin.com/in/sample', whatsapp: 'https://wa.me/40700000001', revolut: 'https://revolut.me/sample' }
+const row = { display_name: 'Sample Person', title: 'Sample title', linkedin: 'https://linkedin.com/in/sample', whatsapp: 'https://wa.me/40700000001', revolut: 'https://revolut.me/sample', photo: null }
 
 beforeEach(() => { vi.resetModules(); localStorage.clear(); setOnline(true) })
 afterEach(() => fake.v?.reset())
@@ -66,4 +66,27 @@ test('the server refusing a save shows its words', async () => {
   const m = await load()
   fake.v.answer({ data: null, error: { message: 'value too long', code: '23514' } })
   await expect(m.saveCard(row)).rejects.toThrow('value too long')
+})
+
+test('26.12 photo: read and kept on the device; a save never sends it and never loses it, online or queued', async () => {
+  const m = await load()
+  const { photo: _, ...typed } = row
+  const photo = 'data:image/webp;base64,AAAA'
+  fake.v.answer({ data: { ...row, photo }, error: null })
+  expect((await m.loadCard()).photo).toBe(photo)
+  fake.v.answer({ data: null, error: null })
+  await m.saveCard({ ...typed, title: 'New title' })
+  const sent = fake.v.calls.map((c: any) => fake.v.op(c, 'upsert')).filter(Boolean)
+  expect(sent).toHaveLength(1)
+  expect(JSON.stringify(sent)).not.toContain('photo')
+  expect(m.peekCard()).toEqual({ ...row, title: 'New title', photo })
+  setOnline(false)
+  await m.saveCard({ ...typed, title: 'Offline title' })
+  expect(m.peekCard()).toEqual({ ...row, title: 'Offline title', photo })
+})
+
+test('26.12 photo: anything but an image in the row is ignored', async () => {
+  const m = await load()
+  fake.v.answer({ data: { ...row, photo: 'https://example.com/a.jpg' }, error: null })
+  expect((await m.loadCard()).photo).toBeNull()
 })

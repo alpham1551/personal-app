@@ -61,9 +61,9 @@ describe('Life energy model (F3)', () => {
     expect(e.items.find((i) => i.id === 'workout')!.state).not.toBe('done')
   })
 
-  test('zone (22.12): over 90% good, over 50% warn, else late; today is open until it passes 50%', () => {
-    expect([1, 0.91, 0.9, 0.51, 0.5, 0].map((s) => zoneOf(s, true))).toEqual(['good', 'good', 'warn', 'warn', 'late', 'late'])
-    expect([1, 0.9, 0.5, 0].map((s) => zoneOf(s, false))).toEqual(['good', 'warn', 'open', 'open'])
+  test('zone (26.12): 80% or more good, over 50% warn, else late; today is open until it passes 50%', () => {
+    expect([1, 0.8, 4 / 5, 0.79, 0.51, 0.5, 0].map((s) => zoneOf(s, true))).toEqual(['good', 'good', 'good', 'warn', 'warn', 'late', 'late'])
+    expect([1, 0.8, 0.79, 0.5, 0].map((s) => zoneOf(s, false))).toEqual(['good', 'good', 'warn', 'open', 'open'])
     // Late checks no longer decide: 1 of 7 done and the rest late is still open today, red once the day is over.
     const w = new Set([THU])
     expect(energyDay(EMPTY_DAY, THU, at(THU, '23:00'), w, DEFS).zone).toBe('open')
@@ -77,7 +77,7 @@ describe('Life energy model (F3)', () => {
     expect(e.items.map((i) => i.id)).toEqual(['sunlight', 'workout', 'recharge', 'parents', 'friend'])
     expect(e.share).toBe(1)
     expect(e.zone).toBe('good')
-    expect(pastEnergy({ ...day, movement: false }, '2026-12-19', new Set(), DEFS).zone).toBe('warn')
+    expect(pastEnergy({ ...day, movement: false }, '2026-12-19', new Set(), DEFS).zone).toBe('good')
   })
 
   test('a day before F3 with a logged workout also counts Workout done', () => {

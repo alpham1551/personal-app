@@ -64,9 +64,9 @@ export function allItems(defs: EnergyDef[]): EnergyDef[] {
   return defs.map((d, n) => ({ d, n })).sort((a, b) => a.d.deadline.localeCompare(b.d.deadline) || a.n - b.n).map(({ d }) => d)
 }
 
-/** 22.12: a day is judged by the share done: over 90% blue, over 50% yellow, the rest red once the day is over. */
+/** A day is judged by the share done: 80% or more blue (26.12; was over 90%), over 50% yellow, the rest red once the day is over. */
 export function zoneOf(share: number, finished: boolean): Zone {
-  if (share > 0.9) return 'good'
+  if (share >= 0.8) return 'good'
   if (share > 0.5) return 'warn'
   return finished ? 'late' : 'open'
 }
