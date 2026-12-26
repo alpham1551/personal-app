@@ -140,17 +140,20 @@ test('History (F4): filters, Month view, a day before F3 has no Shower square, t
   expect(screen.getByTestId('hist-day')).toHaveTextContent('Shower')
 })
 
-test('21.12: one history, no week strip; opens on the last 7 days, today last and live', async () => {
-  // Tue 22.12 → Wed 16 – Tue 22. 19.12: only friend ticked (old model, 1 of 5) → red.
-  await show(local('08:59', '2026-12-22'), {}, { '2026-12-19': { friend: true } }, [wo('2026-12-22')])
+test('26.12: one history, like Calories: opens on this week (Mon–Sun), bars with the share done, today listed under it', async () => {
+  // Tue 22.12 → Mon 21 – Sun 27.
+  await show(local('08:59', '2026-12-22'), {}, { '2026-12-21': { shower: true, meditation: true, sunlight: true, recharge: true, friend: true } }, [wo('2026-12-22')])
   expect(screen.queryByText(/This week/)).toBeNull()
+  expect(within(screen.getByRole('group', { name: 'View' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Week', 'Month', 'Year'])
   expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByTestId('hist-title')).toHaveTextContent('16–22 Dec 2026')
-  const cells = within(screen.getByTestId('hist-week')).getAllByRole('button')
-  expect(cells.map((c) => c.textContent)).toEqual(['W16', 'T17', 'F18', 'S19', 'S20', 'M21', 'T22'])
-  expect(cells[2]).toHaveAttribute('data-state', 'none') // Fri 18, before the first day
-  expect(cells[3]).toHaveAttribute('data-state', 'late') // Sat 19
-  expect(cells[6]).toHaveAttribute('data-state', 'open') // today, 1 of 7 so far
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('21–27 Dec 2026')
+  const cols = within(screen.getByTestId('hist-week')).getAllByRole('button')
+  expect(cols).toHaveLength(7)
+  await waitFor(() => expect(cols[0].textContent).toMatch(/^\d+%$/))
+  expect(cols[1]).toHaveAttribute('data-state', 'open') // today, 1 of 7 so far
+  expect(cols[1]).toHaveTextContent('14%')
+  expect(cols[2]).toBeDisabled() // tomorrow
+  expect(screen.getByTestId('hist-day')).toHaveTextContent('Tue 22 Dec 2026 · 14% done · now')
 })
 
 test('offline tick says so; server error shown verbatim and the tick undone', async () => {
@@ -327,6 +330,5 @@ test('a text drag that ends on the backdrop does not close the pop-up; a tap on 
 test('History rest-day line uses the renamed Workout title', async () => {
   itemRows.v = [{ id: 'workout', title: 'Training', label: 'Training', icon: 'dumbbell', deadline: '17:00', added_on: THU, removed_on: null }]
   await show(local('08:59'), {}, {}, [wo('2026-12-23')])
-  fireEvent.click(screen.getByTestId('hist-week').querySelector(`[data-day="${THU}"]`) as HTMLElement)
   expect(screen.getByTestId('hist-day')).toHaveTextContent('Training · rest day')
 })

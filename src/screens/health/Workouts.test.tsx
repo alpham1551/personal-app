@@ -111,6 +111,9 @@ test('History grid replaces Progress: filter = All workouts + each exercise; lis
   expect(screen.getByText('Past workouts')).toBeInTheDocument()
   const filter = screen.getByLabelText('Filter') as HTMLSelectElement
   expect([...filter.options].map((o) => o.textContent)).toEqual(['All workouts', 'Pushups', 'Curl'])
+  expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true') // 26.12: every history opens on Week
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('21–27 Dec 2026')
+  fireEvent.click(screen.getByRole('button', { name: 'Month' }))
   const day = (n: number) => screen.getByTestId('hist-month').querySelector(`[data-day="2026-12-${n}"]`) as HTMLElement
   expect(day(21)).toHaveAttribute('data-state', 'done')
   expect(day(22)).toHaveAttribute('data-state', 'done') // a run counts as a workout

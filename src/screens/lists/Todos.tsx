@@ -13,7 +13,6 @@ import { Checkbox } from '../../ui/Checkbox'
 import { Icon, type IconName } from '../../ui/icons'
 import { Ring } from '../../ui/Ring'
 import { ListLookSheet } from './ListLookSheet'
-import { TodoKindPicker } from './TodoKindPicker'
 import { Groceries } from './Groceries'
 import { loadGroceries, peekGroceries } from '../../data/groceries'
 import { TodoSheet } from './TodoSheet'
@@ -52,12 +51,10 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const [moved, setMoved] = useState(false)
   useEffect(() => { if (filter !== initial) setMoved(true) }, [filter])
   const [q, setQ] = useState('')
-  const [asking, setAsking] = useState<string | null>(null) // a typed title waiting for its category
   const [toast, setToast] = useState('')
   const [editing, setEditing] = useState<Todo | null>(null)
   const [found, setFound] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
-  const barRef = useRef<HTMLFormElement>(null)
   /** Set when the sheet closes: the to-do to focus after the next render ('' = none; null = nothing to do). */
   const refocus = useRef<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -185,7 +182,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   }
 
   /**
-   * Enter / Go on the keyboard (the bar is a form, so Android keyboards submit it too): ask what it is.
+   * Enter / Go on the keyboard (the bar is a form, so Android keyboards submit it too): saved in the list on screen (26.12, was: ask which list).
    * The text is read from the field itself, in case the last keystroke has not reached state.
    */
   function onEnter() {
@@ -193,25 +190,19 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
     if (!title) return
     setError('')
     if (title.length > 200) { setError('Title: 1 to 200 characters'); return }
-    setAsking(title)
-  }
-  function closeAsk() {
-    setAsking(null)
-    setTimeout(() => addRef.current?.focus(), 0)
+    void add(title, filter as TodoCategory) // Groceries has its own bar
   }
 
   /**
-   * One tap on a category saves it. A task gets no date here; tap the row to add one.
+   * A task gets no date here; tap the row to add one.
    * A partner-list item links to the one Partner friend, if there is exactly one.
    */
   async function add(title: string, cat: TodoCategory) {
-    setAsking(null)
     const t: Todo = withPartner({
       id: crypto.randomUUID(), title, category: cat, due: null, done: false, done_at: null, created_at: now.toISOString(), friend_id: null,
     }, peekFriends() ?? friends)
     setTodos((list) => [t, ...(list ?? [])])
     setQ('')
-    setFilter(cat) // 21.12: show the list it went to, so it never vanishes from view
     try {
       await queueSave(t)
       say(`Added to ${looks.heading[cat]}`)
@@ -297,8 +288,8 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
         <Groceries params={initial === 'Groceries' && !moved ? params : {}} onHero={noHero} slot={chips} />
       ) : (<>
       <div class="todos__add">
-        <form ref={barRef} class="todos__bar" onSubmit={(e) => { e.preventDefault(); onEnter() }}>
-          <input ref={addRef} value={q} aria-label="Add a to-do" placeholder={looks.renamed ? 'Add something, press Enter' : 'Task, conversation or recommendation'} maxLength={200}
+        <form class="todos__bar" onSubmit={(e) => { e.preventDefault(); onEnter() }}>
+          <input ref={addRef} value={q} aria-label="Add a to-do" placeholder={`Add to ${NAME[filter]}`} maxLength={200}
             enterKeyHint="enter" autoComplete="off"
             onInput={(e) => { setQ((e.target as HTMLInputElement).value); setToast('') }} />
         </form>
@@ -364,9 +355,6 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
       {toast && !undoLine && <p class="todos__toast" role="status">{toast}</p>}
       {undoLine}
 
-      {asking && (
-        <TodoKindPicker name={asking} anchor={barRef} onPick={(c) => void add(asking, c)} onClose={closeAsk} />
-      )}
       {editing && (
         <TodoSheet todo={editing} now={nowProp} onClose={closeSheet}
           onSaved={(t) => { replace(t); closeSheet() }}

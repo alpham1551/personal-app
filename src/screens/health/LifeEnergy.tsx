@@ -10,7 +10,8 @@ import { useHold } from '../../ui/useHold'
 import { Icon } from '../../ui/icons'
 import { Ring } from '../../ui/Ring'
 import { SectionLabel } from '../../ui/SectionLabel'
-import { HistoryGrid, longDate, type CellState } from '../../ui/HistoryGrid'
+import { longDate, type CellState } from '../../ui/HistoryChart'
+import { HistoryGrid } from '../../ui/HistoryGrid'
 import { daysOf, last7 } from '../../ui/historyPeriod'
 import { iconOf } from '../../health/checkIcons'
 import { ENERGY_ITEMS_CHANGED, listItems, peekItems } from '../../data/energyItems'
@@ -69,7 +70,7 @@ function useHistory(): [History, (from: string, to: string) => void, string] {
 export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
   const now = useNow(nowProp)
   const today = bucharestDate(now)
-  // The history opens on the last 7 days, so those are painted from the saved copy at once.
+  // The history opens on this week (Mon–Sun); the last 7 days always cover it, so it is painted from the saved copy at once.
   const week = daysOf(last7(today))
   const saved = useSaved<{ day: DayChecks; history: Record<string, DayChecks> }>(
     () => {
@@ -190,7 +191,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
 
       <SectionLabel text="History" />
       {histError && <p class="alert" role="alert">{histError}</p>}
-      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} detail={detail} onRange={loadRange} recent />
+      <HistoryGrid today={today} first={HISTORY_START} filters={filtersOf(items)} cell={cell} share={(d) => dayOf(d)?.share ?? 0} detail={detail} onRange={loadRange} />
 
       <Patterns today={today} items={items} />
     </div>

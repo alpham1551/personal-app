@@ -72,31 +72,6 @@
 /* 20.12: the number of items a filter holds, quieter than its name. */
 .todo-seg__btn .count, .groc-toggle .count { font-weight: 500; opacity: .62; }
 
-/* 21.12: "What is it?" drops down under the add bar (was a bottom sheet). Rows after Apple Health:
-   a round colour tile with a white glyph, the name, a quiet chevron. */
-.kind { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .5); animation: fade .16s ease both; }
-.kind__panel {
-  position: absolute; left: 16px; right: 16px; top: 30%; max-width: 560px; margin: 0 auto;
-  background: #16181B; border-radius: 22px; padding: 14px 10px 10px;
-  box-shadow: inset 0 0 0 1px #2C3038, inset 0 1px 0 rgba(255,255,255,.06), 0 18px 48px rgba(0,0,0,.6);
-  animation: kind-in .22s var(--ease, ease) both; transform-origin: top center;
-}
-@keyframes kind-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
-.kind__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 0 8px; }
-.kind__title { margin: 0; font: 600 13px/1 Geist, sans-serif; letter-spacing: 0; color: #9BA3AF; }
-.kind__cancel { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #2F8CFF; font: 600 15px Geist, sans-serif; cursor: pointer; }
-.kind__name { margin: 0 8px 10px; font: 700 20px/1.2 Geist, sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.kind__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.kind__opt {
-  display: grid; place-items: center; width: 100%; min-height: 76px; padding: 0;
-  border: 0; border-radius: 16px; background: #202328; color: #FFFFFF; cursor: pointer;
-  font: 600 17px Geist, sans-serif; letter-spacing: -0.01em;
-  transition: transform .12s var(--ease, ease), background-color .12s;
-}
-.kind__opt:active { transform: scale(.98); background: #2C3038; }
-.kind__opt:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
-.kind__tile { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--kind); }
-
 /* Edit sheet: the list as three icon buttons (21.12). Off = grey tile, on = the list's colour with a white ring. */
 .todo-kinds { display: flex; gap: 12px; }
 .todo-kind {

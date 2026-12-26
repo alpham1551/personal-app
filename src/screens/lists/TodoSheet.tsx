@@ -6,8 +6,10 @@ import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/setting
 import { FRIENDS_CHANGED, listFriends, peekFriends } from '../../data/friends'
 import { useSaved } from '../../data/useSaved'
 import { Icon } from '../../ui/icons'
-import { KIND_COLOR } from './TodoKindPicker'
 import { bucharestDate } from '../../health/measure'
+
+/** Health-style colour per list: a round tile with a white glyph (21.12). */
+const KIND_COLOR: Record<TodoCategory, string> = { Task: '#1666E0', Partner: '#E0245E', Recommendation: '#E07A0B' }
 
 type Props = { todo: Todo; now?: Date; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
 

@@ -144,10 +144,10 @@ test('server error shown verbatim', async () => {
 
 test('21.12 history opens on Week (Mon–Sun): blue under, yellow over, grey no meals', async () => {
   await openSheet()
-  expect(screen.getByTestId('cal-hist-title')).toHaveTextContent('14–20 Dec 2026')
-  const bars = await screen.findByTestId('cal-history')
-  await waitFor(() => expect(within(bars).getAllByTestId('cal-bar')[3]).toHaveAttribute('data-state', 'warn')) // Thu 17: 2,500
-  const all = within(bars).getAllByTestId('cal-bar')
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('14–20 Dec 2026')
+  const bars = await screen.findByTestId('hist-week')
+  await waitFor(() => expect(within(bars).getAllByTestId('hist-bar')[3]).toHaveAttribute('data-state', 'warn')) // Thu 17: 2,500
+  const all = within(bars).getAllByTestId('hist-bar')
   expect(all).toHaveLength(7)
   expect(all[5]).toHaveAttribute('data-state', 'good') // Sat 19 (today): 1,560
   expect(all[0]).toHaveAttribute('data-state', 'none') // Mon 14: nothing
@@ -158,12 +158,12 @@ test('21.12 history opens on Week (Mon–Sun): blue under, yellow over, grey no 
 test('21.12 history: Month has one bar per day, Year one square per day', async () => {
   await openSheet()
   fireEvent.click(screen.getByRole('button', { name: 'Month' }))
-  expect(screen.getByTestId('cal-hist-title')).toHaveTextContent('December 2026')
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('December 2026')
   await waitFor(() => expect(dayTotals).toHaveBeenLastCalledWith('2026-12-01', '2026-12-31'))
-  expect(within(screen.getByTestId('cal-history')).getAllByTestId('cal-bar')).toHaveLength(31)
+  expect(within(screen.getByTestId('hist-month')).getAllByTestId('hist-bar')).toHaveLength(31)
   fireEvent.click(screen.getByRole('button', { name: 'Year' }))
   await waitFor(() => expect(dayTotals).toHaveBeenLastCalledWith('2026-01-01', '2026-12-31'))
-  const year = screen.getByTestId('cal-year')
+  const year = screen.getByTestId('hist-year')
   expect(year.querySelectorAll('[data-day]')).toHaveLength(365)
   await waitFor(() => expect(year.querySelector('[data-day="2026-12-17"]')).toHaveAttribute('data-state', 'warn'))
 })
@@ -173,7 +173,7 @@ test('21.12 history: ◀ stops at the first month with a meal', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Month' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Previous' })).not.toBeDisabled())
   fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
-  expect(screen.getByTestId('cal-hist-title')).toHaveTextContent('November 2026')
+  expect(screen.getByTestId('hist-title')).toHaveTextContent('November 2026')
   expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Next' })).not.toBeDisabled()
 })
@@ -228,7 +228,7 @@ test('21.12: a square in Year shows that day too; days after today do nothing', 
   listMeals.mockImplementation((d: string) => Promise.resolve(d === '2026-12-17' ? [thu] : meals))
   await openSheet()
   fireEvent.click(screen.getByRole('button', { name: 'Year' }))
-  const cell = (d: string) => screen.getByTestId('cal-year').querySelector(`[data-day="${d}"]`)!
+  const cell = (d: string) => screen.getByTestId('hist-year').querySelector(`[data-day="${d}"]`)!
   await waitFor(() => { fireEvent.click(cell('2026-12-25')); expect(screen.getByTestId('cal-day')).toHaveTextContent('Today') })
   fireEvent.click(cell('2026-12-17'))
   expect(await screen.findByText('Test dinner')).toBeInTheDocument()
@@ -375,7 +375,7 @@ test('the target is changed from the pop-up: today moves, earlier days keep thei
   expect(await screen.findByText('1,560 of 1,500 kcal')).toBeInTheDocument()
   expect(screen.getByText('Target saved, from today on')).toBeInTheDocument()
   expect(screen.getByText('Under target')).toBeInTheDocument()
-  expect(screen.getAllByTestId('cal-step').map((e) => e.style.bottom)).toEqual(['104px', '104px', '104px', '104px', '104px', '74px', '74px'])
+  expect(screen.getAllByTestId('hist-step').map((e) => e.style.bottom)).toEqual(['104px', '104px', '104px', '104px', '104px', '74px', '74px'])
   fireEvent.click(screen.getByRole('button', { name: /^Thu 17 Dec 2026/ }))
   expect(await screen.findByText(/ of 2,100 kcal$/)).toBeInTheDocument()
 })

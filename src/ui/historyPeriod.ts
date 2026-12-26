@@ -20,7 +20,7 @@ export function period(view: HistoryView, anchor: string): Period {
   return span(addDays(anchor, -weekdayIdx(anchor)))
 }
 
-/** The 7 days that end on `end`, whatever its weekday (21.12: Life energy's Week view). */
+/** The 7 days that end on `end`, whatever its weekday. */
 export const last7 = (end: string): Period => span(addDays(end, -6))
 
 /** 7 days from `start`, with their title. */

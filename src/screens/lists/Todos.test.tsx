@@ -77,9 +77,6 @@ const inList = (title: string) => screen.queryAllByText(title).some((el) => !el.
 const type = (v: string) => fireEvent.input(addInput(), { target: { value: v } })
 /** The add bar is a form: the keyboard's Enter / Go submits it (Android keyboards may send no Enter key event). */
 const enter = () => fireEvent.submit(addInput().closest('form') as HTMLFormElement)
-const pick = (kind: 'Task' | 'Recommendation' | 'Test Partner conversations') =>
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'What is it?' })).getByRole('button', { name: kind }))
-
 test('3 categories: Tasks, partner list (label from settings), Recommendations; every filter shows its count', async () => {
   await show()
   const rings = screen.getByTestId('todo-rings')
@@ -106,55 +103,43 @@ test('all ticked: the list says so and points to the archive; no to-dos total on
   expect(document.querySelector('.groc-head')).toBeNull()
 })
 
-test('type, Enter, then one tap on Task / Recommendation saves it; no category or date while typing (20.12 round 4)', async () => {
+test('26.12: Enter saves straight into the open list, with no question; the bar stays ready for the next one', async () => {
   await show()
+  expect(addInput()).toHaveAttribute('placeholder', 'Add to Tasks')
+  addInput().focus()
   type('  Test   plumber ')
-  expect(screen.queryByRole('group', { name: 'Goes to' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Tomorrow' })).toBeNull()
-  expect(screen.queryByRole('button', { name: /send|^add$/i })).toBeNull()
   enter()
-  const dialog = screen.getByRole('dialog', { name: 'What is it?' })
-  expect(within(dialog).getByText('Test plumber')).toBeInTheDocument()
-  // 21.12: icons only; the list name is the button's label (screen readers, tooltip), no visible text.
-  const opts = within(dialog).getAllByRole('button').slice(1)
-  expect(opts.map((b) => b.getAttribute('aria-label'))).toEqual(['Task', 'Test Partner conversations', 'Recommendation'])
-  expect(opts.map((b) => b.textContent)).toEqual(['', '', ''])
-  expect(saveTodo).not.toHaveBeenCalled()
-  pick('Task')
+  expect(screen.queryByRole('dialog')).toBeNull()
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
   const t = saveTodo.mock.calls[0][0]
   expect(t).toMatchObject({ title: 'Test plumber', category: 'Task', due: null, done: false, done_at: null })
   expect(t.id).toMatch(/^[0-9a-f-]{36}$/)
-  expect(screen.queryByRole('dialog')).toBeNull()
   expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Tasks$/)
   expect(addInput().value).toBe('')
+  expect(document.activeElement).toBe(addInput())
+  showList('Recommendations')
+  expect(addInput()).toHaveAttribute('placeholder', 'Add to Recommendations')
   type('Film B')
   enter()
-  pick('Recommendation')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(2))
   expect(saveTodo.mock.calls[1][0]).toMatchObject({ title: 'Film B', category: 'Recommendation', due: null })
-  // 21.12: the screen moves to the list it went to, so it never vanishes from view.
   expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /^Recommendations/ })).toHaveAttribute('aria-pressed', 'true')
   expect(within(screen.getByRole('heading', { name: 'Recommendations' }).closest('section') as HTMLElement).getByText('Film B')).toBeInTheDocument()
 })
 
-test('Enter on an empty bar asks nothing; Escape cancels and keeps the text; nothing saved', async () => {
+test('Enter on an empty bar saves nothing', async () => {
   await show()
+  type('   ')
   enter()
-  expect(screen.queryByRole('dialog')).toBeNull()
-  type('Test visa')
-  enter()
-  fireEvent.keyDown(document, { key: 'Escape' })
-  expect(screen.queryByRole('dialog')).toBeNull()
   expect(saveTodo).not.toHaveBeenCalled()
-  expect(addInput().value).toBe('Test visa')
 })
 
 test('Enter reads the field itself, even when the last keystroke has not reached the screen yet', async () => {
   await show()
   addInput().value = 'Test visa' // no input event: like an Android keyboard still composing the word
   enter()
-  expect(within(screen.getByRole('dialog', { name: 'What is it?' })).getByText('Test visa')).toBeInTheDocument()
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test visa', category: 'Task' })))
+  await waitFor(() => expect(addInput().value).toBe(''))
 })
 
 test('the checkbox ticks it off without opening the sheet: the row leaves the list at once, Undo puts it back (20.12)', async () => {
@@ -470,17 +455,6 @@ test('F7 swipe a to-do: Trash deletes it, Undo saves it back; Edit opens its she
   expect(screen.getByRole('dialog')).toBeInTheDocument()
 })
 
-test('a held-down Enter does not pick the first choice by key repeat', async () => {
-  await show()
-  type('Test visa')
-  enter()
-  const first = within(screen.getByRole('dialog', { name: 'What is it?' })).getByRole('button', { name: 'Task' })
-  const ev = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })
-  first.dispatchEvent(ev)
-  expect(ev.defaultPrevented).toBe(true)
-  expect(saveTodo).not.toHaveBeenCalled()
-})
-
 // --- Partner list; made-up people and label ---
 
 const PARTNER_F = { ...FRIEND, id: 'f0000000-0000-4000-8000-000000000002', name: 'Test Elena Lup', circle: 'Partner' }
@@ -503,9 +477,9 @@ test('a new partner-list item links to the one Partner friend', async () => {
   await show()
   await waitFor(() => expect(listFriends).toHaveBeenCalled())
   await act(async () => {})
+  showList('Test Partner')
   type('Test where to live')
   enter()
-  pick('Test Partner conversations')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
   expect(saveTodo.mock.calls[0][0]).toMatchObject({ title: 'Test where to live', category: 'Partner', due: null, friend_id: PARTNER_F.id })
   expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Test Partner conversations$/)
@@ -516,9 +490,9 @@ test('the device copy of friends is used first for the partner link', async () =
   peekFriends.mockReturnValue([PARTNER_F])
   listFriends.mockReturnValue(new Promise(() => {}))
   await show()
+  showList('Test Partner')
   type('Test holiday')
   enter()
-  pick('Test Partner conversations')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
   expect(saveTodo.mock.calls[0][0].friend_id).toBe(PARTNER_F.id)
 })
@@ -528,14 +502,14 @@ test('no link when there is no Partner or more than one; other categories never 
   await show()
   await waitFor(() => expect(listFriends).toHaveBeenCalled())
   await act(async () => {})
+  showList('Test Partner')
   type('Test topic')
   enter()
-  pick('Test Partner conversations')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
   expect(saveTodo.mock.calls[0][0]).toMatchObject({ category: 'Partner', friend_id: null })
+  showList('Recommendations')
   type('Test film')
   enter()
-  pick('Recommendation')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(2))
   expect(saveTodo.mock.calls[1][0].friend_id).toBeNull()
 })
@@ -585,15 +559,14 @@ test('edit sheet: a mis-tap on the partner list is taken back when switching awa
   await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'soon', category: 'Recommendation', friend_id: PARTNER_F.id })))
 })
 
-test('the add bar names conversations too; a partner typed in another case still links (review 20.12)', async () => {
+test('a partner typed in another case still links (review 20.12)', async () => {
   listFriends.mockResolvedValue([FRIEND, { ...PARTNER_F, circle: ' partner ' }])
   await show()
-  expect(addInput()).toHaveAttribute('placeholder', 'Task, conversation or recommendation')
   await waitFor(() => expect(listFriends).toHaveBeenCalled())
   await act(async () => {})
+  showList('Test Partner')
   type('Test question')
   enter()
-  pick('Test Partner conversations')
   await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
   expect(saveTodo.mock.calls[0][0]).toMatchObject({ category: 'Partner', friend_id: PARTNER_F.id })
 })
