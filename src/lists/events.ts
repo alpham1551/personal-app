@@ -1,4 +1,4 @@
-/** Fired on window after any grocery or to-do save, so badges and Today refresh. */
+/** Fired on window after any grocery or to-do save, so Today refreshes. */
 export const LISTS_CHANGED = 'lists:changed'
 
 export function listsChanged(): void {

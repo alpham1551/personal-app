@@ -33,7 +33,7 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 
 .tabs, .seg3 { border-radius: var(--r-ctl); }
 .tabs__tab, .seg3 button { border-radius: 10px; transition: background-color .2s, color .2s; }
-.fr-chip, .todo-chip, .bottom-bar__badge { border-radius: var(--r-pill); }
+.fr-chip, .todo-chip { border-radius: var(--r-pill); }
 .icon-box { border-radius: 50%; width: 40px; height: 40px; background: #202328; }
 .sheet__close, .hist__arrow { border-radius: 50%; }
 .cal-card__track, .cal-card__fill, .goal__track, .goal__fill, .wo-prog, .wo-prog__fill { border-radius: var(--r-pill); }
@@ -75,7 +75,6 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 .bottom-bar__blob { position: absolute; bottom: 8px; width: 48px; height: 48px; border-radius: 99px; background: #1666E0; pointer-events: none; } /* moved by NavBlob */
 .bottom-bar__link svg { position: relative; z-index: 1; }
 .bottom-bar__link.is-current { background: transparent; }
-.bottom-bar__badge { z-index: 2; top: 2px; right: calc(50% - 26px); box-shadow: 0 0 0 2px #16181B; }
 
 /* ---- Today and Health: calories dock into the console, right above the buttons (22.12) ------ */
 .cal-dock { position: fixed; z-index: 11; left: 18px; right: 18px; bottom: calc(12px + 64px + env(safe-area-inset-bottom)); }

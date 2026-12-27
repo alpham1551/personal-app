@@ -189,7 +189,7 @@ export function deleteTodo(id: string): Promise<'saved' | 'queued'> {
   return saveOp({ op: 'delete', id })
 }
 
-/** Open to-dos due within 7 days, late included (part of the Lists badge, D8). */
+/** Open to-dos due within 7 days, late included. */
 export async function todoBadge(today: string): Promise<number> {
   return dueWithin7(await listTodos(), today).length
 }
