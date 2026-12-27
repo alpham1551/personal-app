@@ -154,19 +154,20 @@ test('22.12: one plain list of the open checks: no big first card, no "Then"; ne
   expect(rows.some((a) => /kcal left|measurements/.test(a.textContent!))).toBe(false)
 })
 
-test('26.12 Hobbies on Today opens the Hobbies tab instead of a tick box, shows how many, and leaves once all are done', async () => {
-  hobbyRows.v = ['h1', 'h2'].map((id) => ({ id, title: id, icon: 'star', added_on: '2026-12-01', removed_on: null, created_at: id }))
-  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true })
-  const { unmount } = render(<Today now={local('14:20')} />)
+test('27.12 Hobbies on Today opens the Hobbies tab instead of a tick box, shows how many, and leaves from 40% practised', async () => {
+  const ids = ['h1', 'h2', 'h3', 'h4', 'h5']
+  hobbyRows.v = ids.map((id) => ({ id, title: id, icon: 'star', added_on: '2026-12-01', removed_on: null, created_at: id }))
+  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true }) // 1 of 5 = 20%
+  const first = render(<Today now={local('14:20')} />)
   const link = await screen.findByRole('link', { name: /Hobbies/ })
   expect(link).toHaveAttribute('href', '#/health/hobbies')
-  expect(link).toHaveTextContent('1 of 2 · by 19:15')
+  expect(link).toHaveTextContent('1 of 5')
   expect(screen.queryByRole('button', { name: 'Mark Hobbies done' })).toBeNull()
-  unmount()
-  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true, h2: true })
+  first.unmount()
+  getDay.mockResolvedValue({ ...EMPTY_DAY, h1: true, h2: true }) // 2 of 5 = 40%
   render(<Today now={local('14:20')} />)
   await screen.findByTestId('checks-list')
-  expect(screen.queryByRole('link', { name: /Hobbies/ })).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('link', { name: /Hobbies/ })).toBeNull())
 })
 
 test('Today title matches the other screens: white word, blue cursor', async () => {

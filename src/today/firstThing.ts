@@ -14,6 +14,7 @@ export const AUTO_HREF: Record<AutoKind, string> = { workout: '#/health/workouts
  * first, then in the Life energy order (by time since 20.12: the user's items, earliest first). Workout and Hobbies have no tick box: they open their Health tab. The workout
  * is required, so its row shows EVERY day until a workout is logged, due at its time, even on a rest day
  * of the 2-day rule (Life energy's score still leaves rest days out).
+ * Hobbies leaves this list from 40% practised (27.12); Life energy still counts that as half.
  * Calories, Lists and Measurements have their own cards below, in the ring order.
  */
 export function todos(i: TodoInput): Todo[] {
@@ -21,7 +22,7 @@ export function todos(i: TodoInput): Todo[] {
   return e.items
     .map((it) => it.state === 'rest' ? { ...it, state: timedStatus(false, i.dayIso, it.deadline, i.now) } : it)
     .map((it, n) => ({ it, n }))
-    .filter(({ it }) => it.state !== 'done')
+    .filter(({ it }) => it.state !== 'done' && !(it.auto === 'hobbies' && it.part > 0))
     .sort((a, b) => Number(b.it.state === 'late') - Number(a.it.state === 'late') || a.n - b.n)
     .map(({ it }) => ({
       kind: it.id, title: it.title, icon: it.icon, due: bucharestTime(i.dayIso, it.deadline), late: it.state === 'late',
