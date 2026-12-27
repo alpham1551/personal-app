@@ -1,5 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: #0B0C0C; color: #FFFFFF; }
+html { scrollbar-gutter: stable; } /* 27.12: desktop: a list long enough to scroll must not narrow the page and move the bottom bar */
 body { font-family: Geist, system-ui, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; min-height: 100dvh; }
 h1, h2, h3 { font-family: Geist, sans-serif; font-weight: 700; letter-spacing: -0.03em; }
 a { color: inherit; }
