@@ -14,7 +14,7 @@ import { LISTS_CHANGED } from '../../lists/events'
 import type { Item } from '../../lists/groceries'
 import { LIST_KINDS, LIST_TAB } from '../../lists/kinds'
 import { leftPerList, listsSummary } from '../../lists/summary'
-import { daysBetween, longDay, shortDay, withDeadline } from '../../lists/todos'
+import { daysBetween, longDay, shortDay, todoStatus, withDeadline } from '../../lists/todos'
 import { listWeeks, peekWeeks, type Week } from '../../data/measurements'
 import { energyDay, type CheckId } from '../../health/checks'
 import { bucharestDate, currentWeek, MEASURE_KEYS, measureStart, type Measures } from '../../health/measure'
@@ -191,8 +191,8 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
             <SectionLabel text="Deadlines" />
             <div class="next7" data-testid="deadlines">
               {deadlines.map((t) => (
-                // 21.12: every task with a deadline is a yellow card, red once late. Birthdays get a cake, special dates a heart (20.12).
-                <a key={t.id} class={`next7__row next7__row--${t.due! < today ? 'late' : 'soon'}`} href={`#/lists/todos?item=${t.id}`}>
+                // 21.12: every to-do with a deadline is a card. 27.12: same colours as on Lists (late red, today yellow, later blue). Birthdays get a cake, special dates a heart (20.12).
+                <a key={t.id} class={`next7__row next7__row--${todoStatus(t, today)}`} href={`#/lists/todos?item=${t.id}`}>
                   <span class="icon-box"><Icon name={isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : 'lists'} size={20} /></span>
                   <span class="next7__title">{t.title}</span>
                   <span class="next7__due">{deadlineChip(t, today)}</span>

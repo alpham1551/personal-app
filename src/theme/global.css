@@ -271,7 +271,8 @@ a { color: inherit; }
 .next7 { display: flex; flex-direction: column; gap: 8px; }
 .next7__row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; background: #16181B; color: #FFFFFF; text-decoration: none; }
 .next7__row--late { background: #C42B33; }
-.next7__row--soon { background: #FFC83D; color: #0B0C0C; }
+.next7__row--today { background: #FFC83D; color: #0B0C0C; }
+.next7__row--later { background: #1666E0; }
 .next7__row:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .next7__title { flex: 1; font-size: 15px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .next7__due { flex: none; font: 700 16px Geist, sans-serif; }

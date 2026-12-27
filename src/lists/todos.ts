@@ -43,16 +43,16 @@ export function longDay(iso: string): string {
   return `${shortDay(iso)} ${MON[new Date(toUtc(iso)).getUTCMonth()]} ${iso.slice(0, 4)}`
 }
 
-export type TodoStatus = 'done' | 'late' | 'soon' | 'calm'
+export type TodoStatus = 'done' | 'late' | 'today' | 'later' | 'calm'
 
-/** late = open and due before today; soon = open and due today..today+3; else calm. */
+/** Colour of an open to-do (27.12): late = red, due today = yellow, tomorrow or later = blue, no date = calm (dark). */
 export function todoStatus(t: Todo, today: string): TodoStatus {
   if (t.done) return 'done'
   const due = t.due
   if (!due) return 'calm'
   const n = daysBetween(today, due)
   if (n < 0) return 'late'
-  return n <= 3 ? 'soon' : 'calm'
+  return n === 0 ? 'today' : 'later'
 }
 
 export function dueChip(t: Todo, today: string): string {

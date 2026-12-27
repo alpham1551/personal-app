@@ -91,7 +91,7 @@ test('Today runs the weekly grocery auto-add', async () => {
   expect(runAutoAdd).toHaveBeenCalledWith(local('14:20'))
 })
 
-test('21.12 Deadlines: every open task with a date, late first (red), the rest yellow, however far', async () => {
+test('21.12 Deadlines: every open task with a date, late first (red), today yellow, later blue (27.12), however far', async () => {
   listTodos.mockResolvedValue([
     task('soon', 'Test call', '2026-12-22'),
     task('far', 'Test dentist', '2027-01-22'),
@@ -109,7 +109,8 @@ test('21.12 Deadlines: every open task with a date, late first (red), the rest y
   ])
   expect(rows[0]).toHaveAttribute('href', '#/lists/todos?item=late')
   expect(rows[0]).toHaveClass('next7__row--late')
-  for (const r of rows.slice(1)) expect(r).toHaveClass('next7__row--soon')
+  expect(rows[1]).toHaveClass('next7__row--today')
+  for (const r of rows.slice(2)) expect(r).toHaveClass('next7__row--later')
 })
 
 test('21.12 Lists: what is left in each list, a tap opens it; no dates = no Deadlines section', async () => {

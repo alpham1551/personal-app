@@ -362,12 +362,18 @@ test('27.12: a dated Recommendation shows its date and can be late, as on Tasks'
   expect(row('Film old date')).toHaveTextContent('2d late')
 })
 
-test('late task card is red, due in 2 days is yellow', async () => {
+test('27.12: late card is red, due today yellow, tomorrow or later blue, no date dark', async () => {
   await show()
   expect(row('Test form')).toHaveAttribute('data-status', 'late')
   expect(row('Test form')).toHaveTextContent('2d late')
-  expect(row('Test call')).toHaveAttribute('data-status', 'soon')
-  expect(row('Test dentist')).toHaveAttribute('data-status', 'calm')
+  expect(row('Test call')).toHaveAttribute('data-status', 'later')
+  expect(row('Test dentist')).toHaveAttribute('data-status', 'later')
+  type('Test now today')
+  enter()
+  expect(row('Test now')).toHaveAttribute('data-status', 'today')
+  type('Test undated')
+  enter()
+  expect(row('Test undated')).toHaveAttribute('data-status', 'calm')
   expect(inList('Book A')).toBe(false) // ticked: in the archive
 })
 

@@ -39,14 +39,14 @@ test('partner list: own group after Tasks, counted "N to go" like Recommendation
   expect(dueWithin7(list, TODAY).map((t) => t.id)).toEqual(['gdue'])
 })
 
-test('status and chips around today (late, today, in 3d soon, in 4d calm)', () => {
+test('status and chips around today (late, today, today yellow, any later day blue)', () => {
   const late = todo({ due: '2026-12-17' })
   const today = todo({ due: TODAY })
   const in3 = todo({ due: '2026-12-22' })
   const in4 = todo({ due: '2026-12-23' })
   const none = todo({})
   const done = todo({ due: '2026-12-17', done: true, done_at: '2026-12-18T09:00:00.000Z' })
-  expect([late, today, in3, in4, none, done].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'soon', 'soon', 'calm', 'calm', 'done'])
+  expect([late, today, in3, in4, none, done].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'today', 'later', 'later', 'calm', 'done'])
   expect([late, today, in3, in4, none, done].map((t) => dueChip(t, TODAY))).toEqual(['2d late', 'Today', 'in 3d', 'in 4d', '', 'Done'])
 })
 
@@ -56,10 +56,10 @@ test('day labels', () => {
   expect(longDay('2027-01-01')).toBe('Fri 1 Jan 2027')
 })
 
-test('27.12: every list can carry a date, so a Partner / Recommendation row can be late or soon', () => {
+test('27.12: every list can carry a date, so a Partner / Recommendation row can be late or due today', () => {
   const gf = todo({ category: 'Partner', due: '2026-12-17' })
   const rec = todo({ category: 'Recommendation', due: TODAY })
-  expect([gf, rec].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'soon'])
+  expect([gf, rec].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'today'])
   expect([gf, rec].map((t) => dueChip(t, TODAY))).toEqual(['2d late', 'Today'])
 })
 

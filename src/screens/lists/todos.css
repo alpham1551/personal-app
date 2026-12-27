@@ -54,7 +54,8 @@
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .todo-row--late { background: #C42B33; }
-.todo-row--soon { background: #FFC83D; color: #0B0C0C; }
+.todo-row--today { background: #FFC83D; color: #0B0C0C; }
+.todo-row--later { background: #1666E0; }
 .todo-row.is-found { outline: 3px solid #2F8CFF; outline-offset: 2px; }
 .todo-row__body {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 0; border: 0;
