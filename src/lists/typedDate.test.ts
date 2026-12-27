@@ -43,12 +43,14 @@ test('a phrase the user kept as text is left alone, whole', () => {
 })
 
 test('a half-typed last word suggests the date', () => {
-  const s = (t: string) => suggestDates(t, TODAY).map((h) => [h.iso, withoutDate(t, h)])
-  expect(s('Call tom')).toEqual([['2026-12-20', 'Call']])
-  expect(s('Call tod')).toEqual([['2026-12-19', 'Call']])
-  expect(s('Sună mâin')).toEqual([['2026-12-20', 'Sună']])
-  expect(s('Test 24 de')).toEqual([['2026-12-24', 'Test']])
-  expect(s('Test 24 ju')).toEqual([['2027-06-24', 'Test'], ['2027-07-24', 'Test']])
+  const s = (t: string) => suggestDates(t, TODAY).map((g) => [g.iso, t + g.rest])
+  expect(s('Call tom')).toEqual([['2026-12-20', 'Call tomorrow']])
+  expect(s('Call Tod')).toEqual([['2026-12-19', 'Call Today']])
+  expect(s('Sună mâin')).toEqual([['2026-12-20', 'Sună mâine']])
+  expect(s('Test 24 de')).toEqual([['2026-12-24', 'Test 24 december']])
+  expect(s('Test 24 ju')).toEqual([['2027-06-24', 'Test 24 june'], ['2027-07-24', 'Test 24 july']])
+  // The finished text reads as the date that was offered.
+  for (const t of ['Call tom', 'Sună mâin', 'Test 24 de', 'Test 24 ju', 'Test 3 ia']) for (const g of suggestDates(t, TODAY)) expect(findDate(`${t}${g.rest} `, TODAY)?.iso).toBe(g.iso)
   for (const t of ['Call to', 'Call tom ', 'Call mai', 'Test 2 l', 'custom', 'Call tomorrow', 'Test 24 dec', '']) expect(s(t)).toEqual([])
 })
 

@@ -78,21 +78,25 @@ export function findDate(text: string, today: string, ignored: string[] = []): D
   return apart.filter((h) => !ignored.includes(h.phrase)).pop() ?? null
 }
 
-/** What a half-typed last word could become: "tom" → tomorrow, "24 de" → 24 December. At most 2. Finished words are findDate's. */
-export function suggestDates(text: string, today: string): DateHit[] {
+/** A half-typed date and the letters that finish it. */
+export type DateGuess = { iso: string; rest: string }
+
+/** What a half-typed last word could become: "tom" → tomorrow, "24 de" → 24 december. At most 2. Finished words are findDate's. */
+export function suggestDates(text: string, today: string): DateGuess[] {
   const f = fold(text)
   const md = new RegExp(`${BEFORE}(\\d{1,2})${ORDINAL}\\s*([a-z]{2,})$`).exec(f)
   if (md) {
     if (monthOf(md[2])) return []
     return MONTH_WORDS.flatMap((names, i) => {
-      const d = names.some((n) => n.startsWith(md[2])) ? dated(+md[1], i + 1, undefined, today) : null
-      return d ? [hit(f, md.index, f.length, d)] : []
+      const name = names.find((n) => n.startsWith(md[2]))
+      const d = name ? dated(+md[1], i + 1, undefined, today) : null
+      return name && d ? [{ iso: d, rest: name.slice(md[2].length) }] : []
     }).slice(0, 2)
   }
-  const w = new RegExp(`${BEFORE}([a-z]{3,})$`).exec(f)
+  const w = new RegExp(`${BEFORE}([a-z]{3,})$`).exec(f)?.[1]
   // "mai" (more, May) is too common a word to answer with "mâine".
-  const word = w && w[1] !== 'mai' ? Object.keys(DAY_WORDS).find((k) => k !== w[1] && k.startsWith(w[1])) : undefined
-  return word ? [hit(f, w!.index, f.length, addDays(today, DAY_WORDS[word]))] : []
+  const word = w && w !== 'mai' ? Object.keys(DAY_WORDS).find((k) => k !== w && k.startsWith(w)) : undefined
+  return w && word ? [{ iso: addDays(today, DAY_WORDS[word]), rest: word.slice(w.length) }] : []
 }
 
 /** The text without the date's words, tidied. */

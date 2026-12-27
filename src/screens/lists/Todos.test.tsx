@@ -146,20 +146,40 @@ test('27.12: a date typed in the text shows under the bar; Enter saves it as the
   await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test other', due: null })))
 })
 
-test('27.12: a half-typed "tom" is only a guess: Tab or a tap takes it, Enter alone leaves the text as typed', async () => {
+const blue = () => document.querySelector('.add-field mark')?.textContent
+
+test('27.12: the date stays in the text, marked blue; changing the blue words changes the date', async () => {
+  await show()
+  type('Test call tomorrow at noon')
+  expect(addInput().value).toBe('Test call tomorrow at noon')
+  expect(blue()).toBe('tomorrow')
+  type('Test call today at noon')
+  expect(blue()).toBe('today')
+  expect(dateBox()).toHaveTextContent('Today · Sat 19 Dec 2026')
+  type('Test call 24 dec at noon')
+  expect(blue()).toBe('24 dec')
+  type('Test call 26 dec at noon')
+  expect(dateBox()).toHaveTextContent('Sat 26 Dec 2026')
+  type('Test call at noon')
+  expect(blue()).toBeUndefined()
+  type('Test call 26 dec at noon')
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test call at noon', due: '2026-12-26' })))
+})
+
+test('27.12: a half-typed "tom" is only a guess: Tab or a tap finishes the word, Enter alone leaves the text as typed', async () => {
   await show()
   type('Test tom')
+  expect(blue()).toBeUndefined()
   expect(within(dateBox()).getByRole('button')).toHaveTextContent('Tomorrow · Sun 20 Dec 2026')
   expect(fireEvent.keyDown(addInput(), { key: 'Tab' })).toBe(false) // focus stays in the bar
-  expect(addInput().value).toBe('Test ')
+  expect(addInput().value).toBe('Test tomorrow ')
+  expect(blue()).toBe('tomorrow')
   expect(document.activeElement).toBe(addInput())
-  expect(dateBox()).toHaveTextContent('Tomorrow')
-  expect(fireEvent.keyDown(addInput(), { key: 'Tab' })).toBe(true) // nothing left to take: Tab moves on
-  type('Test plumber')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test plumber', due: '2026-12-20' })))
+  expect(fireEvent.keyDown(addInput(), { key: 'Tab' })).toBe(true) // nothing left to finish: Tab moves on
   type('Test 24 de')
   fireEvent.click(within(dateBox()).getByRole('button'))
+  expect(addInput().value).toBe('Test 24 december ')
   enter()
   await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test', due: '2026-12-24' })))
   type('Call Tom')
@@ -167,30 +187,29 @@ test('27.12: a half-typed "tom" is only a guess: Tab or a tap takes it, Enter al
   await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Call Tom', due: null })))
 })
 
-test('27.12: × keeps the words as text, or drops a date already taken; a date alone waits for the name', async () => {
+test('27.12: × keeps the words as plain text; a date alone saves nothing and stays', async () => {
   await show()
   type('Film The Day After Tomorrow')
   fireEvent.click(within(dateBox()).getByRole('button', { name: 'Not a date, keep it as text' }))
   expect(dateBox()).toBeEmptyDOMElement()
+  expect(blue()).toBeUndefined()
   enter()
   await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Film The Day After Tomorrow', due: null })))
   type('today')
   enter()
   expect(saveTodo).toHaveBeenCalledTimes(1)
-  expect(addInput().value).toBe('')
-  expect(dateBox()).toHaveTextContent('Today · Sat 19 Dec 2026')
-  fireEvent.click(within(dateBox()).getByRole('button', { name: 'Remove date' }))
-  expect(dateBox()).toBeEmptyDOMElement()
+  expect(addInput().value).toBe('today')
+  expect(screen.getByRole('status')).toHaveTextContent('Add what to do on that day')
 })
 
-test('27.12: a refused save puts the text and its date back', async () => {
+test('27.12: a refused save puts the text back as typed, date included', async () => {
   await show()
   saveTodo.mockRejectedValue(new Error('Test refusal'))
   type('Test trip tomorrow')
   enter()
   expect(await screen.findByRole('alert')).toHaveTextContent('Test refusal')
-  expect(addInput().value).toBe('Test trip')
-  expect(dateBox()).toHaveTextContent('Tomorrow')
+  expect(addInput().value).toBe('Test trip tomorrow')
+  expect(blue()).toBe('tomorrow')
 })
 
 test('Enter on an empty bar saves nothing', async () => {
