@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
 import { addDays, partnerId, TODO_CATEGORIES } from '../../lists/todos'
+import { dateLabel, datePhrases, findDate, withoutDate } from '../../lists/typedDate'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { FRIENDS_CHANGED, listFriends, peekFriends } from '../../data/friends'
 import { useSaved } from '../../data/useSaved'
+import { DateGuesses, DateTextInput, KeepAsText, useDateText } from '../../ui/DateText'
 import { Icon } from '../../ui/icons'
 import { bucharestDate } from '../../health/measure'
 
@@ -41,6 +43,14 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
+  /** 27.12: a date typed in the title sets the date, as in the add bar. Date words the saved title already had stay text. */
+  const dt = useDateText(title, setTitle, today, titleRef, datePhrases(todo.title, today))
+  const shownDue = dt.typed?.iso ?? due
+  /** A date button wins over a typed date, whose words leave the title. */
+  const pickDue = (iso: string | null) => {
+    if (dt.typed) setTitle(withoutDate(title, dt.typed))
+    setDue(iso)
+  }
   const pickCategory = (c: TodoCategory) => {
     setCategory(c)
     if (c === 'Partner' && !friendId) {
@@ -59,9 +69,11 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   async function onSave(e: Event) {
     e.preventDefault()
     setError('')
-    const t = title.trim().replace(/\s+/g, ' ')
+    const text = (titleRef.current?.value ?? title).normalize('NFC')
+    const hit = findDate(text, today, dt.kept)
+    const t = hit ? withoutDate(text, hit) : text.trim().replace(/\s+/g, ' ')
     if (t.length < 1 || t.length > 200) { setError('Title: 1 to 200 characters'); return }
-    const next: Todo = { ...todo, title: t, category, due, friend_id: friendId || null }
+    const next: Todo = { ...todo, title: t, category, due: hit?.iso ?? due, friend_id: friendId || null }
     delete next.queued
     setBusy(true)
     try {
@@ -93,9 +105,15 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
           <button type="button" class="sheet__close" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <form class="todo-form" onSubmit={onSave}>
-          <label class="todo-form__field">Title
-            <input ref={titleRef} value={title} maxLength={200} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
-          </label>
+          <div class="todo-form__title">
+            <label class="todo-form__field">Title
+              <DateTextInput d={dt} autoComplete="off" />
+            </label>
+            {/* On the label's line and inside the field, so the sheet keeps its height. */}
+            <span class="todo-form__typed" aria-live="polite">{dt.typed && dateLabel(dt.typed.iso, today)}</span>
+            <KeepAsText d={dt} />
+            <div class="add-date" onMouseDown={(e) => e.preventDefault()}><DateGuesses d={dt} /></div>
+          </div>
           {/* 21.12: the list is an icon only, the same three as the add drop-down. */}
           <div class="todo-kinds" role="group" aria-label="Category">
             {TODO_CATEGORIES.map((c) => (
@@ -116,12 +134,12 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
             <span class="todo-form__label" id="todo-date-label">Date</span>
             <div class="todo-form__quick" role="group" aria-labelledby="todo-date-label">
               {quick.map((q) => (
-                <button key={q.name} type="button" class={`todo-chip${due === q.iso ? ' is-on' : ''}`} aria-pressed={due === q.iso ? 'true' : 'false'}
-                  title={q.iso ? showDate(q.iso) : undefined} onClick={() => setDue(q.iso)}>{q.name}</button>
+                <button key={q.name} type="button" class={`todo-chip${shownDue === q.iso ? ' is-on' : ''}`} aria-pressed={shownDue === q.iso ? 'true' : 'false'}
+                  title={q.iso ? showDate(q.iso) : undefined} onClick={() => pickDue(q.iso)}>{q.name}</button>
               ))}
               {other && (
-                <button type="button" class={`todo-chip${due === other ? ' is-on' : ''}`} aria-pressed={due === other ? 'true' : 'false'}
-                  onClick={() => setDue(other)}>{showDate(other)}</button>
+                <button type="button" class={`todo-chip${shownDue === other ? ' is-on' : ''}`} aria-pressed={shownDue === other ? 'true' : 'false'}
+                  onClick={() => pickDue(other)}>{showDate(other)}</button>
               )}
             </div>
           </div>

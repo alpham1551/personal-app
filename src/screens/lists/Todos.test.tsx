@@ -146,7 +146,7 @@ test('27.12: a date typed in the text shows under the bar; Enter saves it as the
   await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test other', due: null })))
 })
 
-const blue = () => document.querySelector('.add-field mark')?.textContent
+const blue = () => document.querySelector('.date-text mark')?.textContent
 
 test('27.12: the date stays in the text, marked blue; changing the blue words changes the date', async () => {
   await show()
@@ -210,6 +210,48 @@ test('27.12: a refused save puts the text back as typed, date included', async (
   expect(await screen.findByRole('alert')).toHaveTextContent('Test refusal')
   expect(addInput().value).toBe('Test trip tomorrow')
   expect(blue()).toBe('tomorrow')
+})
+
+test('27.12: a date typed in the edit sheet works the same: blue in the title, sets the date, leaves on Save', async () => {
+  await show()
+  fireEvent.click(body('Test dentist'))
+  const dialog = await screen.findByRole('dialog')
+  const title = within(dialog).getByLabelText('Title') as HTMLInputElement
+  const mark = () => dialog.querySelector('mark')?.textContent
+  const pressed = () => [...dialog.querySelectorAll('.todo-form__quick [aria-pressed=true]')].map((b) => b.textContent)
+  expect(pressed()).toEqual(['Wed 30 Dec'])
+  const edit = (v: string) => fireEvent.input(title, { target: { value: v } })
+  edit('Test dentist tom')
+  expect(fireEvent.keyDown(title, { key: 'Tab' })).toBe(false)
+  expect(title.value).toBe('Test dentist tomorrow ')
+  expect(mark()).toBe('tomorrow')
+  expect(pressed()).toEqual(['Tomorrow'])
+  edit('Test dentist 24 dec')
+  expect(mark()).toBe('24 dec')
+  expect(dialog.querySelector('.todo-form__typed')).toHaveTextContent('Thu 24 Dec 2026')
+  expect(pressed()).toEqual([])
+  // A date button wins; the typed words leave.
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Today' }))
+  expect(title.value).toBe('Test dentist')
+  expect(pressed()).toEqual(['Today'])
+  edit('Test dentist 24 dec')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'far', title: 'Test dentist', due: '2026-12-24' })))
+})
+
+test('27.12: date words a saved title already had stay text in the edit sheet; × works there too', async () => {
+  listTodos.mockResolvedValue([...data(), td('day', 'Film The Day After Tomorrow')])
+  await show()
+  fireEvent.click(body('Film The Day After Tomorrow'))
+  const dialog = await screen.findByRole('dialog')
+  const title = within(dialog).getByLabelText('Title')
+  expect(dialog.querySelector('mark')).toBeNull()
+  fireEvent.input(title, { target: { value: 'Film The Day After Tomorrow 24 dec' } })
+  expect(dialog.querySelector('mark')).toHaveTextContent('24 dec')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Not a date, keep it as text' }))
+  expect(dialog.querySelector('mark')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'day', title: 'Film The Day After Tomorrow 24 dec', due: null })))
 })
 
 test('Enter on an empty bar saves nothing', async () => {

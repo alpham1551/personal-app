@@ -9,10 +9,21 @@
 .todos__bar input:focus-visible { outline: none; }
 
 /* 27.12: the typed date keeps its place in the text, on a blue mark behind the field (same font and box, so it lines up). */
-.add-field { position: relative; flex: 1; min-width: 0; display: flex; }
-.add-field input { position: relative; padding: 0; }
-.add-field__mark { position: absolute; inset: 0; overflow: hidden; white-space: pre; color: transparent; font: 400 16px/52px Geist, sans-serif; pointer-events: none; }
-.add-field__mark mark { padding: 4px 0; border-radius: 5px; background: #1666E0; color: transparent; }
+.date-text { position: relative; flex: 1; min-width: 0; display: flex; }
+.date-text input { position: relative; padding: 0; }
+.date-text__mark { position: absolute; inset: 0; overflow: hidden; white-space: pre; color: transparent; font: 400 16px/52px Geist, sans-serif; pointer-events: none; }
+.date-text__mark mark { padding: 4px 0; border-radius: 5px; background: #1666E0; color: transparent; }
+/* In the edit sheet the box is around the field; the date read stands on the label's line, × inside the box. */
+.todo-form__title { position: relative; }
+.todo-form__field .date-text { flex: none; margin-right: 0; padding: 0 12px; background: #202328; border-radius: var(--r-ctl); }
+.todo-form__title:has(.add-date__x) .date-text { padding-right: 44px; }
+.todo-form__field .date-text input { padding: 0; background: transparent; border-radius: 0; }
+.todo-form__field .date-text input:focus-visible { outline: none; }
+.todo-form__field .date-text:focus-within { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.todo-form__field .date-text__mark { inset: 0 12px; line-height: 46px; }
+.todo-form__title:has(.add-date__x) .date-text__mark { right: 44px; }
+.todo-form__typed { position: absolute; top: 0; right: 4px; font-size: 13px; font-weight: 600; color: #FFFFFF; }
+.todo-form__title > .add-date__x { position: absolute; right: 0; bottom: 1px; color: #FFFFFF; }
 
 /* 27.12: the date read from the typed text, floating under the bar. With × = will be saved; without = a guess to accept. */
 .add-date { position: absolute; z-index: 3; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
@@ -21,7 +32,7 @@
 .add-date__set { gap: 8px; padding-left: 14px; background: #2C3038; }
 .add-date__guess { gap: 8px; padding: 0 16px 0 14px; border: 0; background: #2C3038; cursor: pointer; }
 .add-date__x { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font: 400 22px/1 Geist, sans-serif; cursor: pointer; }
-.add-date button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -4px; }
+.add-date button:focus-visible, .add-date__x:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -4px; }
 .add-date kbd { padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.16); font: 600 11px Geist, sans-serif; }
 @media (pointer: coarse) { .add-date kbd { display: none; } } /* no Tab key on a phone: tap the chip */
 

@@ -78,6 +78,13 @@ export function findDate(text: string, today: string, ignored: string[] = []): D
   return apart.filter((h) => !ignored.includes(h.phrase)).pop() ?? null
 }
 
+/** Every date phrase in the text: the ones a saved title already has are text, not a new date. */
+export function datePhrases(text: string, today: string): string[] {
+  const out: string[] = []
+  for (let h; (h = findDate(text, today, out));) out.push(h.phrase)
+  return out
+}
+
 /** A half-typed date and the letters that finish it. */
 export type DateGuess = { iso: string; rest: string }
 

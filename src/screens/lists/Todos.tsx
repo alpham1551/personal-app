@@ -1,15 +1,16 @@
 import './todos.css'
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, listTodos, peekTodos, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
 import { bucharestDate } from '../../health/measure'
 import { LIST_KINDS, type ListKind } from '../../lists/kinds'
 import { LISTS_CHANGED } from '../../lists/events'
 import { categoryRings, dueChip, groups, longDay, todoStatus, withPartner } from '../../lists/todos'
-import { dateLabel, findDate, suggestDates, withoutDate, type DateGuess } from '../../lists/typedDate'
+import { dateLabel, findDate, withoutDate } from '../../lists/typedDate'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { isExpired, ringShare } from '../../lists/archive'
 import { Archive } from '../../ui/Archive'
+import { DateGuesses, DateTextInput, KeepAsText, useDateText } from '../../ui/DateText'
 import { Checkbox } from '../../ui/Checkbox'
 import { Icon, type IconName } from '../../ui/icons'
 import { Ring } from '../../ui/Ring'
@@ -52,13 +53,12 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const [moved, setMoved] = useState(false)
   useEffect(() => { if (filter !== initial) setMoved(true) }, [filter])
   const [q, setQ] = useState('')
-  /** 27.12: date words the user kept as text (×), e.g. a film title. */
-  const [kept, setKept] = useState<string[]>([])
   const [toast, setToast] = useState('')
   const [editing, setEditing] = useState<Todo | null>(null)
   const [found, setFound] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
-  const markRef = useRef<HTMLSpanElement>(null)
+  /** 27.12: a date typed in the bar. */
+  const dt = useDateText(q, (v) => { setQ(v); setToast('') }, today, addRef)
   /** Set when the sheet closes: the to-do to focus after the next render ('' = none; null = nothing to do). */
   const refocus = useRef<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -190,19 +190,12 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
    */
   function onEnter() {
     const text = (addRef.current?.value ?? q).normalize('NFC')
-    const hit = findDate(text, today, kept)
+    const hit = findDate(text, today, dt.kept)
     const title = hit ? withoutDate(text, hit) : text.trim().replace(/\s+/g, ' ')
     if (!title) { if (hit) say('Add what to do on that day'); return }
     setError('')
     if (title.length > 200) { setError('Title: 1 to 200 characters'); return }
     void add(title, filter as TodoCategory, hit?.iso ?? null, text) // Groceries has its own bar
-  }
-
-  /** Tab or a tap on a guess: the word is finished in the text, where it turns blue. */
-  function finishDate(g: DateGuess) {
-    setQ(`${q}${g.rest} `)
-    setKept([])
-    addRef.current?.focus()
   }
 
   /**
@@ -215,14 +208,14 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
     }, peekFriends() ?? friends)
     setTodos((list) => [t, ...(list ?? [])])
     setQ('')
-    setKept([])
+    dt.setKept([])
     try {
       await queueSave(t)
       say(`Added to ${looks.heading[cat]}${due ? ` · ${dateLabel(due, today).split(' · ')[0]}` : ''}`)
     } catch (e) {
       setTodos((list) => (list ?? []).filter((x) => x.id !== t.id))
       setQ(typedText)
-      setKept(kept)
+      dt.setKept(dt.kept)
       setError(e instanceof Error ? e.message : String(e))
     }
   }
@@ -258,12 +251,6 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
     setEditing(null)
   }
 
-  const typed = findDate(q, today, kept)
-  const guesses = typed ? [] : suggestDates(q, today)
-  /** The blue mark lies behind the field and scrolls with a long text. */
-  const alignMark = () => { if (markRef.current && addRef.current) markRef.current.scrollLeft = addRef.current.scrollLeft }
-  useLayoutEffect(alignMark, [q])
-
   const list = todos ?? []
   const rings = categoryRings(list)
   /** The archive follows the filter chip. */
@@ -290,29 +277,14 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
       ) : (<>
       <div class="todos__add">
         <form class="todos__bar" onSubmit={(e) => { e.preventDefault(); onEnter() }}>
-          <span class="add-field">
-            {/* 27.12: the date's words stay in the text on a blue mark; editing them changes the date. They leave the title on Enter. */}
-            <span ref={markRef} class="add-field__mark" aria-hidden="true">
-              {typed && <>{q.slice(0, typed.start)}<mark>{q.slice(typed.start, typed.end)}</mark>{q.slice(typed.end)}</>}
-            </span>
-            <input ref={addRef} value={q} aria-label="Add a to-do" placeholder={`Add to ${NAME[filter]}`} maxLength={200}
-              enterKeyHint="enter" autoComplete="off" onScroll={alignMark}
-              onKeyDown={(e) => { if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && guesses[0]) { e.preventDefault(); finishDate(guesses[0]) } }}
-              onInput={(e) => { const v = (e.target as HTMLInputElement).value.normalize('NFC'); setQ(v); if (!v) setKept([]); setToast('') }} />
-          </span>
+          <DateTextInput d={dt} aria-label="Add a to-do" placeholder={`Add to ${NAME[filter]}`} enterKeyHint="enter" autoComplete="off" />
         </form>
         {/* Floats over the list, so nothing jumps. mousedown is stopped so the phone keyboard stays open. */}
         <div class="add-date" aria-live="polite" onMouseDown={(e) => e.preventDefault()}>
-          {typed ? (
-            <span class="add-date__set">
-              <Icon name="calendar" size={18} />{dateLabel(typed.iso, today)}
-              <button type="button" class="add-date__x" aria-label="Not a date, keep it as text"
-                onClick={() => { setKept([...kept, typed.phrase]); addRef.current?.focus() }}>×</button>
-            </span>
-          ) : guesses.map((g, i) => (
-            <button key={g.iso} type="button" class="add-date__guess" onClick={() => finishDate(g)}>
-              <Icon name="calendar" size={18} />{dateLabel(g.iso, today)}{i === 0 && <kbd>Tab</kbd>}</button>
-          ))}
+          {dt.typed && (
+            <span class="add-date__set"><Icon name="calendar" size={18} />{dateLabel(dt.typed.iso, today)}<KeepAsText d={dt} /></span>
+          )}
+          <DateGuesses d={dt} />
         </div>
       </div>
 
