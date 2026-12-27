@@ -138,7 +138,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
             <span class="icon-box"><Icon name={todoIcon(t, icon)} size={20} /></span>
             <span class="fr-todo__text">
               <span class="fr-todo__title">{t.title}</span>
-              <span class="fr-todo__sub">{[SHORT[t.category], t.category === 'Task' && t.due ? longDay(t.due) : '', t.done ? 'done' : ''].filter(Boolean).join(' · ')}</span>
+              <span class="fr-todo__sub">{[SHORT[t.category], t.due ? longDay(t.due) : '', t.done ? 'done' : ''].filter(Boolean).join(' · ')}</span>
             </span>
           </a>
         ))}

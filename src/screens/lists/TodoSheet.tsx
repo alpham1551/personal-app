@@ -19,7 +19,7 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'nu
 const showDate = (iso: string) => SHORT_DATE.format(new Date(`${iso}T00:00:00Z`))
 
 /**
- * Edit one to-do: title, category, friend (20.12; not on tasks since 21.12), date (tasks only: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
+ * Edit one to-do: title, category, friend (20.12; not on tasks since 21.12), date (every list since 27.12: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
  * Switching to the partner list with no friend chosen picks the one Partner friend; it can still be changed.
  * Switching away again takes that pick back, unless the user chose the friend.
  */
@@ -61,7 +61,7 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
     setError('')
     const t = title.trim().replace(/\s+/g, ' ')
     if (t.length < 1 || t.length > 200) { setError('Title: 1 to 200 characters'); return }
-    const next: Todo = { ...todo, title: t, category, due: category === 'Task' && due ? due : null, friend_id: friendId || null }
+    const next: Todo = { ...todo, title: t, category, due, friend_id: friendId || null }
     delete next.queued
     setBusy(true)
     try {
@@ -112,21 +112,19 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
               {friends.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>}
-          {category === 'Task' && (
-            <div class="todo-form__date">
-              <span class="todo-form__label" id="todo-date-label">Date</span>
-              <div class="todo-form__quick" role="group" aria-labelledby="todo-date-label">
-                {quick.map((q) => (
-                  <button key={q.name} type="button" class={`todo-chip${due === q.iso ? ' is-on' : ''}`} aria-pressed={due === q.iso ? 'true' : 'false'}
-                    title={q.iso ? showDate(q.iso) : undefined} onClick={() => setDue(q.iso)}>{q.name}</button>
-                ))}
-                {other && (
-                  <button type="button" class={`todo-chip${due === other ? ' is-on' : ''}`} aria-pressed={due === other ? 'true' : 'false'}
-                    onClick={() => setDue(other)}>{showDate(other)}</button>
-                )}
-              </div>
+          <div class="todo-form__date">
+            <span class="todo-form__label" id="todo-date-label">Date</span>
+            <div class="todo-form__quick" role="group" aria-labelledby="todo-date-label">
+              {quick.map((q) => (
+                <button key={q.name} type="button" class={`todo-chip${due === q.iso ? ' is-on' : ''}`} aria-pressed={due === q.iso ? 'true' : 'false'}
+                  title={q.iso ? showDate(q.iso) : undefined} onClick={() => setDue(q.iso)}>{q.name}</button>
+              ))}
+              {other && (
+                <button type="button" class={`todo-chip${due === other ? ' is-on' : ''}`} aria-pressed={due === other ? 'true' : 'false'}
+                  onClick={() => setDue(other)}>{showDate(other)}</button>
+              )}
             </div>
-          )}
+          </div>
           {error && <p class="alert" role="alert">{error}</p>}
           <div class="todo-form__actions">
             <button type="submit" class="btn-primary" disabled={busy}>Save</button>

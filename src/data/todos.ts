@@ -15,7 +15,7 @@ export type Todo = {
   id: string
   title: string
   category: TodoCategory
-  /** yyyy-mm-dd (Bucharest) or null. Only tasks carry a date. */
+  /** yyyy-mm-dd (Bucharest) or null. Any list can carry a date (27.12, was: tasks only). */
   due: string | null
   done: boolean
   done_at: string | null
@@ -189,7 +189,7 @@ export function deleteTodo(id: string): Promise<'saved' | 'queued'> {
   return saveOp({ op: 'delete', id })
 }
 
-/** Open tasks due within 7 days, late included (part of the Lists badge, D8). */
+/** Open to-dos due within 7 days, late included (part of the Lists badge, D8). */
 export async function todoBadge(today: string): Promise<number> {
   return dueWithin7(await listTodos(), today).length
 }

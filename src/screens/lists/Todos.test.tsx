@@ -128,6 +128,71 @@ test('26.12: Enter saves straight into the open list, with no question; the bar 
   expect(within(screen.getByRole('heading', { name: 'Recommendations' }).closest('section') as HTMLElement).getByText('Film B')).toBeInTheDocument()
 })
 
+const dateBox = () => document.querySelector('.add-date') as HTMLElement
+
+test('27.12: a date typed in the text shows under the bar; Enter saves it as the date, without its words, on any list', async () => {
+  await show()
+  showList('Test Partner')
+  type('Test trip tomorrow')
+  expect(dateBox()).toHaveTextContent('Tomorrow · Sun 20 Dec 2026')
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test trip', category: 'Partner', due: '2026-12-20' })))
+  expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Test Partner conversations · Tomorrow$/)
+  expect(row('Test trip')).toHaveTextContent('Sun 20 Dec 2026')
+  expect(dateBox()).toBeEmptyDOMElement()
+  // The next one starts with no date.
+  type('Test other')
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test other', due: null })))
+})
+
+test('27.12: a half-typed "tom" is only a guess: Tab or a tap takes it, Enter alone leaves the text as typed', async () => {
+  await show()
+  type('Test tom')
+  expect(within(dateBox()).getByRole('button')).toHaveTextContent('Tomorrow · Sun 20 Dec 2026')
+  expect(fireEvent.keyDown(addInput(), { key: 'Tab' })).toBe(false) // focus stays in the bar
+  expect(addInput().value).toBe('Test ')
+  expect(document.activeElement).toBe(addInput())
+  expect(dateBox()).toHaveTextContent('Tomorrow')
+  expect(fireEvent.keyDown(addInput(), { key: 'Tab' })).toBe(true) // nothing left to take: Tab moves on
+  type('Test plumber')
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test plumber', due: '2026-12-20' })))
+  type('Test 24 de')
+  fireEvent.click(within(dateBox()).getByRole('button'))
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Test', due: '2026-12-24' })))
+  type('Call Tom')
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Call Tom', due: null })))
+})
+
+test('27.12: × keeps the words as text, or drops a date already taken; a date alone waits for the name', async () => {
+  await show()
+  type('Film The Day After Tomorrow')
+  fireEvent.click(within(dateBox()).getByRole('button', { name: 'Not a date, keep it as text' }))
+  expect(dateBox()).toBeEmptyDOMElement()
+  enter()
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Film The Day After Tomorrow', due: null })))
+  type('today')
+  enter()
+  expect(saveTodo).toHaveBeenCalledTimes(1)
+  expect(addInput().value).toBe('')
+  expect(dateBox()).toHaveTextContent('Today · Sat 19 Dec 2026')
+  fireEvent.click(within(dateBox()).getByRole('button', { name: 'Remove date' }))
+  expect(dateBox()).toBeEmptyDOMElement()
+})
+
+test('27.12: a refused save puts the text and its date back', async () => {
+  await show()
+  saveTodo.mockRejectedValue(new Error('Test refusal'))
+  type('Test trip tomorrow')
+  enter()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Test refusal')
+  expect(addInput().value).toBe('Test trip')
+  expect(dateBox()).toHaveTextContent('Tomorrow')
+})
+
 test('Enter on an empty bar saves nothing', async () => {
   await show()
   type('   ')
@@ -227,14 +292,13 @@ test('archive follows the filter chip', async () => {
   expect(archiveToggle()).toHaveTextContent('Archive · 0')
 })
 
-test('only tasks show a date: an old dated Recommendation row shows its list, never late (20.12)', async () => {
-  listTodos.mockResolvedValue([...data(), td('od', 'Film old date', { category: 'Recommendation', due: '2026-12-10' })])
+test('27.12: a dated Recommendation shows its date and can be late, as on Tasks', async () => {
+  listTodos.mockResolvedValue([...data(), td('od', 'Film old date', { category: 'Recommendation', due: '2026-12-17' })])
   await show()
   showList('Recommendations')
-  expect(row('Film old date')).toHaveAttribute('data-status', 'calm')
-  expect(row('Film old date')).toHaveTextContent('Recommendations')
-  expect(row('Film old date')).not.toHaveTextContent('Dec')
-  expect(row('Film old date')).not.toHaveTextContent('late')
+  expect(row('Film old date')).toHaveAttribute('data-status', 'late')
+  expect(row('Film old date')).toHaveTextContent('Thu 17 Dec 2026')
+  expect(row('Film old date')).toHaveTextContent('2d late')
 })
 
 test('late task card is red, due in 2 days is yellow', async () => {
@@ -289,7 +353,7 @@ test('right-click opens the sheet; edit title, category and date', async () => {
   const d2 = await screen.findByRole('dialog')
   fireEvent.click(within(d2).getByRole('button', { name: 'Recommendations' }))
   fireEvent.click(within(d2).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'far', category: 'Recommendation', due: null })))
+  await waitFor(() => expect(saveTodo).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'far', category: 'Recommendation', due: '2026-12-26' }))) // 27.12: the date moves along
 })
 
 test('a film from a friend says who it is from; birthdays run before the list loads (20.12)', async () => {

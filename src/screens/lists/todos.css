@@ -1,12 +1,25 @@
 /* To-dos (prototype v3 Todos.dc.html). */
 .todos { display: flex; flex-direction: column; gap: 14px; }
 
-.todos__add { display: flex; flex-direction: column; gap: 8px; }
+.todos__add { position: relative; display: flex; flex-direction: column; gap: 8px; }
 .todos__bar { display: flex; align-items: center; gap: 10px; background: #202328; padding: 0 18px; min-height: 54px; }
 .todos__bar input { flex: 1; min-width: 0; min-height: 52px; border: 0; background: transparent; color: #FFFFFF; font: 400 16px Geist, sans-serif; }
 .todos__bar input::placeholder { color: #8A939C; }
 .todos__bar:focus-within { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .todos__bar input:focus-visible { outline: none; }
+
+/* 27.12: the date read from the typed text, floating under the bar. Blue = will be saved, grey = a guess to accept. */
+.add-date { position: absolute; z-index: 3; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.add-date > * { pointer-events: auto; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.add-date__set, .add-date__guess { display: inline-flex; align-items: center; min-height: 44px; border-radius: var(--r-pill, 99px); font: 600 14px Geist, sans-serif; color: #FFFFFF; }
+.add-date__set { background: #1666E0; }
+.add-date__guess { gap: 8px; padding: 0 16px 0 14px; border: 0; background: #2C3038; cursor: pointer; }
+.add-date__main { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 14px; border: 0; background: transparent; color: inherit; font: inherit; }
+button.add-date__main { cursor: pointer; }
+.add-date__x { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font: 400 22px/1 Geist, sans-serif; cursor: pointer; }
+.add-date button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -4px; }
+.add-date kbd { padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.16); font: 600 11px Geist, sans-serif; }
+@media (pointer: coarse) { .add-date kbd { display: none; } } /* no Tab key on a phone: tap the chip */
 
 .todo-chip {
   min-height: 44px; padding: 0 14px; border: 2px solid #3A3F45; background: transparent; color: #FFFFFF;

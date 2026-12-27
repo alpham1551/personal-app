@@ -45,13 +45,10 @@ export function longDay(iso: string): string {
 
 export type TodoStatus = 'done' | 'late' | 'soon' | 'calm'
 
-/** Only tasks carry a date: an old Partner / Recommendation row that still has one is treated as undated. */
-export const dueOf = (t: Todo): string | null => (t.category === 'Task' ? t.due : null)
-
 /** late = open and due before today; soon = open and due today..today+3; else calm. */
 export function todoStatus(t: Todo, today: string): TodoStatus {
   if (t.done) return 'done'
-  const due = dueOf(t)
+  const due = t.due
   if (!due) return 'calm'
   const n = daysBetween(today, due)
   if (n < 0) return 'late'
@@ -60,7 +57,7 @@ export function todoStatus(t: Todo, today: string): TodoStatus {
 
 export function dueChip(t: Todo, today: string): string {
   if (t.done) return 'Done'
-  const due = dueOf(t)
+  const due = t.due
   if (!due) return ''
   const n = daysBetween(today, due)
   if (n < 0) return `${-n}d late`
@@ -69,7 +66,7 @@ export function dueChip(t: Todo, today: string): string {
 
 /** Dated soonest first, undated after; then newest first. */
 function order(a: Todo, b: Todo): number {
-  const da = dueOf(a), db = dueOf(b)
+  const da = a.due, db = b.due
   if (da !== db) {
     if (!da) return 1
     if (!db) return -1
@@ -100,15 +97,15 @@ export function categoryRings(todos: Todo[]): { category: TodoCategory; left: nu
   })
 }
 
-/** Open tasks due on or before today + 7 (late included), late first then by date (D9, D10). */
+/** Open to-dos of any list (27.12, was: tasks only) due on or before today + 7 (late included), late first then by date (D9, D10). */
 export function dueWithin7(todos: Todo[], today: string): Todo[] {
   const last = addDays(today, 7)
-  return todos.filter((t) => t.category === 'Task' && !t.done && t.due && t.due <= last).sort(order)
+  return todos.filter((t) => !t.done && t.due && t.due <= last).sort(order)
 }
 
-/** Every open task with a deadline, however far away: late first, then soonest first (Today's cards, 21.12). */
+/** Every open to-do with a date, however far away: late first, then soonest first (Today's cards, 21.12). */
 export function withDeadline(todos: Todo[]): Todo[] {
-  return todos.filter((t) => !t.done && dueOf(t)).sort(order)
+  return todos.filter((t) => !t.done && t.due).sort(order)
 }
 
 /** The one friend whose circle is "Partner" (any case, review 20.12), or null when there is none or more than one (20.12). */

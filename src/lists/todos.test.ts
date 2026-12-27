@@ -1,7 +1,7 @@
 import type { Todo } from '../data/todos'
 import { bucharestDate } from '../health/measure'
 import {
-  categoryRings, dueChip, dueOf, dueWithin7, groups, longDay, partnerId, shortDay, todoStatus, withPartner,
+  categoryRings, dueChip, dueWithin7, groups, longDay, partnerId, shortDay, todoStatus, withPartner,
   groupNames, kindLabels, shortNames, GROUP_NAME, KIND_LABEL, SHORT, TODO_CATEGORIES,
 } from './todos'
 
@@ -24,7 +24,7 @@ test('3 categories: Task, Partner, Recommendations; the partner list is named by
   expect(kindLabels('Test Partner')).toEqual({ Task: 'Task', Partner: 'Test Partner conversations', Recommendation: 'Recommendation' })
 })
 
-test('partner list: own group after Tasks, counted "N to go" like Recommendations, own filter, own ring, never in the 7-day tasks', () => {
+test('partner list: own group after Tasks, counted "N to go" like Recommendations, own filter, own ring; a dated one is in the 7 days (27.12)', () => {
   const list = [
     todo({ id: 'g1', category: 'Partner' }),
     todo({ id: 'g2', category: 'Partner', done: true, done_at: '2026-12-18T09:00:00.000Z' }),
@@ -33,10 +33,10 @@ test('partner list: own group after Tasks, counted "N to go" like Recommendation
   ]
   expect(groups(list, 'all').map((g) => [g.name, g.count])).toEqual([['Partner conversations', '2 to go'], ['Recommendations', '1 to go']])
   expect(groups(list, 'all', groupNames('Test Partner'))[0].name).toBe('Test Partner conversations')
-  // An old dated partner row sorts as undated (only tasks carry a date, 20.12): newest first.
+  // 27.12: a dated one comes first, as on Tasks.
   expect(groups(list, 'Partner').map((g) => g.items.map((t) => t.id))).toEqual([['gdue', 'g1']])
   expect(categoryRings(list)[1]).toEqual({ category: 'Partner', left: 2, share: 5 / 7 })
-  expect(dueWithin7(list, TODAY)).toEqual([])
+  expect(dueWithin7(list, TODAY).map((t) => t.id)).toEqual(['gdue'])
 })
 
 test('status and chips around today (late, today, in 3d soon, in 4d calm)', () => {
@@ -56,13 +56,11 @@ test('day labels', () => {
   expect(longDay('2027-01-01')).toBe('Fri 1 Jan 2027')
 })
 
-test('only tasks carry a date (20.12): an old dated Partner / Recommendation row is never late or soon', () => {
+test('27.12: every list can carry a date, so a Partner / Recommendation row can be late or soon', () => {
   const gf = todo({ category: 'Partner', due: '2026-12-17' })
   const rec = todo({ category: 'Recommendation', due: TODAY })
-  expect([gf, rec].map((t) => todoStatus(t, TODAY))).toEqual(['calm', 'calm'])
-  expect([gf, rec].map((t) => dueChip(t, TODAY))).toEqual(['', ''])
-  expect([gf, rec].map(dueOf)).toEqual([null, null])
-  expect(dueOf(todo({ due: TODAY }))).toBe(TODAY)
+  expect([gf, rec].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'soon'])
+  expect([gf, rec].map((t) => dueChip(t, TODAY))).toEqual(['2d late', 'Today'])
 })
 
 test('groups: open items only, ticked ones are in the archive (20.12)', () => {
@@ -116,7 +114,7 @@ test('dueWithin7 includes late and day +7, excludes +8 and undated', () => {
     todo({ id: 'done', due: TODAY, done: true, done_at: '2026-12-19T08:00:00.000Z' }),
     todo({ id: 'movie', category: 'Recommendation', due: TODAY }),
   ]
-  expect(dueWithin7(list, TODAY).map((t) => t.id)).toEqual(['late', 'today', 'p7'])
+  expect(dueWithin7(list, TODAY).map((t) => t.id)).toEqual(['late', 'movie', 'today', 'p7']) // same day: newest first
 })
 
 test('Bucharest just after midnight counts as the new day', () => {

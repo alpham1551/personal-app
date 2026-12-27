@@ -4,7 +4,8 @@ import { deleteTodo, listTodos, peekTodos, saveTodo, type Todo, type TodoCategor
 import { bucharestDate } from '../../health/measure'
 import { LIST_KINDS, type ListKind } from '../../lists/kinds'
 import { LISTS_CHANGED } from '../../lists/events'
-import { categoryRings, dueChip, dueOf, groups, longDay, todoStatus, withPartner } from '../../lists/todos'
+import { categoryRings, dueChip, groups, longDay, todoStatus, withPartner } from '../../lists/todos'
+import { dateLabel, findDate, suggestDates, withoutDate, type DateHit } from '../../lists/typedDate'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import { isExpired, ringShare } from '../../lists/archive'
@@ -51,6 +52,10 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const [moved, setMoved] = useState(false)
   useEffect(() => { if (filter !== initial) setMoved(true) }, [filter])
   const [q, setQ] = useState('')
+  /** 27.12: the date of the to-do being typed, once its words left the text (Tab or a tap). A date still in the text wins. */
+  const [picked, setPicked] = useState<string | null>(null)
+  /** Date words the user kept as text (×), e.g. a film title. */
+  const [kept, setKept] = useState<string[]>([])
   const [toast, setToast] = useState('')
   const [editing, setEditing] = useState<Todo | null>(null)
   const [found, setFound] = useState('')
@@ -185,29 +190,42 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
    * The text is read from the field itself, in case the last keystroke has not reached state.
    */
   function onEnter() {
-    const title = (addRef.current?.value ?? q).trim().replace(/\s+/g, ' ')
-    if (!title) return
+    const text = (addRef.current?.value ?? q).normalize('NFC')
+    const hit = findDate(text, today, kept)
+    const title = hit ? withoutDate(text, hit) : text.trim().replace(/\s+/g, ' ')
+    if (!title) { if (hit) takeDate(text, hit); return } // only a date so far: keep it, wait for the name
     setError('')
     if (title.length > 200) { setError('Title: 1 to 200 characters'); return }
-    void add(title, filter as TodoCategory) // Groceries has its own bar
+    void add(title, filter as TodoCategory, hit?.iso ?? picked) // Groceries has its own bar
+  }
+
+  /** The date's words leave the text; the chip under the bar keeps the date. */
+  function takeDate(text: string, h: DateHit) {
+    const rest = withoutDate(text, h)
+    setPicked(h.iso)
+    setQ(rest && `${rest} `)
+    addRef.current?.focus()
   }
 
   /**
-   * A task gets no date here; tap the row to add one.
+   * The date is the one typed in the bar (27.12), if any; tap the row to change it.
    * A partner-list item links to the one Partner friend, if there is exactly one.
    */
-  async function add(title: string, cat: TodoCategory) {
+  async function add(title: string, cat: TodoCategory, due: string | null) {
     const t: Todo = withPartner({
-      id: crypto.randomUUID(), title, category: cat, due: null, done: false, done_at: null, created_at: now.toISOString(), friend_id: null,
+      id: crypto.randomUUID(), title, category: cat, due, done: false, done_at: null, created_at: now.toISOString(), friend_id: null,
     }, peekFriends() ?? friends)
     setTodos((list) => [t, ...(list ?? [])])
     setQ('')
+    setPicked(null)
+    setKept([])
     try {
       await queueSave(t)
-      say(`Added to ${looks.heading[cat]}`)
+      say(`Added to ${looks.heading[cat]}${due ? ` · ${dateLabel(due, today).split(' · ')[0]}` : ''}`)
     } catch (e) {
       setTodos((list) => (list ?? []).filter((x) => x.id !== t.id))
       setQ(title)
+      setPicked(due)
       setError(e instanceof Error ? e.message : String(e))
     }
   }
@@ -243,6 +261,17 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
     setEditing(null)
   }
 
+  const typed = findDate(q, today, kept)
+  const date = typed?.iso ?? picked
+  const guesses = date ? [] : suggestDates(q, today)
+  /** What Tab turns into the date. */
+  const next = typed ?? guesses[0]
+  const dropDate = () => {
+    if (typed) setKept([...kept, typed.phrase])
+    else setPicked(null)
+    addRef.current?.focus()
+  }
+
   const list = todos ?? []
   const rings = categoryRings(list)
   /** The archive follows the filter chip. */
@@ -271,8 +300,24 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
         <form class="todos__bar" onSubmit={(e) => { e.preventDefault(); onEnter() }}>
           <input ref={addRef} value={q} aria-label="Add a to-do" placeholder={`Add to ${NAME[filter]}`} maxLength={200}
             enterKeyHint="enter" autoComplete="off"
-            onInput={(e) => { setQ((e.target as HTMLInputElement).value); setToast('') }} />
+            onKeyDown={(e) => { if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && next) { e.preventDefault(); takeDate(q, next) } }}
+            onInput={(e) => { const v = (e.target as HTMLInputElement).value.normalize('NFC'); setQ(v); if (!v) setKept([]); setToast('') }} />
         </form>
+        {/* 27.12: floats over the list, so nothing jumps. mousedown is stopped so the phone keyboard stays open. */}
+        <div class="add-date" aria-live="polite" onMouseDown={(e) => e.preventDefault()}>
+          {date ? (
+            <span class="add-date__set">
+              {typed
+                ? <button type="button" class="add-date__main" title="Take the date out of the text" onClick={() => takeDate(q, typed)}>
+                    <Icon name="calendar" size={18} />{dateLabel(date, today)}<kbd>Tab</kbd></button>
+                : <span class="add-date__main"><Icon name="calendar" size={18} />{dateLabel(date, today)}</span>}
+              <button type="button" class="add-date__x" aria-label={typed ? 'Not a date, keep it as text' : 'Remove date'} onClick={dropDate}>×</button>
+            </span>
+          ) : guesses.map((g, i) => (
+            <button key={g.iso} type="button" class="add-date__guess" onClick={() => takeDate(q, g)}>
+              <Icon name="calendar" size={18} />{dateLabel(g.iso, today)}{i === 0 && <kbd>Tab</kbd>}</button>
+          ))}
+        </div>
       </div>
 
       {error && <p class="alert" role="alert">{error}</p>}
@@ -290,8 +335,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
               const status = todoStatus(t, today)
               const who = friendName(t.friend_id)
               const withWho = t.category === 'Task' ? who : t.category === 'Partner' ? `with ${who}` : `from ${who}`
-              const due = dueOf(t)
-              const sub = [due ? longDay(due) : NAME[t.category], who && withWho, t.queued ? 'not synced yet' : ''].filter(Boolean).join(' · ')
+              const sub = [t.due ? longDay(t.due) : NAME[t.category], who && withWho, t.queued ? 'not synced yet' : ''].filter(Boolean).join(' · ')
               // 20.12: the checkbox ticks it off; a tap (or right-click) on the rest opens the edit sheet.
               return (
                 <SwipeRow key={t.id} label={t.title} onEdit={() => openSheet(t)} onTrash={() => void trash(t)}>
