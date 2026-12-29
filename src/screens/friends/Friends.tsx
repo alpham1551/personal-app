@@ -4,7 +4,7 @@ import { deleteFriend, FRIENDS_CHANGED, listFriends, newFriend, peekFriends, sav
 import { useSaved } from '../../data/useSaved'
 import { bucharestDate } from '../../health/measure'
 import {
-  ALL, BIRTHDAY_AHEAD, CLOSENESS, closenessTone, daysTogether, daysToBirthday, countMissing, filterFriends, initials, isPartner, nextSpecialDate, NONE,
+  ALL, BIRTHDAY_AHEAD, CLOSENESS, closenessTone, daysToBirthday, countMissing, filterFriends, initials, nextSpecialDate, NONE,
   SPECIAL_AHEAD, valuesOf, type Closeness, type FriendFilter,
 } from '../../friends/friends'
 import { daysBetween } from '../../lists/todos'
@@ -124,11 +124,9 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
             {shown.map((fr) => {
               const n = daysToBirthday(fr, today)
               const soon = n !== null && n <= BIRTHDAY_AHEAD
-              // 20.12: a heart chip for a special date 7 days away or less; a partner shows the days together,
-              // first in the line so a narrow phone never cuts it off (review 20.12).
+              // 20.12: a heart chip for a special date 7 days away or less.
               const sp = nearestSpecial(fr, today)
               const spSoon = sp !== null && sp <= SPECIAL_AHEAD
-              const together = isPartner(fr.circle) ? daysTogether(fr, today) : null
               const tone = closenessTone(fr.closeness)
               return (
                 <SwipeRow key={fr.id} as="li" label={fr.name} onEdit={() => setEditing(fr)} onTrash={() => void trash(fr)}>
@@ -136,7 +134,7 @@ function FriendList({ friends, error }: { friends: Friend[] | null; error: strin
                     <span class="fr-row__ini" aria-hidden="true">{initials(fr)}</span>
                     <span class="fr-row__text">
                       <span class="fr-row__name">{fr.name}</span>
-                      <span class="fr-row__sub">{[together !== null && `${together} ${together === 1 ? 'day' : 'days'} together`, fr.city ?? 'No city', fr.circle, fr.closeness].filter(Boolean).join(' · ')}</span>
+                      <span class="fr-row__sub">{[fr.city ?? 'No city', fr.circle, fr.closeness].filter(Boolean).join(' · ')}</span>
                     </span>
                     {(soon || spSoon) && (
                       <span class="fr-row__chips">

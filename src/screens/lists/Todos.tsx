@@ -4,7 +4,7 @@ import { deleteTodo, listTodos, peekTodos, saveTodo, type Todo, type TodoCategor
 import { bucharestDate } from '../../health/measure'
 import { LIST_KINDS, type ListKind } from '../../lists/kinds'
 import { LISTS_CHANGED } from '../../lists/events'
-import { categoryRings, dueChip, groups, longDay, todoStatus, withPartner } from '../../lists/todos'
+import { categoryRings, dueChip, groups, longDay, todoStatus } from '../../lists/todos'
 import { dateLabel, findDate, withoutDate } from '../../lists/typedDate'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
@@ -135,7 +135,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
   const replace = (t: Todo) => setTodos((list) => (list ?? []).map((x) => (x.id === t.id ? t : x)))
   const [offerUndo, undoLine] = useUndo()
   const friends = useSaved(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED]).data ?? []
-  /** Items to buy, for the 4th ring while another list is shown. */
+  /** Items to buy, for the Groceries ring while another list is shown. */
   const toBuy = useSaved(peekGroceries, loadGroceries, 'groceries', [LISTS_CHANGED]).data?.items.filter((i) => i.qty > 0).length ?? null
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const looks = listLooks(settings ?? peekSettings())
@@ -200,12 +200,11 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
 
   /**
    * The date is the one typed in the bar (27.12), if any; `typedText` goes back in the bar when the save is refused.
-   * A partner-list item links to the one Partner friend, if there is exactly one.
    */
   async function add(title: string, cat: TodoCategory, due: string | null, typedText: string) {
-    const t: Todo = withPartner({
+    const t: Todo = {
       id: crypto.randomUUID(), title, category: cat, due, done: false, done_at: null, created_at: now.toISOString(), friend_id: null,
-    }, peekFriends() ?? friends)
+    }
     setTodos((list) => [t, ...(list ?? [])])
     setQ('')
     dt.setKept([])
@@ -302,7 +301,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
             {g.items.map((t) => {
               const status = todoStatus(t, today)
               const who = friendName(t.friend_id)
-              const withWho = t.category === 'Task' ? who : t.category === 'Partner' ? `with ${who}` : `from ${who}`
+              const withWho = t.category === 'Task' ? who : `from ${who}`
               const sub = [t.due ? longDay(t.due) : NAME[t.category], who && withWho, t.queued ? 'not synced yet' : ''].filter(Boolean).join(' · ')
               // 20.12: the checkbox ticks it off; a tap (or right-click) on the rest opens the edit sheet.
               return (

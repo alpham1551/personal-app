@@ -12,8 +12,8 @@ const readRefusals = () => [...groceryRefusals(), ...todoRefusals()]
 type Props = { tab?: string; params?: Record<string, string> }
 
 /**
- * 21.12: one screen, no To-dos / Groceries tabs: Tasks, Partner, Recommendations and Groceries are
- * 4 buttons on it. 22.12: no to-dos total on top, the 4 rings say it. `tab` comes from the route: partner,
+ * 21.12: one screen, no To-dos / Groceries tabs: Tasks, Recommendations and Groceries are
+ * 3 buttons on it. 22.12: no to-dos total on top, the rings say it. `tab` comes from the route:
  * recommendations and groceries open that list; todos (or none) opens Tasks.
  */
 export function Lists({ tab: routeTab, params = {} }: Props = {}) {

@@ -29,7 +29,7 @@ vi.mock('../../data/settings', async (original) => {
 import { Friends } from './Friends'
 
 // Made-up settings.
-const SETTINGS = { partner_list_label: 'Test Partner', volunteer_circle: 'Test Circle', city_rules: [{ match: 'Test Club', city: 'Testville' }] }
+const SETTINGS = { volunteer_circle: 'Test Circle', city_rules: [{ match: 'Test Club', city: 'Testville' }] }
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -129,7 +129,7 @@ test('profile: add a like with Enter, remove a dislike', async () => {
 test('profile: a book added there is linked to the friend', async () => {
   render(<Friends id={ana.id} />)
   await screen.findByRole('heading', { name: 'Test Ana Pop', level: 1 })
-  const input = screen.getByLabelText('Add a task, film, book or conversation for Ani')
+  const input = screen.getByLabelText('Add a task, film or book for Ani')
   fireEvent.input(input, { target: { value: 'Test novel' } })
   fireEvent.submit(input.closest('form')!)
   fireEvent.click(await screen.findByRole('button', { name: 'Recommendation' }))
@@ -213,7 +213,7 @@ test('Undo after deleting a friend brings them back; their to-dos never lost the
 // 20.12: partner details, special dates, times together. Made-up partner and dates.
 const { specialTodoId } = await import('../../friends/friends')
 const { Icon } = await import('../../ui/icons')
-const iconPath = (name: 'heart' | 'cake' | 'chat') => render(<Icon name={name} />).container.querySelector('path')!.getAttribute('d')
+const iconPath = (name: 'heart' | 'cake' | 'star') => render(<Icon name={name} />).container.querySelector('path')!.getAttribute('d')
 const mar = friend({
   name: 'Test Maria Lup', circle: 'Partner', together_since: '2026-09-01',
   special_dates: [
@@ -234,22 +234,21 @@ const mar = friend({
 // The fake store never updates, so the saves are held open: the profile's overlay keeps showing them.
 const holdSaves = () => patchFriend.mockImplementation(() => new Promise(() => {}))
 
-test('list: heart chip for a special date 7 days away or less; the partner shows days together', async () => {
+test('list: heart chip for a special date 7 days away or less; no days-together count (29.12)', async () => {
   listFriends.mockResolvedValue([ana, bob, mar])
   render(<Friends />)
   expect(await screen.findByLabelText('Special date in 5 days')).toHaveTextContent('5d')
   expect(screen.getByLabelText('Birthday in 4 days')).toBeInTheDocument()
   const row = screen.getByText('Test Maria Lup').closest('a')!
-  // First in the line, so a narrow phone cuts the circle, never the count (review 20.12).
-  expect(row.querySelector('.fr-row__sub')!.textContent).toBe('110 days together · No city · Partner · Acquaintance')
+  expect(row.querySelector('.fr-row__sub')!.textContent).toBe('No city · Partner · Acquaintance')
   expect(screen.getByText('Test Bob Ionescu').closest('a')).not.toHaveTextContent('days')
 })
 
-test('profile: days together, special dates soonest first, details by section, times together newest first', async () => {
+test('profile: no days-together count (29.12), special dates soonest first, details by section, times together newest first', async () => {
   listFriends.mockResolvedValue([mar])
   render(<Friends id={mar.id} />)
   await screen.findByRole('heading', { name: 'Test Maria Lup', level: 1 })
-  expect(screen.getByText(/110 days together/).closest('p')).toHaveTextContent('110 days together · since 1 Sep 2026')
+  expect(document.body.textContent).not.toMatch(/days? together/)
   const dates = within(screen.getByRole('region', { name: 'Special dates' })).getAllByRole('button')
   expect(dates[0]).toHaveTextContent('Anniversary in 5 days')
   expect(dates[0]).toHaveTextContent('Fri 25 Dec 2026')
@@ -264,9 +263,9 @@ test('profile: days together, special dates soonest first, details by section, t
   expect(within(groups[1]).getByText(/Grew up by the sea/).textContent).toBe('Grew up by the sea\nTwo brothers')
   const times = within(screen.getByRole('region', { name: 'Times together' })).getAllByRole('button')
   expect(times.map((b) => b.textContent)).toEqual(['3 Nov 2026 · Hike', '12 Oct 2026 · Concert night · Test Concert Hall', '+ Add a time'])
-  // Order on the page: together, birthday, special dates, likes, details, times, to-dos.
-  const order = [...document.querySelectorAll('.fr-together, .fr-line, section[aria-label]')].map((x) => x.getAttribute('aria-label') ?? x.className)
-  expect(order.slice(0, 9)).toEqual(['fr-together', 'fr-line', 'Special dates', 'Social groups', 'Likes', 'Dislikes', 'Gift ideas', 'Details', 'Times together'])
+  // Order on the page: birthday, special dates, likes, details, times, to-dos.
+  const order = [...document.querySelectorAll('.fr-line, section[aria-label]')].map((x) => x.getAttribute('aria-label') ?? x.className)
+  expect(order.slice(0, 8)).toEqual(['fr-line', 'Special dates', 'Social groups', 'Likes', 'Dislikes', 'Gift ideas', 'Details', 'Times together'])
 })
 
 test('profile: details edits send only the details column; a new line goes under its own section', async () => {
@@ -390,56 +389,27 @@ test('profile: removing a special date (after Yes) removes its open to-do too; a
   expect(deleteTodo.mock.calls).toEqual([[open.id]])
 })
 
-test('profile: special-date to-dos get a heart; the picker offers the partner list by its label and keeps the friend', async () => {
+test('profile: special-date to-dos get a heart; the picker offers the 2 to-do lists and keeps the friend', async () => {
   const sd = { id: specialTodoId(mar.id, 'ab12', '2026-12-25'), title: 'Anniversary · Maria', category: 'Task', due: '2026-12-25', done: false, done_at: null, created_at: '2026-12-19T10:00:00.000Z', friend_id: mar.id }
-  const talk = { ...sd, id: 'f1000000-0000-4000-8000-000000000001', title: 'Test topic', category: 'Partner', due: null }
+  const talk = { ...sd, id: 'f1000000-0000-4000-8000-000000000001', title: 'Test topic', category: 'Recommendation', due: null }
   listFriends.mockResolvedValue([mar])
   listTodos.mockResolvedValue([sd, talk])
   render(<Friends id={mar.id} />)
   await screen.findByRole('heading', { name: 'Test Maria Lup', level: 1 })
-  const heart = iconPath('heart'), chat = iconPath('chat')
+  const heart = iconPath('heart'), star = iconPath('star')
   const sdRow = (await screen.findByText('Anniversary · Maria')).closest('a')!
   expect(sdRow.querySelector('path')!.getAttribute('d')).toBe(heart)
-  expect(screen.getByText('Test topic').closest('a')!.querySelector('path')!.getAttribute('d')).toBe(chat)
-  const input = screen.getByLabelText('Add a task, film, book or conversation for Test')
+  expect(screen.getByText('Test topic').closest('a')!.querySelector('path')!.getAttribute('d')).toBe(star)
+  const input = screen.getByLabelText('Add a task, film or book for Test')
   fireEvent.input(input, { target: { value: 'Ask about the trip' } })
   fireEvent.submit(input.closest('form')!)
   const picker = await screen.findByRole('dialog')
-  expect(within(picker).getAllByRole('button').map((b) => b.textContent)).toEqual(['×', 'Task', 'Test Partner conversations', 'Recommendation'])
-  fireEvent.click(within(picker).getByRole('button', { name: 'Test Partner conversations' }))
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ask about the trip', category: 'Partner', friend_id: mar.id, due: null })))
+  expect(within(picker).getAllByRole('button').map((b) => b.textContent)).toEqual(['×', 'Task', 'Recommendation'])
+  fireEvent.click(within(picker).getByRole('button', { name: 'Recommendation' }))
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ask about the trip', category: 'Recommendation', friend_id: mar.id, due: null })))
 })
 
-test('edit sheet: Together since is saved with the sheet and can be cleared', async () => {
-  listFriends.mockResolvedValue([mar])
-  render(<Friends id={mar.id} />)
-  await screen.findByRole('heading', { name: 'Test Maria Lup', level: 1 })
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-  let dialog = await screen.findByRole('dialog')
-  fireEvent.change(within(dialog).getByLabelText('Together since day'), { target: { value: '5' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(patchFriend).toHaveBeenCalledWith(mar.id, expect.objectContaining({ together_since: '2026-09-05' })))
-  // The sheet never writes the profile's own columns.
-  for (const k of ['details', 'special_dates', 'moments']) expect(patchFriend.mock.lastCall![1]).not.toHaveProperty(k)
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-  dialog = await screen.findByRole('dialog')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(patchFriend).toHaveBeenLastCalledWith(mar.id, expect.objectContaining({ together_since: null })))
-})
-
-test('edit sheet: a half-picked Together since asks for the rest', async () => {
-  render(<Friends id={bob.id} />)
-  await screen.findByRole('heading', { name: 'Test Bob Ionescu', level: 1 })
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-  const dialog = await screen.findByRole('dialog')
-  fireEvent.change(within(dialog).getByLabelText('Together since month'), { target: { value: '3' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  expect(within(dialog).getByRole('alert')).toHaveTextContent('Together since: pick day, month and year, or Clear')
-  expect(patchFriend).not.toHaveBeenCalled()
-})
-
-test('partner: "Partner" is always suggested, any case is saved as "Partner"; the list counts 1 day in the singular (review 20.12)', async () => {
+test('partner: "Partner" is always suggested, any case is saved as "Partner" (review 20.12)', async () => {
   render(<Friends id={bob.id} />)
   await screen.findByRole('heading', { name: 'Test Bob Ionescu', level: 1 })
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
@@ -449,13 +419,9 @@ test('partner: "Partner" is always suggested, any case is saved as "Partner"; th
   fireEvent.input(within(dialog).getByLabelText('Circle'), { target: { value: ' partner ' } })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(patchFriend).toHaveBeenCalledWith(bob.id, expect.objectContaining({ circle: 'Partner' })))
-})
-
-test('list: a partner typed in lower case still shows the days together', async () => {
-  listFriends.mockResolvedValue([{ ...mar, circle: 'partner', together_since: '2026-12-19' }])
-  render(<Friends />)
-  const row = (await screen.findByText('Test Maria Lup')).closest('a')!
-  expect(row.querySelector('.fr-row__sub')!.textContent).toBe('1 day together · No city · partner · Acquaintance')
+  // 29.12: the stored "together since" date is no longer edited, so a save leaves it as it is.
+  expect(within(dialog).queryByLabelText(/Together since/)).toBeNull()
+  for (const k of ['together_since', 'details', 'special_dates', 'moments']) expect(patchFriend.mock.lastCall![1]).not.toHaveProperty(k)
 })
 
 test('list rows and the profile chip carry the closeness colour: Friend yellow, Close friend blue, Acquaintance as is (20.12)', async () => {

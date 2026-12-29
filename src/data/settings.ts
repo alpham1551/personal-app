@@ -22,8 +22,6 @@ export type Settings = {
   measure_start: string | null
   /** Labels offered on Private info when nothing is saved yet. */
   private_suggested: string[] | null
-  /** What the partner to-do list is called (stored category stays 'Partner'). */
-  partner_list_label: string | null
   /** A friend with no city gets `city` when circle or "know from" matches `match` (a whole word, case ignored). */
   city_rules: CityRule[] | null
   /** Friends mentioned as volunteers sit in this circle (the database trigger applies it too). */
@@ -35,11 +33,11 @@ export type Settings = {
 export const EMPTY_SETTINGS: Settings = {
   calorie_budget: null, workouts_per_week: null, height_cm: null, waist_goal_cm: null, waist_goal_low_cm: null,
   waist_pace_cm: null, waist_pace_by: null,
-  measure_start: null, private_suggested: null, partner_list_label: null, city_rules: null, volunteer_circle: null, list_looks: null,
+  measure_start: null, private_suggested: null, city_rules: null, volunteer_circle: null, list_looks: null,
 }
 
 /** Neutral values used while a setting is unset. */
-export const DEFAULTS = { calorie_budget: 2000, workouts_per_week: 3, partner_list_label: 'Partner' } as const
+export const DEFAULTS = { calorie_budget: 2000, workouts_per_week: 3 } as const
 
 /** Fired on window after settings load, so screens repaint. */
 export const SETTINGS_CHANGED = 'settings:changed'
@@ -72,7 +70,6 @@ export function toSettings(r: any): Settings {
     waist_pace_by: isIso(r?.waist_pace_by) ? r.waist_pace_by : null,
     measure_start: isIso(r?.measure_start) ? r.measure_start : null,
     private_suggested: suggested && suggested.length ? suggested : null,
-    partner_list_label: str(r?.partner_list_label),
     city_rules: rules && rules.length ? rules : null,
     volunteer_circle: str(r?.volunteer_circle),
     list_looks: toLooks(r?.list_looks),
@@ -171,6 +168,3 @@ export async function saveWaistGoal(g: WaistGoal): Promise<'saved' | 'queued'> {
 }
 export const flushSettings = async (): Promise<number> => (await lookOutbox.flush()) + (await goalOutbox.flush())
 export const settingsPending = (): boolean => lookOutbox.size() > 0 || goalOutbox.size() > 0
-
-/** The partner list's name: the owner's label, or 'Partner'. */
-export const partnerLabel = (s: Settings = peekSettings()): string => s.partner_list_label ?? DEFAULTS.partner_list_label

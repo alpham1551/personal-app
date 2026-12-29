@@ -18,9 +18,8 @@ vi.mock('../../data/groceries', () => ({
 }))
 vi.mock('../../data/todos', () => ({ listTodos, saveTodo, peekTodos: () => null, deleteTodo: vi.fn(), todoRefusals, clearTodoRefusals }))
 vi.mock('../../data/settings', async (importOriginal) => {
-  // Made-up partner list label.
   const real = await importOriginal<typeof import('../../data/settings')>()
-  let s = { ...real.EMPTY_SETTINGS, partner_list_label: 'Test Partner' }
+  let s = { ...real.EMPTY_SETTINGS }
   saveListLook.mockImplementation(async (kind: string, look: { name: string; icon: string }) => {
     s = { ...s, list_looks: { ...s.list_looks, [kind]: look } }
     window.dispatchEvent(new Event(real.SETTINGS_CHANGED))
@@ -55,18 +54,18 @@ beforeEach(() => {
 
 const show = () => within(screen.getByRole('group', { name: 'Show' }))
 
-test('one screen, no tabs (21.12): 4 list buttons, opens on Tasks; no to-dos total on top (22.12)', async () => {
+test('one screen, no tabs (21.12): 3 list buttons, opens on Tasks; no to-dos total on top (22.12)', async () => {
   render(<Lists />)
   await screen.findByText('Film A')
   expect(screen.queryByRole('tab')).toBeNull()
-  await waitFor(() => expect(show().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks, 1 left, edit name and icon', 'Test Partner, 0 left', 'Recommendations, 0 left', 'Groceries, 1 left']))
+  await waitFor(() => expect(show().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Tasks, 1 left, edit name and icon', 'Recommendations, 0 left', 'Groceries, 1 left']))
   expect(show().getByRole('button', { name: /^Tasks/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toContain('Groceries: 83%') // 4th ring: 1 to buy
+  expect(screen.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toContain('Groceries: 83%') // 3rd ring: 1 to buy
   expect(document.querySelector('.groc-head')).toBeNull()
   expect(screen.queryByText('To-dos')).toBeNull()
 })
 
-test('#/lists/groceries opens Groceries: the 4 circles, then its add bar, then the list; no total on top', async () => {
+test('#/lists/groceries opens Groceries: the 3 circles, then its add bar, then the list; no total on top', async () => {
   render(<Lists tab="groceries" />)
   await screen.findAllByText('Test apples')
   expect(show().getByRole('button', { name: /^Groceries/ })).toHaveAttribute('aria-pressed', 'true')
@@ -118,12 +117,12 @@ test('refused saves shown with Dismiss', async () => {
   expect(screen.queryByText('Not saved:')).toBeNull()
 })
 
-test('21.12: #/lists/recommendations and #/lists/partner open that list (links from Today)', async () => {
+test('21.12: #/lists/recommendations opens that list (link from Today); the removed partner list opens Tasks (29.12)', async () => {
   const first = render(<Lists tab="recommendations" />)
   expect(show().getByRole('button', { name: /^Recommendations/ })).toHaveAttribute('aria-pressed', 'true')
   first.unmount()
   render(<Lists tab="partner" />)
-  expect(show().getByRole('button', { name: /^Test Partner/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(show().getByRole('button', { name: /^Tasks/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 // 25.12: rename a list and change its icon.

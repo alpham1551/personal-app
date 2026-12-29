@@ -1,8 +1,8 @@
 import type { Todo } from '../data/todos'
 import { bucharestDate } from '../health/measure'
 import {
-  categoryRings, dueChip, dueWithin7, groups, longDay, partnerId, shortDay, todoStatus, withPartner,
-  groupNames, kindLabels, shortNames, GROUP_NAME, KIND_LABEL, SHORT, TODO_CATEGORIES,
+  categoryRings, dueChip, dueWithin7, groups, longDay, shortDay, todoStatus,
+  GROUP_NAME, KIND_LABEL, SHORT, TODO_CATEGORIES,
 } from './todos'
 
 // Made-up to-dos. "Today" = Sat 19.12.2026 (Bucharest).
@@ -13,30 +13,11 @@ const todo = (p: Partial<Todo>): Todo => ({
   created_at: `2026-12-01T10:00:${String(n % 60).padStart(2, '0')}.000Z`, ...p,
 })
 
-test('3 categories: Task, Partner, Recommendations; the partner list is named by the label (neutral when unset)', () => {
-  expect([...TODO_CATEGORIES]).toEqual(['Task', 'Partner', 'Recommendation'])
-  expect(SHORT).toEqual({ Task: 'Tasks', Partner: 'Partner', Recommendation: 'Recommendations' })
-  expect(GROUP_NAME).toEqual({ Task: 'Tasks', Partner: 'Partner conversations', Recommendation: 'Recommendations' })
-  expect(KIND_LABEL.Partner).toBe('Partner conversations')
-  // Made-up label.
-  expect(shortNames('Test Partner').Partner).toBe('Test Partner')
-  expect(groupNames('Test Partner').Partner).toBe('Test Partner conversations')
-  expect(kindLabels('Test Partner')).toEqual({ Task: 'Task', Partner: 'Test Partner conversations', Recommendation: 'Recommendation' })
-})
-
-test('partner list: own group after Tasks, counted "N to go" like Recommendations, own filter, own ring; a dated one is in the 7 days (27.12)', () => {
-  const list = [
-    todo({ id: 'g1', category: 'Partner' }),
-    todo({ id: 'g2', category: 'Partner', done: true, done_at: '2026-12-18T09:00:00.000Z' }),
-    todo({ id: 'b', category: 'Recommendation' }),
-    todo({ id: 'gdue', category: 'Partner', due: '2026-12-20' }),
-  ]
-  expect(groups(list, 'all').map((g) => [g.name, g.count])).toEqual([['Partner conversations', '2 to go'], ['Recommendations', '1 to go']])
-  expect(groups(list, 'all', groupNames('Test Partner'))[0].name).toBe('Test Partner conversations')
-  // 27.12: a dated one comes first, as on Tasks.
-  expect(groups(list, 'Partner').map((g) => g.items.map((t) => t.id))).toEqual([['gdue', 'g1']])
-  expect(categoryRings(list)[1]).toEqual({ category: 'Partner', left: 2, share: 5 / 7 })
-  expect(dueWithin7(list, TODAY).map((t) => t.id)).toEqual(['gdue'])
+test('2 to-do lists: Tasks and Recommendations', () => {
+  expect([...TODO_CATEGORIES]).toEqual(['Task', 'Recommendation'])
+  expect(SHORT).toEqual({ Task: 'Tasks', Recommendation: 'Recommendations' })
+  expect(GROUP_NAME).toEqual({ Task: 'Tasks', Recommendation: 'Recommendations' })
+  expect(KIND_LABEL).toEqual({ Task: 'Task', Recommendation: 'Recommendation' })
 })
 
 test('status and chips around today (late, today, today yellow, any later day blue)', () => {
@@ -56,8 +37,8 @@ test('day labels', () => {
   expect(longDay('2027-01-01')).toBe('Fri 1 Jan 2027')
 })
 
-test('27.12: every list can carry a date, so a Partner / Recommendation row can be late or due today', () => {
-  const gf = todo({ category: 'Partner', due: '2026-12-17' })
+test('27.12: every list can carry a date, so a Recommendation row can be late or due today', () => {
+  const gf = todo({ category: 'Recommendation', due: '2026-12-17' })
   const rec = todo({ category: 'Recommendation', due: TODAY })
   expect([gf, rec].map((t) => todoStatus(t, TODAY))).toEqual(['late', 'today'])
   expect([gf, rec].map((t) => dueChip(t, TODAY))).toEqual(['2d late', 'Today'])
@@ -98,10 +79,9 @@ test('category rings: items left, ring = 5 ÷ (5 + left), full only at 0 left (2
     ...Array.from({ length: 5 }, () => todo({})),
   ]
   const r = categoryRings(list)
-  expect(r.map((x) => x.category)).toEqual(['Task', 'Partner', 'Recommendation'])
+  expect(r.map((x) => x.category)).toEqual(['Task', 'Recommendation'])
   expect(r[0]).toEqual({ category: 'Task', left: 5, share: 0.5 })
-  expect(r[1]).toEqual({ category: 'Partner', left: 0, share: 1 })
-  expect(r[2]).toEqual({ category: 'Recommendation', left: 1, share: 5 / 6 })
+  expect(r[1]).toEqual({ category: 'Recommendation', left: 1, share: 5 / 6 })
 })
 
 test('dueWithin7 includes late and day +7, excludes +8 and undated', () => {
@@ -125,25 +105,3 @@ test('Bucharest just after midnight counts as the new day', () => {
   expect(todoStatus(t, today)).toBe('late')
   expect(dueChip(t, today)).toBe('1d late')
 })
-
-// Partner-list to-dos link to the one friend whose circle is Partner (made-up ids).
-test('partnerId: exactly one Partner, else null', () => {
-  const a = { id: 'a', circle: 'Partner' }, b = { id: 'b', circle: 'Close friends' }, c = { id: 'c', circle: null }
-  expect(partnerId([b, a, c])).toBe('a')
-  expect(partnerId([b, c])).toBeNull()
-  expect(partnerId([a, { id: 'd', circle: 'Partner' }])).toBeNull()
-  expect(partnerId([])).toBeNull()
-  // Any case, spaces around: still the partner (review 20.12).
-  expect(partnerId([b, { id: 'e', circle: ' partner ' }])).toBe('e')
-  expect(partnerId([a, { id: 'f', circle: 'PARTNER' }])).toBeNull()
-})
-
-test('withPartner: only a partner-list to-do with no friend gets the partner', () => {
-  const fs = [{ id: 'p', circle: 'Partner' }]
-  expect(withPartner(todo({ category: 'Partner' }), fs).friend_id).toBe('p')
-  expect(withPartner(todo({ category: 'Partner', friend_id: 'x' }), fs).friend_id).toBe('x')
-  expect(withPartner(todo({ category: 'Recommendation' }), fs).friend_id).toBeNull()
-  expect(withPartner(todo({ category: 'Task' }), fs).friend_id).toBeNull()
-  expect(withPartner(todo({ category: 'Partner' }), []).friend_id).toBeNull()
-})
-

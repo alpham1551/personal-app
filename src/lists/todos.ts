@@ -1,27 +1,17 @@
 import type { Todo, TodoCategory } from '../data/todos'
-import { isPartner, type Friend } from '../friends/friends'
 import { ringShare } from './archive'
-import { DEFAULTS } from '../data/settings'
 
 // To-do rules (phase 4, D6, D7, D9, D10). Dates are Bucharest yyyy-mm-dd strings.
 
-/** The three to-do lists. 'Partner' is the stored key; what the user sees comes from partnerLabel(settings). */
-export const TODO_CATEGORIES = ['Task', 'Partner', 'Recommendation'] as const
+/** The two to-do lists. */
+export const TODO_CATEGORIES = ['Task', 'Recommendation'] as const
 
-/** Button and ring names; the partner list uses the label from settings. */
-export const shortNames = (label: string = DEFAULTS.partner_list_label): Record<TodoCategory, string> =>
-  ({ Task: 'Tasks', Partner: label, Recommendation: 'Recommendations' })
-/** Group headings: the partner list reads "<label> conversations". */
-export const groupNames = (label: string = DEFAULTS.partner_list_label): Record<TodoCategory, string> =>
-  ({ Task: 'Tasks', Partner: `${label} conversations`, Recommendation: 'Recommendations' })
+/** Button and ring names. */
+export const SHORT: Record<TodoCategory, string> = { Task: 'Tasks', Recommendation: 'Recommendations' }
+/** Group headings. */
+export const GROUP_NAME: Record<TodoCategory, string> = { Task: 'Tasks', Recommendation: 'Recommendations' }
 /** What the picker and the to-do sheet call one item. */
-export const kindLabels = (label: string = DEFAULTS.partner_list_label): Record<TodoCategory, string> =>
-  ({ Task: 'Task', Partner: `${label} conversations`, Recommendation: 'Recommendation' })
-
-/** The neutral names (no label set). Screens should prefer the functions above with partnerLabel(settings). */
-export const SHORT = shortNames()
-export const GROUP_NAME = groupNames()
-export const KIND_LABEL = kindLabels()
+export const KIND_LABEL: Record<TodoCategory, string> = { Task: 'Task', Recommendation: 'Recommendation' }
 
 const DAY_MS = 86_400_000
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -106,17 +96,4 @@ export function dueWithin7(todos: Todo[], today: string): Todo[] {
 /** Every open to-do with a date, however far away: late first, then soonest first (Today's cards, 21.12). */
 export function withDeadline(todos: Todo[]): Todo[] {
   return todos.filter((t) => !t.done && t.due).sort(order)
-}
-
-/** The one friend whose circle is "Partner" (any case, review 20.12), or null when there is none or more than one (20.12). */
-export function partnerId(friends: Pick<Friend, 'id' | 'circle'>[]): string | null {
-  const xs = friends.filter((f) => isPartner(f.circle))
-  return xs.length === 1 ? xs[0].id : null
-}
-
-/** A partner-list to-do with no friend links to the partner; anything else is left as it is. */
-export function withPartner(t: Todo, friends: Pick<Friend, 'id' | 'circle'>[]): Todo {
-  if (t.category !== 'Partner' || t.friend_id) return t
-  const id = partnerId(friends)
-  return id ? { ...t, friend_id: id } : t
 }

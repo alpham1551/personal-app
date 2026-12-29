@@ -307,3 +307,17 @@ test('20.12 archive: a to-do ticked over 30 days ago is hidden and left out of t
     vi.useRealTimers()
   }
 })
+
+test('29.12: rows of the removed partner list are never shown nor saved on the device; one still queued is sent unchanged', async () => {
+  const r = (id: string, category: string) => ({ id, title: `Test ${id}`, category, due: null, done: false, done_at: null, created_at: '2026-12-19T10:00:00Z', friend_id: null })
+  localStorage.setItem('cache:todos', JSON.stringify([r('old', 'Partner'), r('t', 'Task')]))
+  localStorage.setItem('outbox:todos', JSON.stringify([{ op: 'upsert', todo: r('q', 'Partner') }]))
+  const m = await load()
+  fake.v.answer({ data: [r('srv', 'Partner'), r('t', 'Task')], error: null })
+  expect(m.peekTodos()!.map((t) => t.id)).toEqual(['t'])
+  expect((await m.listTodos()).map((t) => t.id)).toEqual(['t'])
+  fake.v.answer({ data: [], error: null })
+  await m.flushTodos()
+  expect(JSON.stringify(ups())).toContain('"category":"Partner"')
+  expect(localStorage.getItem('cache:todos')).not.toContain('Partner')
+})

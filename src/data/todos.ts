@@ -4,13 +4,16 @@ import { listsChanged } from '../lists/events'
 import { dueWithin7 } from '../lists/todos'
 import { isExpired } from '../lists/archive'
 
-/** 'Partner' = the partner conversations list (its name comes from settings). Movie and Book merged into 'Recommendation'. */
-export type TodoCategory = 'Task' | 'Recommendation' | 'Partner'
+/** Movie and Book merged into 'Recommendation'. */
+export type TodoCategory = 'Task' | 'Recommendation'
 
+/** 29.12: this list was removed from the app. Its rows stay in the database; the app never shows or rewrites them. */
+const RETIRED = 'Partner'
+const inUse = (r: { category?: unknown }): boolean => r?.category !== RETIRED
 
 /** Old rows may still say Movie or Book (now Recommendation). */
 const category = (c: unknown): TodoCategory =>
-  c === 'Task' || c === 'Partner' ? c : 'Recommendation'
+  c === 'Task' ? c : 'Recommendation'
 export type Todo = {
   id: string
   title: string
@@ -38,7 +41,7 @@ const row = (t: Todo): Row => ({
 async function send(item: Op): Promise<void> {
   const { error } = item.op === 'upsert'
     // A change queued before 20.12 may still say Movie or Book, which the database no longer takes.
-    ? await supabase.from('todo').upsert({ ...item.todo, category: category(item.todo.category) }, { onConflict: 'id' })
+    ? await supabase.from('todo').upsert({ ...item.todo, category: inUse(item.todo) ? category(item.todo.category) : RETIRED }, { onConflict: 'id' })
     : await supabase.from('todo').delete().eq('id', item.id)
   if (error) throw error
 }
@@ -81,7 +84,7 @@ const live = (todos: Todo[], now = new Date()): Todo[] => todos.filter((t) => !(
 
 function readCache(): Todo[] {
   // A copy saved before 20.12 may still say Movie or Book.
-  try { const v = JSON.parse(localStorage.getItem(CACHE) ?? '[]'); return Array.isArray(v) ? live(v.map(toTodo)) : [] } catch { return [] }
+  try { const v = JSON.parse(localStorage.getItem(CACHE) ?? '[]'); return Array.isArray(v) ? live(v.filter(inUse).map(toTodo)) : [] } catch { return [] }
 }
 function remember(todos: Todo[]) {
   try { localStorage.setItem(CACHE, JSON.stringify(live(todos))) } catch { /* storage full */ }
@@ -109,6 +112,7 @@ function apply(todos: Todo[], ops: Op[], mark: boolean): Todo[] {
   const byId = new Map(todos.map((t) => [t.id, t]))
   for (const o of ops) {
     if (o.op === 'delete') byId.delete(o.id)
+    else if (!inUse(o.todo)) byId.delete(o.todo.id) // saved before the list was removed: still sent, never shown
     else { const t = { ...o.todo, category: category(o.todo.category) }; byId.set(t.id, mark ? { ...t, queued: true } : t) }
   }
   return [...byId.values()]
@@ -131,7 +135,7 @@ export async function listTodos(): Promise<Todo[]> {
   try {
     const { data, error } = await supabase.from('todo').select(COLUMNS).order('created_at', { ascending: false })
     if (error) throw error
-    todos = ((data ?? []) as any[]).map(toTodo)
+    todos = ((data ?? []) as any[]).filter(inUse).map(toTodo)
     if (mine === loadSeq) remember(todos)
     // A save landed while this answer was on its way: the device copy is the newer one.
     if (saves !== saveSeq && hadCopy) todos = readCache()

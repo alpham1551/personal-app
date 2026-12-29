@@ -8,13 +8,12 @@ import { longDay, TODO_CATEGORIES } from '../../lists/todos'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
 import {
-  BIRTHDAY_AHEAD, birthdayText, closenessTone, daysTogether, daysToBirthday, displayName, firstName, inDays, isBirthdayTodo, isSpecialDateTodo, nextBirthday,
+  BIRTHDAY_AHEAD, birthdayText, closenessTone, daysToBirthday, displayName, firstName, inDays, isBirthdayTodo, isSpecialDateTodo, nextBirthday,
 } from '../../friends/friends'
 import { Icon, type IconName } from '../../ui/icons'
 import { CategoryPicker } from '../lists/CategoryPicker'
 import { ChipList } from './ChipList'
 import { Details } from './Details'
-import { dayMonthYear } from './EditSheet'
 import { Moments } from './Moments'
 import { SpecialDates } from './SpecialDates'
 import { FriendSheet } from './FriendSheet'
@@ -24,7 +23,7 @@ import { FriendGroups } from './Groups'
 const todoIcon = (t: Todo, icon: Record<TodoCategory, IconName>): IconName => (isBirthdayTodo(t) ? 'cake' : isSpecialDateTodo(t) ? 'heart' : icon[t.category])
 
 /**
- * One friend: days together (partner), birthday + gift ideas first when it is 7 days away or less, special dates,
+ * One friend: birthday + gift ideas first when it is 7 days away or less, special dates,
  * likes green, dislikes red, details, times together, then what is from or for them (20.12).
  */
 export function FriendProfile({ id, friends, error }: { id: string; friends: Friend[] | null; error: string }) {
@@ -61,7 +60,6 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
   const next = nextBirthday(f, today)
   const soon = n !== null && n <= BIRTHDAY_AHEAD
   const turns = f.birth_year && next ? Number(next.slice(0, 4)) - f.birth_year : null
-  const together = daysTogether(f, today)
   const tone = closenessTone(f.closeness)
   const theirs = (todosS.data ?? []).filter((t) => t.friend_id === f.id)
     .sort((a, b) => (a.done === b.done ? b.created_at.localeCompare(a.created_at) : a.done ? 1 : -1))
@@ -108,9 +106,6 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
       </div>
       {(error || err) && <p class="alert" role="alert">{err || error}</p>}
 
-      {together !== null && (
-        <p class="fr-together"><Icon name="heart" size={18} /> <b>{together} {together === 1 ? 'day' : 'days'} together</b> · since {dayMonthYear(f.together_since!)}</p>
-      )}
       {soon ? (
         <section class="fr-card fr-card--bday" aria-label="Birthday">
           <span class="fr-card__kicker"><Icon name="cake" size={16} /> Birthday {inDays(n!)}</span>
@@ -132,7 +127,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
 
       <section class="fr-sec" aria-label={`From and for ${first}`}>
         <h2 class="fr-sec__title">From and for {first}</h2>
-        {theirs.length === 0 && <p class="fr-quiet">Nothing yet: films, books, tasks and conversations you add here show up in Lists too.</p>}
+        {theirs.length === 0 && <p class="fr-quiet">Nothing yet: films, books and tasks you add here show up in Lists too.</p>}
         {theirs.map((t) => (
           <a key={t.id} class={`fr-todo${t.done ? ' is-done' : ''}`} href={`#/lists/todos?item=${t.id}`}>
             <span class="icon-box"><Icon name={todoIcon(t, icon)} size={20} /></span>
@@ -143,7 +138,7 @@ export function FriendProfile({ id, friends, error }: { id: string; friends: Fri
           </a>
         ))}
         <form class="fr-bar" onSubmit={onEnter}>
-          <input ref={addRef} value={text} aria-label={`Add a task, film, book or conversation for ${first}`} placeholder="Add a task, film, book or conversation"
+          <input ref={addRef} value={text} aria-label={`Add a task, film or book for ${first}`} placeholder="Add a task, film or book"
             maxLength={200} enterKeyHint="enter" autoComplete="off" onInput={(e) => setText((e.target as HTMLInputElement).value)} />
         </form>
       </section>

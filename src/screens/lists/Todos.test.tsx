@@ -21,9 +21,8 @@ vi.mock('../../data/friends', () => ({
   FRIENDS_CHANGED: 'friends:changed', peekFriends, listFriends, runBirthdays,
 }))
 vi.mock('../../data/settings', async (importOriginal) => {
-  // Made-up partner list label.
   const real = await importOriginal<typeof import('../../data/settings')>()
-  const s = { ...real.EMPTY_SETTINGS, partner_list_label: 'Test Partner' }
+  const s = { ...real.EMPTY_SETTINGS }
   return { ...real, peekSettings: () => s, loadSettings: () => Promise.resolve(s) }
 })
 import { Todos } from './Todos'
@@ -61,7 +60,7 @@ async function show(params: Record<string, string> = {}) {
   else await screen.findByText('Test form')
 }
 /** 21.12: no "All" filter; the screen opens on Tasks. Tap a filter chip to see another list. */
-const showList = (name: 'Tasks' | 'Test Partner' | 'Recommendations') =>
+const showList = (name: 'Tasks' | 'Recommendations') =>
   fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: new RegExp(`^${name}`) }))
 const addInput = () => screen.getByLabelText('Add a to-do') as HTMLInputElement
 /** 20.12: a row = checkbox + body button (id todo-<id>); `body` is what a tap hits, `row` the coloured wrapper. */
@@ -77,19 +76,19 @@ const inList = (title: string) => screen.queryAllByText(title).some((el) => !el.
 const type = (v: string) => fireEvent.input(addInput(), { target: { value: v } })
 /** The add bar is a form: the keyboard's Enter / Go submits it (Android keyboards may send no Enter key event). */
 const enter = () => fireEvent.submit(addInput().closest('form') as HTMLFormElement)
-test('3 categories: Tasks, partner list (label from settings), Recommendations; every filter shows its count', async () => {
+test('3 lists: Tasks, Recommendations, Groceries; every filter shows its count', async () => {
   await show()
   const rings = screen.getByTestId('todo-rings')
-  expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__label')?.textContent)).toEqual(['Tasks', 'Test Partner', 'Recommendations', 'Groceries'])
+  expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__label')?.textContent)).toEqual(['Tasks', 'Recommendations', 'Groceries'])
   const filter = screen.getByRole('group', { name: 'Show' })
   // Filters count items left; Book A is ticked, so it is in the archive (20.12).
   await waitFor(() => expect(within(filter).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(
-    ['Tasks, 3 left, edit name and icon', 'Test Partner, 0 left', 'Recommendations, 2 left', 'Groceries, 0 left']))
+    ['Tasks, 3 left, edit name and icon', 'Recommendations, 2 left', 'Groceries, 0 left']))
   // 26.12: the circles are the only list buttons; the icon + count row under the add bar is gone.
   expect(screen.getAllByRole('button', { name: /^Recommendations/ })).toHaveLength(1)
-  expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__sub')?.textContent)).toEqual(['3 left', '0 left', '2 left', '0 left'])
-  // Ring = 5 ÷ (5 + left): 3 left = 63%, 0 left = 100%, 2 left = 71%.
-  expect(within(rings).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Tasks: 63%', 'Test Partner: 100%', 'Recommendations: 71%', 'Groceries: 100%'])
+  expect(within(rings).getAllByRole('button').map((b) => b.querySelector('.ring__sub')?.textContent)).toEqual(['3 left', '2 left', '0 left'])
+  // Ring = 5 ÷ (5 + left): 3 left = 63%, 2 left = 71%.
+  expect(within(rings).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Tasks: 63%', 'Recommendations: 71%', 'Groceries: 100%'])
   // 21.12: no "All" filter; it opens on Tasks, with Tasks pressed.
   expect(within(filter).queryByRole('button', { name: /^All/ })).toBeNull()
   expect(within(filter).getByRole('button', { name: /^Tasks/ })).toHaveAttribute('aria-pressed', 'true')
@@ -132,12 +131,12 @@ const dateBox = () => document.querySelector('.add-date') as HTMLElement
 
 test('27.12: a date typed in the text shows under the bar; Enter saves it as the date, without its words, on any list', async () => {
   await show()
-  showList('Test Partner')
+  showList('Recommendations')
   type('Test trip tomorrow')
   expect(dateBox()).toHaveTextContent('Tomorrow · Sun 20 Dec 2026')
   enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test trip', category: 'Partner', due: '2026-12-20' })))
-  expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Test Partner conversations · Tomorrow$/)
+  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test trip', category: 'Recommendation', due: '2026-12-20' })))
+  expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Recommendations · Tomorrow$/)
   expect(row('Test trip')).toHaveTextContent('Sun 20 Dec 2026')
   expect(dateBox()).toBeEmptyDOMElement()
   // The next one starts with no date.
@@ -349,8 +348,6 @@ test('archive follows the filter chip', async () => {
   expect(archiveToggle()).toHaveTextContent('Archive · 1') // Tasks
   showList('Recommendations')
   expect(archiveToggle()).toHaveTextContent('Archive · 1')
-  showList('Test Partner')
-  expect(archiveToggle()).toHaveTextContent('Archive · 0')
 })
 
 test('27.12: a dated Recommendation shows its date and can be late, as on Tasks', async () => {
@@ -379,7 +376,7 @@ test('27.12: late card is red, due today yellow, tomorrow or later blue, no date
 
 test('tapping a ring filters', async () => {
   await show()
-  fireEvent.click(within(screen.getByTestId('todo-rings')).getAllByRole('button')[2])
+  fireEvent.click(within(screen.getByTestId('todo-rings')).getAllByRole('button')[1])
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Recommendations'])
   showList('Tasks')
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Tasks'])
@@ -585,122 +582,6 @@ test('F7 swipe a to-do: Trash deletes it, Undo saves it back; Edit opens its she
   swipeOpen(await screen.findByText('Film A'))
   fireEvent.click(screen.getByRole('button', { name: 'Edit Film A' }))
   expect(screen.getByRole('dialog')).toBeInTheDocument()
-})
-
-// --- Partner list; made-up people and label ---
-
-const PARTNER_F = { ...FRIEND, id: 'f0000000-0000-4000-8000-000000000002', name: 'Test Elena Lup', circle: 'Partner' }
-
-test('partner list: its own filter, ring and group', async () => {
-  listTodos.mockResolvedValue([...data(), td('gf', 'Test trip idea', { category: 'Partner' })])
-  await show()
-  fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Test Partner, 1 left' }))
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Test Partner conversations'])
-  expect(screen.getByText('1 to go')).toBeInTheDocument()
-  expect(row('Test trip idea')).toHaveTextContent('Test Partner')
-  // From another list, its ring opens it (25.12: the open list's own ring opens Edit list instead).
-  showList('Tasks')
-  fireEvent.click(within(screen.getByTestId('todo-rings')).getAllByRole('button')[1])
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Test Partner conversations'])
-})
-
-test('a new partner-list item links to the one Partner friend', async () => {
-  listFriends.mockResolvedValue([FRIEND, PARTNER_F])
-  await show()
-  await waitFor(() => expect(listFriends).toHaveBeenCalled())
-  await act(async () => {})
-  showList('Test Partner')
-  type('Test where to live')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
-  expect(saveTodo.mock.calls[0][0]).toMatchObject({ title: 'Test where to live', category: 'Partner', due: null, friend_id: PARTNER_F.id })
-  expect(await screen.findByRole('status')).toHaveTextContent(/^Added to Test Partner conversations$/)
-  expect(row('Test where to live')).toHaveTextContent('with Test')
-})
-
-test('the device copy of friends is used first for the partner link', async () => {
-  peekFriends.mockReturnValue([PARTNER_F])
-  listFriends.mockReturnValue(new Promise(() => {}))
-  await show()
-  showList('Test Partner')
-  type('Test holiday')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
-  expect(saveTodo.mock.calls[0][0].friend_id).toBe(PARTNER_F.id)
-})
-
-test('no link when there is no Partner or more than one; other categories never link', async () => {
-  listFriends.mockResolvedValue([FRIEND, PARTNER_F, { ...PARTNER_F, id: 'f0000000-0000-4000-8000-000000000003', name: 'Test Second' }])
-  await show()
-  await waitFor(() => expect(listFriends).toHaveBeenCalled())
-  await act(async () => {})
-  showList('Test Partner')
-  type('Test topic')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
-  expect(saveTodo.mock.calls[0][0]).toMatchObject({ category: 'Partner', friend_id: null })
-  showList('Recommendations')
-  type('Test film')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(2))
-  expect(saveTodo.mock.calls[1][0].friend_id).toBeNull()
-})
-
-test('edit sheet: switching to the partner list with no friend picks the Partner; a chosen friend is kept', async () => {
-  listFriends.mockResolvedValue([FRIEND, PARTNER_F])
-  await show()
-  showList('Recommendations')
-  fireEvent.contextMenu(body('Tip A'))
-  const dialog = await screen.findByRole('dialog')
-  await within(dialog).findByRole('option', { name: 'Test Elena Lup' })
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue('')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Test Partner' }))
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue(PARTNER_F.id)
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'tip', category: 'Partner', due: null, friend_id: PARTNER_F.id })))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  // Film A is from Test Ana Pop: switching keeps her.
-  fireEvent.contextMenu(body('Film A'))
-  const d2 = await screen.findByRole('dialog')
-  await within(d2).findByRole('option', { name: 'Test Elena Lup' })
-  fireEvent.click(within(d2).getByRole('button', { name: 'Test Partner' }))
-  expect(within(d2).getByLabelText('Friend')).toHaveValue(FRIEND.id)
-})
-
-test('edit sheet: a mis-tap on the partner list is taken back when switching away; a friend the user picks stays', async () => {
-  listFriends.mockResolvedValue([FRIEND, PARTNER_F])
-  await show()
-  fireEvent.contextMenu(body('Test call'))
-  const dialog = await screen.findByRole('dialog')
-  const seg = within(dialog).getByRole('group', { name: 'Category' })
-  // A task shows no Friend field (21.12): wait for the friends on another list.
-  fireEvent.click(within(seg).getByRole('button', { name: 'Recommendations' }))
-  await within(dialog).findByRole('option', { name: 'Test Elena Lup' })
-  fireEvent.click(within(seg).getByRole('button', { name: 'Test Partner' }))
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue(PARTNER_F.id)
-  fireEvent.click(within(seg).getByRole('button', { name: 'Tasks' }))
-  expect(within(dialog).queryByLabelText('Friend')).toBeNull() // tasks: no Friend field (21.12)
-  fireEvent.click(within(seg).getByRole('button', { name: 'Recommendations' }))
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue('') // the auto-picked partner was taken back
-  // Picked by hand: switching away keeps it.
-  fireEvent.click(within(seg).getByRole('button', { name: 'Test Partner' }))
-  fireEvent.change(within(dialog).getByLabelText('Friend'), { target: { value: PARTNER_F.id } })
-  fireEvent.click(within(seg).getByRole('button', { name: 'Recommendations' }))
-  expect(within(dialog).getByLabelText('Friend')).toHaveValue(PARTNER_F.id)
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledWith(expect.objectContaining({ id: 'soon', category: 'Recommendation', friend_id: PARTNER_F.id })))
-})
-
-test('a partner typed in another case still links (review 20.12)', async () => {
-  listFriends.mockResolvedValue([FRIEND, { ...PARTNER_F, circle: ' partner ' }])
-  await show()
-  await waitFor(() => expect(listFriends).toHaveBeenCalled())
-  await act(async () => {})
-  showList('Test Partner')
-  type('Test question')
-  enter()
-  await waitFor(() => expect(saveTodo).toHaveBeenCalledTimes(1))
-  expect(saveTodo.mock.calls[0][0]).toMatchObject({ category: 'Partner', friend_id: PARTNER_F.id })
 })
 
 test('special-date to-dos show a heart, birthday to-dos a cake (20.12)', async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { deleteTodo, saveTodo, type Todo, type TodoCategory } from '../../data/todos'
-import { addDays, partnerId, TODO_CATEGORIES } from '../../lists/todos'
+import { addDays, TODO_CATEGORIES } from '../../lists/todos'
 import { dateLabel, datePhrases, findDate, withoutDate } from '../../lists/typedDate'
 import { listLooks } from '../../lists/looks'
 import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/settings'
@@ -11,7 +11,7 @@ import { Icon } from '../../ui/icons'
 import { bucharestDate } from '../../health/measure'
 
 /** Health-style colour per list: a round tile with a white glyph (21.12). */
-const KIND_COLOR: Record<TodoCategory, string> = { Task: '#1666E0', Partner: '#E0245E', Recommendation: '#E07A0B' }
+const KIND_COLOR: Record<TodoCategory, string> = { Task: '#1666E0', Recommendation: '#E07A0B' }
 
 type Props = { todo: Todo; now?: Date; onClose: () => void; onSaved: (t: Todo) => void; onDeleted: (id: string) => void }
 
@@ -22,16 +22,12 @@ const showDate = (iso: string) => SHORT_DATE.format(new Date(`${iso}T00:00:00Z`)
 
 /**
  * Edit one to-do: title, category, friend (20.12; not on tasks since 21.12), date (every list since 27.12: No date / Today / Tomorrow / In 7 days, 21.12), delete with an inline confirm (D5).
- * Switching to the partner list with no friend chosen picks the one Partner friend; it can still be changed.
- * Switching away again takes that pick back, unless the user chose the friend.
  */
 export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   const [title, setTitle] = useState(todo.title)
   const [category, setCategory] = useState<TodoCategory>(todo.category)
   const [due, setDue] = useState<string | null>(todo.due ?? null)
   const [friendId, setFriendId] = useState(todo.friend_id ?? '')
-  /** The friend was filled in by tapping the partner list, not chosen by the user. */
-  const [autoFriend, setAutoFriend] = useState(false)
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const { name: SHORT, icon } = listLooks(settings ?? peekSettings())
   const friends = useSaved(peekFriends, listFriends, 'friends', [FRIENDS_CHANGED]).data ?? []
@@ -50,13 +46,6 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
   const pickDue = (iso: string | null) => {
     if (dt.typed) setTitle(withoutDate(title, dt.typed))
     setDue(iso)
-  }
-  const pickCategory = (c: TodoCategory) => {
-    setCategory(c)
-    if (c === 'Partner' && !friendId) {
-      const id = partnerId(peekFriends() ?? friends)
-      if (id) { setFriendId(id); setAutoFriend(true) }
-    } else if (c !== 'Partner' && autoFriend) { setFriendId(''); setAutoFriend(false) }
   }
 
   useEffect(() => {
@@ -114,17 +103,17 @@ export function TodoSheet({ todo, now, onClose, onSaved, onDeleted }: Props) {
             <KeepAsText d={dt} />
             <div class="add-date" onMouseDown={(e) => e.preventDefault()}><DateGuesses d={dt} /></div>
           </div>
-          {/* 21.12: the list is an icon only, the same three as the add drop-down. */}
+          {/* 21.12: the list is an icon only, the same ones as the add drop-down. */}
           <div class="todo-kinds" role="group" aria-label="Category">
             {TODO_CATEGORIES.map((c) => (
               <button key={c} type="button" class={`todo-kind${category === c ? ' is-on' : ''}`} style={{ '--kind': KIND_COLOR[c] }}
                 aria-label={SHORT[c]} title={SHORT[c]} aria-pressed={category === c ? 'true' : 'false'}
-                onClick={() => pickCategory(c)}><Icon name={icon[c]} size={22} /></button>
+                onClick={() => setCategory(c)}><Icon name={icon[c]} size={22} /></button>
             ))}
           </div>
           {/* 21.12: tasks have no Friend field; a friend linked earlier (birthdays, special dates) stays saved. */}
           {category !== 'Task' && <label class="todo-form__field">Friend
-            <select class="dd" value={friendId} onChange={(e) => { setFriendId((e.target as HTMLSelectElement).value); setAutoFriend(false) }}>
+            <select class="dd" value={friendId} onChange={(e) => setFriendId((e.target as HTMLSelectElement).value)}>
               <option value="">No friend</option>
               {friendId && !friends.some((f) => f.id === friendId) && <option value={friendId}>(friend removed)</option>}
               {friends.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}

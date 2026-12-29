@@ -6,19 +6,18 @@ import { listsSummary } from './summary'
 const item = (id: string, qty: number): Item => ({ id, name: `Test item ${id}`, category_id: 'c1', frequency_id: 'f1', position: 1, qty, auto_added: false })
 const td = (id: string, p: Partial<Todo> = {}): Todo => ({ id, title: `Test ${id}`, category: 'Task', due: null, done: false, done_at: null, friend_id: null, created_at: '2026-12-01T10:00:00.000Z', ...p })
 
-test('20.12: left = open to-dos in all 3 lists (dated or not) + groceries to buy', () => {
+test('20.12: left = open to-dos in both to-do lists (dated or not) + groceries to buy', () => {
   const items = [item('a', 2), item('b', 1), item('c', 0)]
   const todos = [
     td('late', { due: '2026-12-15' }),
     td('d8', { due: '2026-12-27' }),
     td('nodate'),
     td('film', { category: 'Recommendation' }),
-    td('talk', { category: 'Partner' }),
     td('done', { done: true, done_at: '2026-12-19T08:00:00Z' }),
   ]
   const s = listsSummary(items, todos)
-  expect(s.left).toBe(7)
-  expect(s.share).toBeCloseTo(5 / 12)
+  expect(s.left).toBe(6)
+  expect(s.share).toBeCloseTo(5 / 11)
 })
 
 test('20.12: done and bought do not count; the ring rises as items are ticked off', () => {

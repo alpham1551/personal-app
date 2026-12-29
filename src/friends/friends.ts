@@ -50,10 +50,10 @@ export function cityFromKnown(
   return rules.find((r) => r.match.trim() && hasWord(s, r.match.trim()))?.city ?? null
 }
 
-/** The circle value for a partner (20.12): partner-list to-dos link to them. */
+/** The circle value for a partner (20.12). */
 export const PARTNER = 'Partner'
 
-/** "Partner", " partner ", "PARTNER" all count (review 20.12): a different case never quietly turns the link off. */
+/** "Partner", " partner ", "PARTNER" all count (review 20.12). */
 export const isPartner = (circle: string | null | undefined): boolean => !!circle && circle.trim().toLowerCase() === PARTNER.toLowerCase()
 
 /** One line of what is known about them, in a free-text section ("Childhood", "Favourites", "Gifts given"…). */
@@ -90,7 +90,7 @@ export type Friend = {
   /** Row in the imported sheet (for the one-way copy back); null = added in the app. */
   sheet_row: number | null
   created_at: string
-  /** yyyy-mm-dd the relationship started (partner), or null. */
+  /** yyyy-mm-dd, or null. Kept as stored; not shown since 29.12. */
   together_since: string | null
   /** In stored order; sections show in the order they first appear. */
   details: FriendDetail[]
@@ -151,13 +151,6 @@ export function daysToBirthday(f: Pick<Friend, 'birth_day' | 'birth_month'>, tod
 export function birthdayText(f: Pick<Friend, 'birth_day' | 'birth_month' | 'birth_year'>): string {
   if (!f.birth_day || !f.birth_month) return ''
   return [f.birth_day, MONTHS[f.birth_month - 1], f.birth_year].filter(Boolean).join(' ')
-}
-
-/** Days since together_since (01.09.2026 → 20.12.2026 = 110); null when unset or still ahead. */
-export function daysTogether(f: Pick<Friend, 'together_since'>, today: string): number | null {
-  if (!f.together_since) return null
-  const n = daysBetween(f.together_since, today)
-  return n < 0 ? null : n
 }
 
 /** Next occurrence on or after today, birthday rules (29 Feb → 28 Feb); never before the date's own year. */

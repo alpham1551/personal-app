@@ -1,6 +1,6 @@
 import { friend } from '../test/friendFixture'
 import {
-  ALL, birthdaysDue, birthdayText, birthdayTodoId, daysTogether, daysToBirthday, displayName, filterFriends, firstName, initials,
+  ALL, birthdaysDue, birthdayText, birthdayTodoId, daysToBirthday, displayName, filterFriends, firstName, initials,
   isBirthdayTodo, isSpecialDateTodo, newKey, nextSpecialDate, NONE, nextBirthday, PARTNER, SPECIAL_AHEAD, specialDatesDue,
   specialTodoId, splitList, valuesOf, type SpecialDate, daysInMonth, isIsoDate, isPartner,
 } from './friends'
@@ -76,12 +76,8 @@ test('split list on commas and lines', () => {
 const sd = (p: Partial<SpecialDate>): SpecialDate => ({ key: 'a1b2', label: 'Test anniversary', day: 1, month: 1, year: null, task_year: null, ...p })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-test('days together: 01.09.2026 → 20.12.2026 = 110; null when unset or still ahead', () => {
+test('the partner circle value', () => {
   expect(PARTNER).toBe('Partner')
-  expect(daysTogether(friend({ together_since: '2026-09-01' }), TODAY)).toBe(110)
-  expect(daysTogether(friend({ together_since: TODAY }), TODAY)).toBe(0)
-  expect(daysTogether(friend({ together_since: '2026-12-21' }), TODAY)).toBeNull()
-  expect(daysTogether(friend(), TODAY)).toBeNull()
 })
 
 test('isPartner ignores case and spaces; isIsoDate / daysInMonth know real days (review 20.12)', () => {

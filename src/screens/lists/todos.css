@@ -104,3 +104,5 @@
 
 /* Holding a circle opens Edit list, so no text selection there. */
 .todos__rings { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* 29.12: 3 lists */
+.sec-rings.todos__rings { grid-template-columns: repeat(3, minmax(0, 1fr)); }

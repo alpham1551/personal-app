@@ -5,7 +5,7 @@ import { loadSettings, peekSettings, SETTINGS_CHANGED } from '../../data/setting
 import { useSaved } from '../../data/useSaved'
 import { bucharestDate } from '../../health/measure'
 import { CLOSENESS, cityFromKnown, circleFor, toCloseness, isBirthdayTodo, PARTNER, splitList, valuesOf } from '../../friends/friends'
-import { DatePicker, toIso, toParts, yearRange, type Parts } from '../../ui/DatePicker'
+import { DatePicker, yearRange, type Parts } from '../../ui/DatePicker'
 
 type Props = { friend: Friend; friends: Friend[]; onClose: () => void; onDeleted: () => void }
 
@@ -22,7 +22,6 @@ export function FriendSheet({ friend: f, friends, onClose, onDeleted }: Props) {
     family: f.family ?? '', address: f.address ?? '', notes: f.notes ?? '',
   })
   const [bday, setBday] = useState<Parts>({ d: f.birth_day, m: f.birth_month, y: f.birth_year })
-  const [since, setSince] = useState<Parts>(toParts(f.together_since ?? ''))
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -43,21 +42,19 @@ export function FriendSheet({ friend: f, friends, onClose, onDeleted }: Props) {
     if (name.length < 1 || name.length > 120) { setError('Name: 1 to 120 characters'); return }
     if ((bday.d == null) !== (bday.m == null)) { setError('Birthday: pick both day and month (the year can stay empty)'); return }
     if (bday.y != null && bday.d == null) { setError('Birthday: pick day and month too'); return }
-    const together = toIso(since)
-    if (!together && (since.d != null || since.m != null || since.y != null)) { setError('Together since: pick day, month and year, or Clear'); return }
     const moved = bday.d !== f.birth_day || bday.m !== f.birth_month
     // The city is guessed only when circle or "know from" changes, so a later edit (a phone number) never fills it in.
     const knownChanged = val(form.circle) !== f.circle || val(form.know_from) !== f.know_from
     // Only the columns this form edits: chips and the birthday mark, maybe changed meanwhile, are kept (review 20.12).
     const fields: Partial<Friend> = {
-      // "partner" in any case is saved as "Partner", the value the partner list and days together look for.
+      // "partner" in any case is saved as "Partner".
       // An empty city is filled from the city rules (settings); a volunteer goes into the volunteer circle (settings).
       name, nickname: val(form.nickname),
       city: val(form.city) ?? (knownChanged ? cityFromKnown(form.circle, form.know_from, s.city_rules, s.volunteer_circle) : null),
       circle: circleFor(val(form.circle), val(form.know_from), s.volunteer_circle),
       closeness: toCloseness(form.closeness), know_from: val(form.know_from), work: splitList(form.work),
       email: val(form.email), phone: val(form.phone), family: val(form.family), address: val(form.address), notes: val(form.notes),
-      birth_day: bday.d, birth_month: bday.m, birth_year: bday.y, together_since: together || null,
+      birth_day: bday.d, birth_month: bday.m, birth_year: bday.y,
       // A moved birthday gets a fresh to-do on the new date.
       ...(moved ? { bday_task_year: null } : {}),
     }
@@ -97,14 +94,6 @@ export function FriendSheet({ friend: f, friends, onClose, onDeleted }: Props) {
           {field('Nickname', 'nickname', { maxLength: 60 })}
           <div class="meal-form__field">Birthday (year optional)
             <DatePicker label="Birthday" value={bday} onChange={setBday} years={yearRange(1940, thisYear)} yearOptional />
-          </div>
-          <div class="meal-form__field">Together since (optional)
-            <div class="fr-since">
-              <DatePicker label="Together since" value={since} onChange={setSince} years={yearRange(1980, thisYear)} />
-              {(since.d != null || since.m != null || since.y != null) && (
-                <button type="button" class="btn-secondary fr-clear" onClick={() => setSince({ d: null, m: null, y: null })}>Clear</button>
-              )}
-            </div>
           </div>
           <div class="meal-form__pair">
             {field('City', 'city', { maxLength: 80, list: 'fr-cities' })}
