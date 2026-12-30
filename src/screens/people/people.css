@@ -21,7 +21,8 @@ img.card-me__mark { display: block; object-fit: cover; }
 .priv { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
 /* Sections right after Private info sit as close as its own lines. */
 .priv--goals { margin-top: 8px; }
-.goal-top { display: flex; gap: 8px; margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.goal-top { display: flex; gap: 8px; margin-top: 6px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.goal-top strong { font-weight: 700; }
 .goal-rest { margin-top: 10px; padding-top: 10px; border-top: 1px solid #2C3038; font-size: 14px; line-height: 1.5; color: #9BA3AF; white-space: pre-line; overflow-wrap: anywhere; }
 .priv-switch { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 0; border-radius: var(--r-card, 20px); background: #16181B; color: #FFFFFF; text-align: left; cursor: pointer; font: inherit; }
 .priv-switch:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }

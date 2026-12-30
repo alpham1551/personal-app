@@ -14,6 +14,12 @@ export function splitGoals(text: string): { note: string; top: string[]; rest: s
   return { note: lines.slice(0, start).join(' '), top: goals.slice(0, TOP), rest: goals.slice(TOP) }
 }
 
+/** "Time: own hours" gives the name "Time:" (shown bold) and the detail. A goal without a colon is all name. */
+export function splitName(goal: string): { name: string; detail: string } {
+  const end = goal.indexOf(':') + 1
+  return end > 0 ? { name: goal.slice(0, end), detail: goal.slice(end) } : { name: goal, detail: '' }
+}
+
 /** The 1-year goals, then the 5-year goals, behind one switch, hidden like Private info. The text is typed in the app, never in the code. */
 export function Goals({ say }: { say: (msg: string) => void }) {
   const [on, setOn] = useState(false)
@@ -45,7 +51,10 @@ function GoalRow({ label, text, onEdit }: { label: GoalLabel; text: string; onEd
       <button type="button" class="priv-line__main" aria-label={`Edit ${label}`} onClick={onEdit}>
         <span class="priv-line__label">{label}{note && ` · ${note}`}</span>
         {top.length === 0 && <span class="priv-line__value is-empty">Empty · tap to add</span>}
-        {top.map((g) => <strong key={g} class="goal-top"><span aria-hidden="true">⭐</span><span>{g.replace(/^\d+[.)]\s+/, '')}</span></strong>)}
+        {top.map((g) => {
+          const { name, detail } = splitName(g.replace(/^\d+[.)]\s+/, ''))
+          return <span key={g} class="goal-top"><span aria-hidden="true">⭐</span><span><strong>{name}</strong>{detail}</span></span>
+        })}
         {rest.length > 0 && <span class="goal-rest">{rest.join('\n')}</span>}
       </button>
     </div>

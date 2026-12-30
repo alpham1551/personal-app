@@ -18,7 +18,7 @@ vi.mock('../../data/settings', async (original) => {
   return { ...real, loadSettings: () => Promise.resolve(real.peekSettings()) }
 })
 import { GENERIC_SUGGESTED, PrivateInfo } from './PrivateInfo'
-import { Goals, splitGoals } from './Goals'
+import { Goals, splitGoals, splitName } from './Goals'
 
 const writeText = vi.fn()
 beforeEach(() => {
@@ -122,6 +122,16 @@ test('goals: the first three stand out, the others sit below', async () => {
   expect([...container.querySelectorAll('[aria-label="Edit 5-year goals"] .goal-top')].map((e) => e.textContent)).toEqual(['⭐Alpha', '⭐Beta', '⭐Gamma'])
   expect(container.querySelector('.goal-rest')).toHaveTextContent('4. Delta')
   expect(screen.getByText('5-year goals · By 2099')).toBeInTheDocument()
+})
+
+test('only the name of a goal is bold', async () => {
+  listPrivate.mockResolvedValue([{ ...GOALS[1]!, value: '1. Time: at 10:00' }])
+  const { container } = render(<Goals say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch', { name: /Goals/ }))
+  await screen.findByText('Time:')
+  expect(container.querySelector('.goal-top strong')).toHaveTextContent(/^Time:$/)
+  expect(container.querySelector('.goal-top')).toHaveTextContent('Time: at 10:00')
+  expect(splitName('No colon')).toEqual({ name: 'No colon', detail: '' })
 })
 
 test('goal text without numbers still shows in full', () => {
