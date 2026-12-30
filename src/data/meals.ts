@@ -4,7 +4,7 @@ import { bucharestDate } from '../health/measure'
 import { canEdit } from '../screens/calories/history'
 import { DEFAULTS } from './settings'
 
-export const MEAL_KINDS = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Junk'] as const
+export const MEAL_KINDS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'] as const
 export type MealKind = typeof MEAL_KINDS[number]
 /** `kind` from F6 on; new meals also carry the type in `name` (the database still needs a name). Old meals: kind null. */
 export type Meal = { id: string; day: string; eaten_at: string; name: string; kcal: number; kind?: MealKind | null; queued?: true }
@@ -14,7 +14,11 @@ const CACHE = 'cache:meals'
 const BUDGET = 'cache:budget'
 const COLUMNS = 'id,day,eaten_at,name,kcal,kind'
 
-const row = (m: Meal) => ({ id: m.id, day: m.day, eaten_at: m.eaten_at, name: m.name, kcal: m.kcal, kind: m.kind ?? null })
+/** 30.12: the Junk type is gone. A meal still carrying it (saved copy, unsent save, older app version) counts as a Snack. */
+const typed = (name: string, kind: unknown): { name: string; kind: MealKind | null } =>
+  kind === 'Junk' ? { name: name === 'Junk' ? 'Snack' : name, kind: 'Snack' } : { name, kind: MEAL_KINDS.includes(kind as MealKind) ? kind as MealKind : null }
+
+const row = (m: Meal) => ({ id: m.id, day: m.day, eaten_at: m.eaten_at, kcal: m.kcal, ...typed(m.name, m.kind) })
 const opId = (o: Op) => (o.op === 'upsert' ? o.meal.id : o.id)
 
 async function send(item: Op): Promise<void> {
@@ -49,11 +53,11 @@ const deliver = (o: Op) => guard.track(opId(o), o, async () => { await send(o); 
 
 const outbox = createOutbox<Op>('outbox:meals', deliver, isNetworkError)
 
-const toMeal = (r: any): Meal => ({ id: r.id, day: r.day, eaten_at: r.eaten_at, name: r.name, kcal: Number(r.kcal), kind: MEAL_KINDS.includes(r.kind) ? r.kind : null })
+const toMeal = (r: any): Meal => ({ id: r.id, day: r.day, eaten_at: r.eaten_at, kcal: Number(r.kcal), ...typed(r.name, r.kind) })
 
 /** Adds and edits not yet on the server are shown, deletes hidden. Only queued ones are marked as not synced. */
 function withQueue(day: string, meals: Meal[]): Meal[] {
-  const byId = new Map(meals.map((m) => [m.id, m]))
+  const byId = new Map<string, Meal>(meals.map((m) => [m.id, row(m)]))
   const apply = (o: Op, queued: boolean) => {
     if (o.op === 'upsert' && o.meal.day === day) byId.set(o.meal.id, queued ? { ...row(o.meal), queued: true } : row(o.meal))
     else byId.delete(opId(o)) // deleted, or moved to another day

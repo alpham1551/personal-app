@@ -11,7 +11,7 @@ const peekMeals = vi.hoisted(() => vi.fn())
 const peekBudget = vi.hoisted(() => vi.fn())
 const firstMealDay = vi.hoisted(() => vi.fn())
 const saveBudget = vi.hoisted(() => vi.fn())
-vi.mock('../../data/meals', async (orig) => ({ budgetOn: (await orig<typeof import('../../data/meals')>()).budgetOn, saveBudget, listMeals, saveMeal, deleteMeal, dayTotals, getBudget, peekMeals, peekBudget, firstMealDay, MEAL_KINDS: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Junk'] }))
+vi.mock('../../data/meals', async (orig) => ({ budgetOn: (await orig<typeof import('../../data/meals')>()).budgetOn, saveBudget, listMeals, saveMeal, deleteMeal, dayTotals, getBudget, peekMeals, peekBudget, firstMealDay, MEAL_KINDS: ['Breakfast', 'Lunch', 'Dinner', 'Snack'] }))
 import { CalorieCard, calorieView } from './CalorieCard'
 import { CalorieSheet } from './CalorieSheet'
 import { kindForTime } from './format'
@@ -315,7 +315,7 @@ test('21.12: the type is pre-picked from the time (14:20 → Lunch); nothing is 
   await openSheet()
   expect(typeSelect().value).toBe('Lunch')
   expect((screen.getByLabelText('Time') as HTMLInputElement).value).toBe('14:20')
-  expect([...typeSelect().options].slice(1).map((o) => o.value)).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Junk'])
+  expect([...typeSelect().options].slice(1).map((o) => o.value)).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Snack'])
   expect(screen.queryByLabelText('Meal')).toBeNull()
   expect(saveMeal).not.toHaveBeenCalled()
   fireEvent.input(kcalInput(), { target: { value: '300' } })

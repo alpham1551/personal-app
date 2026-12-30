@@ -285,3 +285,16 @@ test('the copy saved by the earlier version (a plain number) is still read', asy
   localStorage.setItem('cache:budget', '1900')
   expect((await load()).peekBudget()).toEqual({ base: 1900, changes: [] })
 })
+
+test('30.12: Junk is no longer a type; meals still carrying it show and save as Snack', async () => {
+  const junk = { ...meal, name: 'Junk', kind: 'Junk' as any }
+  localStorage.setItem('cache:meals', JSON.stringify({ [DAY]: [junk] })) // a copy saved by an older version
+  const m = await load()
+  expect(m.MEAL_KINDS).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Snack'])
+  expect(m.peekMeals(DAY)).toEqual([{ ...meal, name: 'Snack', kind: 'Snack' }])
+  fake.v.answer({ data: [junk], error: null })
+  expect(await m.listMeals(DAY)).toEqual([{ ...meal, name: 'Snack', kind: 'Snack' }])
+  await m.saveMeal(junk)
+  const ups = fake.v.calls.filter((c: any) => fake.v.op(c, 'upsert'))
+  expect(fake.v.op(ups[0], 'upsert')[0]).toMatchObject({ name: 'Snack', kind: 'Snack' })
+})
