@@ -8,6 +8,7 @@ import { Tabs } from '../../ui/Tabs'
 import { CardSheet } from './CardSheet'
 import { useScreenOn } from './useScreenOn'
 import { PrivateInfo } from './PrivateInfo'
+import { Goals } from './Goals'
 import { initials } from '../../friends/friends'
 import './people.css'
 
@@ -98,6 +99,7 @@ export function MyCard({ params = {} }: { params?: Record<string, string> }) {
       )}
 
       <PrivateInfo say={say} />
+      <Goals say={say} />
 
       <button type="button" class="card-edit" onClick={() => setEditing(true)}>Card details ›</button>
       {editing && data !== null && (

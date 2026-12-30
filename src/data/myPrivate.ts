@@ -19,3 +19,10 @@ export const savePrivate = lines.save
 export const deletePrivate = lines.remove
 export const flushPrivate = lines.flush
 export const privatePending = lines.pending
+
+/** Labels of the two goal texts. They live with the private lines, but My card shows each behind its own switch. */
+export const GOAL_LABELS = ['5-year goals', '1-year goals'] as const
+export type GoalLabel = (typeof GOAL_LABELS)[number]
+export const isGoal = (l: PrivateLine): boolean => (GOAL_LABELS as readonly string[]).includes(l.label)
+/** The position for a new line: after every saved one, goals included. */
+export const nextPosition = (lines: PrivateLine[]): number => lines.reduce((m, l) => Math.max(m, l.position), 0) + 1

@@ -5,7 +5,7 @@ const loadCard = vi.hoisted(() => vi.fn())
 const peekCard = vi.hoisted(() => vi.fn())
 const saveCard = vi.hoisted(() => vi.fn())
 vi.mock('../../data/myCard', () => ({ loadCard, peekCard, saveCard, CARD_CHANGED: 'card:changed' }))
-vi.mock('../../data/myPrivate', () => ({
+vi.mock('../../data/myPrivate', async (original) => ({ ...(await original<typeof import('../../data/myPrivate')>()),
   PRIVATE_CHANGED: 'private:changed', peekPrivate: () => null, listPrivate: () => Promise.resolve([]), savePrivate: vi.fn(), deletePrivate: vi.fn(),
 }))
 vi.mock('../../data/settings', async (original) => {

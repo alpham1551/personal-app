@@ -19,6 +19,8 @@ img.card-me__mark { display: block; object-fit: cover; }
 
 /* 20.12: Private info behind a switch. */
 .priv { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+/* Sections right after Private info sit as close as its own lines. */
+.priv--goals { margin-top: 8px; }
 .priv-switch { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 0; border-radius: var(--r-card, 20px); background: #16181B; color: #FFFFFF; text-align: left; cursor: pointer; font: inherit; }
 .priv-switch:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .priv-switch__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

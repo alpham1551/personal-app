@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { deletePrivate, listPrivate, peekPrivate, PRIVATE_CHANGED, savePrivate, type PrivateLine } from '../../data/myPrivate'
+import { deletePrivate, isGoal, listPrivate, nextPosition, peekPrivate, PRIVATE_CHANGED, savePrivate, type PrivateLine } from '../../data/myPrivate'
 import { useSaved } from '../../data/useSaved'
 import { loadSettings, peekSettings, SETTINGS_CHANGED, type Settings } from '../../data/settings'
 import { Icon } from '../../ui/icons'
@@ -10,6 +10,28 @@ import { useUndo } from '../../ui/useUndo'
 export const GENERIC_SUGGESTED = ['IBAN', 'Home address']
 /** Labels offered when nothing is saved yet: the user's list from settings, else the generic one. Values are typed in the app only. */
 export const suggestedLabels = (s: Settings): string[] => s.private_suggested ?? GENERIC_SUGGESTED
+
+/** Runs `hide` whenever the app goes to the background. */
+export function useHideOnLeave(hide: () => void) {
+  useEffect(() => {
+    const onChange = () => { if (document.visibilityState === 'hidden') hide() }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
+}
+
+/** The switch that shows or hides a section of My card. */
+export function HiddenSwitch({ title, hint, on, onToggle }: { title: string; hint: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on ? 'true' : 'false'} class={`priv-switch${on ? ' is-on' : ''}`} onClick={onToggle}>
+      <span class="priv-switch__text">
+        <strong>{title}</strong>
+        <span>{on ? 'Showing · off again when you leave' : hint}</span>
+      </span>
+      <span class="priv-switch__track" aria-hidden="true"><span class="priv-switch__knob" /></span>
+    </button>
+  )
+}
 
 /**
  * IBANs, addresses and other details looked up often, behind a switch (no fingerprint).
@@ -26,14 +48,10 @@ export function PrivateInfo({ say }: { say: (msg: string) => void }) {
   const { data: settings } = useSaved(peekSettings, loadSettings, 'settings', [SETTINGS_CHANGED])
   const suggested = suggestedLabels(settings ?? peekSettings())
 
-  useEffect(() => {
-    const hide = () => { if (document.visibilityState === 'hidden') { setOn(false); setEditing(null) } }
-    document.addEventListener('visibilitychange', hide)
-    return () => document.removeEventListener('visibilitychange', hide)
-  }, [])
+  useHideOnLeave(() => { setOn(false); setEditing(null) })
 
-  const lines = data ?? []
-  const nextPos = lines.reduce((m, l) => Math.max(m, l.position), 0) + 1
+  const lines = (data ?? []).filter((l) => !isGoal(l))
+  const nextPos = nextPosition(data ?? [])
   const blank = (label: string, position: number): PrivateLine => ({ id: crypto.randomUUID(), label, value: '', position, created_at: new Date().toISOString() })
 
   async function copy(l: PrivateLine) {
@@ -46,13 +64,7 @@ export function PrivateInfo({ say }: { say: (msg: string) => void }) {
 
   return (
     <section class="priv" aria-label="Private info">
-      <button type="button" role="switch" aria-checked={on ? 'true' : 'false'} class={`priv-switch${on ? ' is-on' : ''}`} onClick={() => { setOn(!on); setEditing(null) }}>
-        <span class="priv-switch__text">
-          <strong>Private info</strong>
-          <span>{on ? 'Showing · off again when you leave' : 'Hidden · IBANs, addresses'}</span>
-        </span>
-        <span class="priv-switch__track" aria-hidden="true"><span class="priv-switch__knob" /></span>
-      </button>
+      <HiddenSwitch title="Private info" hint="Hidden · IBANs, addresses" on={on} onToggle={() => { setOn(!on); setEditing(null) }} />
       {on && (
         <div class="priv-lines">
           {err && <p class="alert" role="alert">{err}</p>}
@@ -89,7 +101,8 @@ export function PrivateInfo({ say }: { say: (msg: string) => void }) {
   )
 }
 
-function LineSheet({ line, onClose, onSaved }: { line: PrivateLine; onClose: () => void; onSaved: (how: 'saved' | 'queued') => void }) {
+/** Edits one line. With `fixedLabel` only the text can change. */
+export function LineSheet({ line, fixedLabel = false, onClose, onSaved }: { line: PrivateLine; fixedLabel?: boolean; onClose: () => void; onSaved: (how: 'saved' | 'queued') => void }) {
   const [label, setLabel] = useState(line.label)
   const [value, setValue] = useState(line.value)
   const [error, setError] = useState('')
@@ -113,12 +126,12 @@ function LineSheet({ line, onClose, onSaved }: { line: PrivateLine; onClose: () 
     <div class="sheet" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="priv-sheet-title">
         <div class="sheet__head">
-          <h2 id="priv-sheet-title" class="sheet__title">{line.label ? 'Edit line' : 'New line'}</h2>
+          <h2 id="priv-sheet-title" class="sheet__title">{fixedLabel ? line.label : line.label ? 'Edit line' : 'New line'}</h2>
           <button type="button" class="sheet__close" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <form class="meal-form" onSubmit={save}>
-          <label class="meal-form__field">Label<input ref={first} value={label} maxLength={60} placeholder="e.g. IBAN · Bank (EUR)" onInput={(e) => setLabel((e.target as HTMLInputElement).value)} /></label>
-          <label class="meal-form__field">Value<textarea class="priv-area" value={value} maxLength={500} rows={3} autoComplete="off" spellcheck={false}
+          {!fixedLabel && <label class="meal-form__field">Label<input ref={first} value={label} maxLength={60} placeholder="e.g. IBAN · Bank (EUR)" onInput={(e) => setLabel((e.target as HTMLInputElement).value)} /></label>}
+          <label class="meal-form__field">{fixedLabel ? 'Goals' : 'Value'}<textarea class="priv-area" value={value} maxLength={500} rows={fixedLabel ? 10 : 3} autoComplete="off" spellcheck={false}
             onInput={(e) => setValue((e.target as HTMLTextAreaElement).value)} /></label>
           {error && <p class="alert" role="alert">{error}</p>}
           <div class="meal-form__actions"><button type="submit" class="btn-primary" disabled={busy}>Save</button></div>

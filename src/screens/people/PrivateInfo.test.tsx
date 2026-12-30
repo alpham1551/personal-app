@@ -9,13 +9,16 @@ const LINES = [
 const listPrivate = vi.hoisted(() => vi.fn())
 const savePrivate = vi.hoisted(() => vi.fn())
 const deletePrivate = vi.hoisted(() => vi.fn())
-vi.mock('../../data/myPrivate', () => ({ PRIVATE_CHANGED: 'private:changed', peekPrivate: () => null, listPrivate, savePrivate, deletePrivate }))
+vi.mock('../../data/myPrivate', async (original) => ({
+  ...(await original<typeof import('../../data/myPrivate')>()), peekPrivate: () => null, listPrivate, savePrivate, deletePrivate,
+}))
 // Settings come from the device copy only (no server in tests).
 vi.mock('../../data/settings', async (original) => {
   const real = await original<typeof import('../../data/settings')>()
   return { ...real, loadSettings: () => Promise.resolve(real.peekSettings()) }
 })
 import { GENERIC_SUGGESTED, PrivateInfo } from './PrivateInfo'
+import { Goals } from './Goals'
 
 const writeText = vi.fn()
 beforeEach(() => {
@@ -87,4 +90,44 @@ test('the start button cannot add the labels twice', async () => {
   fireEvent.click(start)
   fireEvent.click(start)
   expect(savePrivate).toHaveBeenCalledTimes(GENERIC_SUGGESTED.length)
+})
+
+// Made-up goals.
+const GOAL = { id: 'g5', label: '5-year goals', value: '1. Test goal', position: 3, created_at: '2026-12-20T10:00:00.000Z' }
+
+test('goals: each section has its own switch, off by default and again when the app is left', async () => {
+  listPrivate.mockResolvedValue([...LINES, GOAL])
+  render(<Goals say={() => {}} />)
+  const five = screen.getByRole('switch', { name: /5-year goals/ })
+  const one = screen.getByRole('switch', { name: /1-year goals/ })
+  await act(async () => {})
+  expect(screen.queryByText('1. Test goal')).toBeNull()
+  fireEvent.click(five)
+  expect(await screen.findByText('1. Test goal')).toBeInTheDocument()
+  expect(one).toHaveAttribute('aria-checked', 'false')
+  setHidden(true)
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  setHidden(false)
+  expect(five).toHaveAttribute('aria-checked', 'false')
+  expect(screen.queryByText('1. Test goal')).toBeNull()
+})
+
+test('goals do not show among the private lines', async () => {
+  listPrivate.mockResolvedValue([...LINES, GOAL])
+  render(<PrivateInfo say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch', { name: /Private info/ }))
+  expect(await screen.findByText('Home address')).toBeInTheDocument()
+  expect(screen.queryByText('1. Test goal')).toBeNull()
+})
+
+test('goals: an empty section saves a new text under its fixed label, after the other lines', async () => {
+  listPrivate.mockResolvedValue([...LINES, GOAL])
+  render(<Goals say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch', { name: /1-year goals/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit 1-year goals' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).queryByLabelText('Label')).toBeNull()
+  fireEvent.input(within(dialog).getByLabelText('Goals'), { target: { value: '1. New goal' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(savePrivate).toHaveBeenCalledWith(expect.objectContaining({ label: '1-year goals', value: '1. New goal', position: 4 })))
 })
