@@ -18,7 +18,7 @@ vi.mock('../../data/settings', async (original) => {
   return { ...real, loadSettings: () => Promise.resolve(real.peekSettings()) }
 })
 import { GENERIC_SUGGESTED, PrivateInfo } from './PrivateInfo'
-import { Goals } from './Goals'
+import { Goals, splitGoals } from './Goals'
 
 const writeText = vi.fn()
 beforeEach(() => {
@@ -93,37 +93,54 @@ test('the start button cannot add the labels twice', async () => {
 })
 
 // Made-up goals.
-const GOAL = { id: 'g5', label: '5-year goals', value: '1. Test goal', position: 3, created_at: '2026-12-20T10:00:00.000Z' }
+const GOALS = [
+  { id: 'g5', label: '5-year goals', value: 'By 2099\n1. Alpha\n2. Beta\n3. Gamma\n4. Delta', position: 3, created_at: '2026-12-20T10:00:00.000Z' },
+  { id: 'g1', label: '1-year goals', value: '1. Test goal', position: 4, created_at: '2026-12-20T10:00:00.000Z' },
+]
 
-test('goals: each section has its own switch, off by default and again when the app is left', async () => {
-  listPrivate.mockResolvedValue([...LINES, GOAL])
+test('goals: one switch, off by default and when the app is left; 1 year comes before 5 years', async () => {
+  listPrivate.mockResolvedValue([...LINES, ...GOALS])
   render(<Goals say={() => {}} />)
-  const five = screen.getByRole('switch', { name: /5-year goals/ })
-  const one = screen.getByRole('switch', { name: /1-year goals/ })
+  const sw = screen.getByRole('switch') // throws if there is more than one
   await act(async () => {})
-  expect(screen.queryByText('1. Test goal')).toBeNull()
-  fireEvent.click(five)
-  expect(await screen.findByText('1. Test goal')).toBeInTheDocument()
-  expect(one).toHaveAttribute('aria-checked', 'false')
+  expect(screen.queryByText('Test goal')).toBeNull()
+  fireEvent.click(sw)
+  const rows = await screen.findAllByRole('button', { name: /^Edit/ })
+  expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual(['Edit 1-year goals', 'Edit 5-year goals'])
   setHidden(true)
   act(() => { document.dispatchEvent(new Event('visibilitychange')) })
   setHidden(false)
-  expect(five).toHaveAttribute('aria-checked', 'false')
-  expect(screen.queryByText('1. Test goal')).toBeNull()
+  expect(sw).toHaveAttribute('aria-checked', 'false')
+  expect(screen.queryByText('Test goal')).toBeNull()
+})
+
+test('goals: the first three stand out, the others sit below', async () => {
+  listPrivate.mockResolvedValue(GOALS)
+  const { container } = render(<Goals say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch'))
+  await screen.findByText('Alpha')
+  expect([...container.querySelectorAll('[aria-label="Edit 5-year goals"] .goal-top')].map((e) => e.textContent)).toEqual(['⭐Alpha', '⭐Beta', '⭐Gamma'])
+  expect(container.querySelector('.goal-rest')).toHaveTextContent('4. Delta')
+  expect(screen.getByText('5-year goals · By 2099')).toBeInTheDocument()
+})
+
+test('goal text without numbers still shows in full', () => {
+  expect(splitGoals('One\nTwo\nThree\nFour')).toEqual({ note: '', top: ['One', 'Two', 'Three'], rest: ['Four'] })
+  expect(splitGoals('')).toEqual({ note: '', top: [], rest: [] })
 })
 
 test('goals do not show among the private lines', async () => {
-  listPrivate.mockResolvedValue([...LINES, GOAL])
+  listPrivate.mockResolvedValue([...LINES, ...GOALS])
   render(<PrivateInfo say={() => {}} />)
   fireEvent.click(screen.getByRole('switch', { name: /Private info/ }))
   expect(await screen.findByText('Home address')).toBeInTheDocument()
-  expect(screen.queryByText('1. Test goal')).toBeNull()
+  expect(screen.queryByText(/Test goal/)).toBeNull()
 })
 
-test('goals: an empty section saves a new text under its fixed label, after the other lines', async () => {
-  listPrivate.mockResolvedValue([...LINES, GOAL])
+test('goals: an empty row saves a new text under its fixed label, after the other lines', async () => {
+  listPrivate.mockResolvedValue([...LINES, GOALS[0]])
   render(<Goals say={() => {}} />)
-  fireEvent.click(screen.getByRole('switch', { name: /1-year goals/ }))
+  fireEvent.click(screen.getByRole('switch'))
   fireEvent.click(await screen.findByRole('button', { name: 'Edit 1-year goals' }))
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).queryByLabelText('Label')).toBeNull()

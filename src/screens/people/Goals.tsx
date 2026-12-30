@@ -3,33 +3,51 @@ import { GOAL_LABELS, listPrivate, nextPosition, peekPrivate, PRIVATE_CHANGED, t
 import { useSaved } from '../../data/useSaved'
 import { HiddenSwitch, LineSheet, useHideOnLeave } from './PrivateInfo'
 
-/** The 5-year and 1-year goals, each behind its own switch, hidden like Private info. */
-export function Goals({ say }: { say: (msg: string) => void }) {
-  return <>{GOAL_LABELS.map((label) => <GoalSection key={label} label={label} say={say} />)}</>
+const TOP = 3
+
+/** Splits a goal text: lines before the first numbered one are the note, the first three goals are the top ones. */
+export function splitGoals(text: string): { note: string; top: string[]; rest: string[] } {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const numbered = lines.findIndex((l) => /^\d+[.)]\s/.test(l))
+  const start = Math.max(numbered, 0)
+  const goals = lines.slice(start)
+  return { note: lines.slice(0, start).join(' '), top: goals.slice(0, TOP), rest: goals.slice(TOP) }
 }
 
-/** One text per section. Tap it to edit; the text is typed in the app and never lives in the code. */
-function GoalSection({ label, say }: { label: GoalLabel; say: (msg: string) => void }) {
+/** The 1-year goals, then the 5-year goals, behind one switch, hidden like Private info. The text is typed in the app, never in the code. */
+export function Goals({ say }: { say: (msg: string) => void }) {
   const [on, setOn] = useState(false)
   const [editing, setEditing] = useState<PrivateLine | null>(null)
   const { data } = useSaved<PrivateLine[]>(peekPrivate, listPrivate, on ? 'goals-on' : 'goals-off', [PRIVATE_CHANGED])
   useHideOnLeave(() => { setOn(false); setEditing(null) })
 
-  const line = data?.find((l) => l.label === label)
-  const edit = () => setEditing(line ?? { id: crypto.randomUUID(), label, value: '', position: nextPosition(data ?? []), created_at: new Date().toISOString() })
+  const find = (label: GoalLabel) => data?.find((l) => l.label === label)
+  const edit = (label: GoalLabel) => setEditing(find(label) ?? { id: crypto.randomUUID(), label, value: '', position: nextPosition(data ?? []), created_at: new Date().toISOString() })
 
   return (
-    <section class="priv priv--goals" aria-label={label}>
-      <HiddenSwitch title={label} hint="Hidden" on={on} onToggle={() => { setOn(!on); setEditing(null) }} />
+    <section class="priv priv--goals" aria-label="Goals">
+      <HiddenSwitch title="Goals" hint="Hidden · 1 year, 5 years" on={on} onToggle={() => { setOn(!on); setEditing(null) }} />
       {on && data === null && <p class="card-note">Loading…</p>}
       {on && data !== null && (
-        <div class="priv-line">
-          <button type="button" class="priv-line__main" aria-label={`Edit ${label}`} onClick={edit}>
-            <span class={`priv-line__value${line?.value ? '' : ' is-empty'}`}>{line?.value || 'Empty · tap to add'}</span>
-          </button>
+        <div class="priv-lines">
+          {GOAL_LABELS.map((label) => <GoalRow key={label} label={label} text={find(label)?.value ?? ''} onEdit={() => edit(label)} />)}
         </div>
       )}
       {editing && <LineSheet line={editing} fixedLabel onClose={() => setEditing(null)} onSaved={(how) => { setEditing(null); say(how === 'queued' ? 'Saved on this phone · will sync' : 'Saved') }} />}
     </section>
+  )
+}
+
+function GoalRow({ label, text, onEdit }: { label: GoalLabel; text: string; onEdit: () => void }) {
+  const { note, top, rest } = splitGoals(text)
+  return (
+    <div class="priv-line">
+      <button type="button" class="priv-line__main" aria-label={`Edit ${label}`} onClick={onEdit}>
+        <span class="priv-line__label">{label}{note && ` · ${note}`}</span>
+        {top.length === 0 && <span class="priv-line__value is-empty">Empty · tap to add</span>}
+        {top.map((g) => <strong key={g} class="goal-top"><span aria-hidden="true">⭐</span><span>{g.replace(/^\d+[.)]\s+/, '')}</span></strong>)}
+        {rest.length > 0 && <span class="goal-rest">{rest.join('\n')}</span>}
+      </button>
+    </div>
   )
 }
