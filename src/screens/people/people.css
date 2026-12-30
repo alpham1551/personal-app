@@ -19,8 +19,8 @@ img.card-me__mark { display: block; object-fit: cover; }
 
 /* 20.12: Private info behind a switch. */
 .priv { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
-/* Sections right after Private info sit as close as its own lines. */
-.priv--goals { margin-top: 8px; }
+/* Private info sits right under Goals, as close as the lines inside. */
+.priv--goals + .priv { margin-top: 8px; }
 .goal-top { display: flex; gap: 8px; margin-top: 6px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .goal-top strong { font-weight: 700; }
 .goal-rest { margin-top: 10px; padding-top: 10px; border-top: 1px solid #2C3038; font-size: 14px; line-height: 1.5; color: #9BA3AF; white-space: pre-line; overflow-wrap: anywhere; }
