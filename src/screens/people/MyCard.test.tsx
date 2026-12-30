@@ -118,8 +118,8 @@ test('26.12: a saved photo takes the place of the initials; each tab shows its a
   for (const t of screen.getAllByRole('tab')) expect(t.querySelector('svg')).not.toBeNull()
 })
 
-test('30.12: Goals sits above Private info', async () => {
+test('30.12: Goals, then Values, sit above Private info', async () => {
   render(<MyCard />)
   await screen.findByRole('switch', { name: /Private info/ })
-  expect(screen.getAllByRole('switch').map((s) => s.querySelector('strong')!.textContent)).toEqual(['Goals', 'Private info'])
+  expect(screen.getAllByRole('switch').map((s) => s.querySelector('strong')!.textContent)).toEqual(['Goals', 'Values', 'Private info'])
 })

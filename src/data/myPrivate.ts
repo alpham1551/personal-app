@@ -23,6 +23,10 @@ export const privatePending = lines.pending
 /** Labels of the two goal texts, in the order shown. They live with the private lines, but My card shows them behind the Goals switch. */
 export const GOAL_LABELS = ['1-year goals', '5-year goals'] as const
 export type GoalLabel = (typeof GOAL_LABELS)[number]
-export const isGoal = (l: PrivateLine): boolean => (GOAL_LABELS as readonly string[]).includes(l.label)
-/** The position for a new line: after every saved one, goals included. */
+/** Labels of the value lists, in the order shown. Same as the goals, behind the Values switch. */
+export const VALUE_LABELS = ['Personal values', 'Financial values', 'Relational values'] as const
+export type ValueLabel = (typeof VALUE_LABELS)[number]
+/** True for lines that have their own section, so Private info leaves them out. */
+export const hasOwnSection = (l: PrivateLine): boolean => ([...GOAL_LABELS, ...VALUE_LABELS] as string[]).includes(l.label)
+/** The position for a new line: after every saved one, goals and values included. */
 export const nextPosition = (lines: PrivateLine[]): number => lines.reduce((m, l) => Math.max(m, l.position), 0) + 1

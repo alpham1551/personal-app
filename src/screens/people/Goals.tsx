@@ -31,7 +31,7 @@ export function Goals({ say }: { say: (msg: string) => void }) {
   const edit = (label: GoalLabel) => setEditing(find(label) ?? { id: crypto.randomUUID(), label, value: '', position: nextPosition(data ?? []), created_at: new Date().toISOString() })
 
   return (
-    <section class="priv priv--goals" aria-label="Goals">
+    <section class="priv" aria-label="Goals">
       <HiddenSwitch title="Goals" hint="Hidden · 1 year, 5 years" on={on} onToggle={() => { setOn(!on); setEditing(null) }} />
       {on && data === null && <p class="card-note">Loading…</p>}
       {on && data !== null && (
@@ -39,7 +39,7 @@ export function Goals({ say }: { say: (msg: string) => void }) {
           {GOAL_LABELS.map((label) => <GoalRow key={label} label={label} text={find(label)?.value ?? ''} onEdit={() => edit(label)} />)}
         </div>
       )}
-      {editing && <LineSheet line={editing} fixedLabel onClose={() => setEditing(null)} onSaved={(how) => { setEditing(null); say(how === 'queued' ? 'Saved on this phone · will sync' : 'Saved') }} />}
+      {editing && <LineSheet line={editing} fixedLabel="Goals" onClose={() => setEditing(null)} onSaved={(how) => { setEditing(null); say(how === 'queued' ? 'Saved on this phone · will sync' : 'Saved') }} />}
     </section>
   )
 }

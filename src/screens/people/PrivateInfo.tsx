@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { deletePrivate, isGoal, listPrivate, nextPosition, peekPrivate, PRIVATE_CHANGED, savePrivate, type PrivateLine } from '../../data/myPrivate'
+import { deletePrivate, hasOwnSection, listPrivate, nextPosition, peekPrivate, PRIVATE_CHANGED, savePrivate, type PrivateLine } from '../../data/myPrivate'
 import { useSaved } from '../../data/useSaved'
 import { loadSettings, peekSettings, SETTINGS_CHANGED, type Settings } from '../../data/settings'
 import { Icon } from '../../ui/icons'
@@ -50,7 +50,7 @@ export function PrivateInfo({ say }: { say: (msg: string) => void }) {
 
   useHideOnLeave(() => { setOn(false); setEditing(null) })
 
-  const lines = (data ?? []).filter((l) => !isGoal(l))
+  const lines = (data ?? []).filter((l) => !hasOwnSection(l))
   const nextPos = nextPosition(data ?? [])
   const blank = (label: string, position: number): PrivateLine => ({ id: crypto.randomUUID(), label, value: '', position, created_at: new Date().toISOString() })
 
@@ -101,8 +101,8 @@ export function PrivateInfo({ say }: { say: (msg: string) => void }) {
   )
 }
 
-/** Edits one line. With `fixedLabel` only the text can change. */
-export function LineSheet({ line, fixedLabel = false, onClose, onSaved }: { line: PrivateLine; fixedLabel?: boolean; onClose: () => void; onSaved: (how: 'saved' | 'queued') => void }) {
+/** Edits one line. With `fixedLabel` only the text can change, and the text field carries that name. */
+export function LineSheet({ line, fixedLabel, onClose, onSaved }: { line: PrivateLine; fixedLabel?: string; onClose: () => void; onSaved: (how: 'saved' | 'queued') => void }) {
   const [label, setLabel] = useState(line.label)
   const [value, setValue] = useState(line.value)
   const [error, setError] = useState('')
@@ -131,7 +131,7 @@ export function LineSheet({ line, fixedLabel = false, onClose, onSaved }: { line
         </div>
         <form class="meal-form" onSubmit={save}>
           {!fixedLabel && <label class="meal-form__field">Label<input ref={first} value={label} maxLength={60} placeholder="e.g. IBAN · Bank (EUR)" onInput={(e) => setLabel((e.target as HTMLInputElement).value)} /></label>}
-          <label class="meal-form__field">{fixedLabel ? 'Goals' : 'Value'}<textarea class="priv-area" value={value} maxLength={500} rows={fixedLabel ? 10 : 3} autoComplete="off" spellcheck={false}
+          <label class="meal-form__field">{fixedLabel ?? 'Value'}<textarea class="priv-area" value={value} maxLength={500} rows={fixedLabel ? 10 : 3} autoComplete="off" spellcheck={false}
             onInput={(e) => setValue((e.target as HTMLTextAreaElement).value)} /></label>
           {error && <p class="alert" role="alert">{error}</p>}
           <div class="meal-form__actions"><button type="submit" class="btn-primary" disabled={busy}>Save</button></div>

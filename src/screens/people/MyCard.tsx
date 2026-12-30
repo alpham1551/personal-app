@@ -9,6 +9,7 @@ import { CardSheet } from './CardSheet'
 import { useScreenOn } from './useScreenOn'
 import { PrivateInfo } from './PrivateInfo'
 import { Goals } from './Goals'
+import { Values } from './Values'
 import { initials } from '../../friends/friends'
 import './people.css'
 
@@ -22,7 +23,7 @@ const KINDS: { id: Kind; label: string; icon: IconName }[] = [
 /** Initials for the card mark: first letters of the first two words; titles after a comma are ignored. */
 export const cardInitials = (name: string): string => initials({ name: name.split(',')[0]!.trim() || name })
 
-/** My card tab: the card someone scans (LinkedIn first), then goals and private lines, each behind a switch. */
+/** My card tab: the card someone scans (LinkedIn first), then goals, values and private lines, each behind a switch. */
 export function MyCard({ params = {} }: { params?: Record<string, string> }) {
   const { data, error } = useSaved<Card>(peekCard, loadCard, 'card', [CARD_CHANGED])
   const [kind, setKind] = useState<Kind>('linkedin')
@@ -99,6 +100,7 @@ export function MyCard({ params = {} }: { params?: Record<string, string> }) {
       )}
 
       <Goals say={say} />
+      <Values say={say} />
       <PrivateInfo say={say} />
 
       <button type="button" class="card-edit" onClick={() => setEditing(true)}>Card details ›</button>

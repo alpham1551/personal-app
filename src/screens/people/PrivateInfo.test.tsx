@@ -19,6 +19,7 @@ vi.mock('../../data/settings', async (original) => {
 })
 import { GENERIC_SUGGESTED, PrivateInfo } from './PrivateInfo'
 import { Goals, splitGoals, splitName } from './Goals'
+import { Values } from './Values'
 
 const writeText = vi.fn()
 beforeEach(() => {
@@ -157,4 +158,43 @@ test('goals: an empty row saves a new text under its fixed label, after the othe
   fireEvent.input(within(dialog).getByLabelText('Goals'), { target: { value: '1. New goal' } })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(savePrivate).toHaveBeenCalledWith(expect.objectContaining({ label: '1-year goals', value: '1. New goal', position: 4 })))
+})
+
+// Made-up values.
+const VALUES = [
+  { id: 'v2', label: 'Financial values', value: '1. Test thrift', position: 5, created_at: '2026-12-20T10:00:00.000Z' },
+  { id: 'v1', label: 'Personal values', value: '1. Test calm', position: 6, created_at: '2026-12-20T10:00:00.000Z' },
+]
+
+test('values: one switch, off by default and when the app is left; personal, financial, relational', async () => {
+  listPrivate.mockResolvedValue([...LINES, ...VALUES])
+  render(<Values say={() => {}} />)
+  const sw = screen.getByRole('switch', { name: /Values/ })
+  await act(async () => {})
+  expect(screen.queryByText('1. Test calm')).toBeNull()
+  fireEvent.click(sw)
+  const rows = await screen.findAllByRole('button', { name: /^Edit/ })
+  expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual(['Edit Personal values', 'Edit Financial values', 'Edit Relational values'])
+  expect(screen.getByText('1. Test calm')).toBeInTheDocument()
+  setHidden(true)
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  setHidden(false)
+  expect(sw).toHaveAttribute('aria-checked', 'false')
+  expect(screen.queryByText('1. Test calm')).toBeNull()
+})
+
+test('values do not show among the private lines, and an empty row saves under its fixed label', async () => {
+  listPrivate.mockResolvedValue([...LINES, ...VALUES])
+  const { unmount } = render(<PrivateInfo say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch', { name: /Private info/ }))
+  expect(await screen.findByText('Home address')).toBeInTheDocument()
+  expect(screen.queryByText('1. Test calm')).toBeNull()
+  unmount()
+  render(<Values say={() => {}} />)
+  fireEvent.click(screen.getByRole('switch', { name: /Values/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Relational values' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.input(within(dialog).getByLabelText('Values'), { target: { value: '1. Test trust' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(savePrivate).toHaveBeenCalledWith(expect.objectContaining({ label: 'Relational values', value: '1. Test trust', position: 7 })))
 })
