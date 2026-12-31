@@ -4,6 +4,10 @@
   font: 600 12px/1 Geist, sans-serif; letter-spacing: .26em; text-transform: uppercase; cursor: pointer;
 }
 .energy__add:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+/* A tap on the row opens Edit; the button looks like the row. */
+.then__edit { align-self: stretch; margin: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.energy-form__past { display: flex; flex-direction: column; gap: 8px; }
+.energy-form__q { margin: 0; font-weight: 700; }
 /* Long-press opens Edit: no text selection or system menu on the rows. */
 .then--editable .then__row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .energy-form__row { display: flex; gap: 10px; }

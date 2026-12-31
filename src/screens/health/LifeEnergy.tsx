@@ -86,8 +86,14 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
   const [saveError, setSaveError] = useState('')
   const [status, setStatus] = useState('')
   const error = saveError || saved.error || itemsError
-  // Long-press (phone) or right-click (laptop) on a row opens Edit.
-  const { holdProps, release } = useHold('data-check', (id) => { const d = items.find((x) => x.id === id); if (d) setSheet(d) })
+  /** 31.12: a tap on a hand check opens Edit (its tick box still ticks). One already replaced from tomorrow is left alone today. */
+  const edit = (id: string) => {
+    const d = items.find((x) => x.id === id)
+    if (!d) return
+    if (d.until) { release(); setStatus(`${d.title} ends today`) } else setSheet(d)
+  }
+  // Long-press (phone) or right-click (laptop) does the same, also on Workout and Hobbies, where a tap opens their tab.
+  const { holdProps, release } = useHold('data-check', edit)
   // The checks never wait for workouts: none known yet = none.
   const workouts = workS.data ?? []
 
@@ -154,7 +160,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
             <>
               <span class="icon-box" aria-hidden="true"><Icon name={iconOf(it.icon)} size={20} /></span>
               <span class="then__title">{it.title}</span>
-              <span class="then__due">{dueText(it, e.since, today)}</span>
+              <span class="then__due" id={`due-${it.id}`}>{dueText(it, e.since, today)}</span>
             </>
           )
           return it.auto ? (
@@ -164,7 +170,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
             </div>
           ) : (
             <div key={it.id} class={cls} data-check={it.id} data-status={it.state}>
-              <span class="then__link">{inner}</span>
+              <button type="button" class="then__link then__edit" aria-label={`Edit ${it.title}`} aria-describedby={`due-${it.id}`} onClick={() => edit(it.id)}>{inner}</button>
               <button type="button" class="tick" aria-pressed={done ? 'true' : 'false'}
                 aria-label={done ? `Untick ${it.title}` : `Mark ${it.title} done`} onClick={() => toggle(it.id as CheckId)}>
                 <span class={`tick__box${done ? ' is-on' : ''}`}>{done && <Icon name="check" size={22} color="#0B0C0C" />}</span>
@@ -176,7 +182,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
 
       <button type="button" class="energy__add" onClick={() => setSheet(null)}>+ Add</button>
       {sheet !== undefined && (
-        <EnergyItemSheet item={sheet} today={today} now={now} onClose={closeSheet}
+        <EnergyItemSheet item={sheet} today={today} now={now} doneToday={!!sheet && day[sheet.id] === true} onClose={closeSheet}
           onSaved={(queued, note) => { closeSheet(); setStatus([note, queued ? 'Saved offline · will sync' : ''].filter(Boolean).join(' · ')) }} />
       )}
 

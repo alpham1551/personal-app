@@ -46,7 +46,7 @@ async function show(now: Date, day: Partial<DayChecks> = {}, days: Record<string
   await screen.findByTestId('checks')
 }
 const row = (id: string) => screen.getByTestId('checks').querySelector(`[data-check="${id}"]`) as HTMLElement
-const box = (id: string) => within(row(id)).getByRole('button')
+const box = (id: string) => within(row(id)).getByRole('button', { name: /^(Mark|Untick) / })
 
 beforeEach(() => {
   getDay.mockReset(); listDays.mockReset(); listWorkouts.mockReset()
@@ -363,4 +363,88 @@ test('26.12 Hobbies is done once every hobby is; a day ticked by hand before sta
   const cell = (d: string) => screen.getByTestId('hist-week').querySelector(`[data-day="${d}"]`)
   await waitFor(() => expect(cell('2026-12-22')).toHaveAttribute('data-state', 'done'))
   expect(cell('2026-12-23')).toHaveAttribute('data-state', 'miss')
+})
+
+// 31.12: tap a row to edit it; a new name asks about the past days.
+const openEdit = (title: string) => fireEvent.click(screen.getByRole('button', { name: `Edit ${title}` }))
+const rename = (to: string) => {
+  fireEvent.input(field('Name'), { target: { value: to } })
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
+}
+const pick = (name: string) => fireEvent.click(within(dialog()).getByRole('button', { name }))
+
+test('31.12 a tap on the row opens Edit and does not tick', async () => {
+  await show(local('08:59'))
+  openEdit('Meditation')
+  expect(field('Name').value).toBe('Meditation')
+  expect(setCheck).not.toHaveBeenCalled()
+})
+
+test('31.12 new name, From today: the old item ends today, a new one starts today', async () => {
+  await show(local('08:59'))
+  openEdit('Meditation')
+  fireEvent.click(within(dialog()).getByRole('radio', { name: 'book' }))
+  fireEvent.input(field('Time'), { target: { value: '07:15' } })
+  rename('Drawing')
+  expect(saveItem).not.toHaveBeenCalled()
+  expect(dialog()).toHaveTextContent('Change past days too?')
+  pick('From today')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledTimes(2))
+  const [fresh, old] = saveItem.mock.calls.map((c) => c[0])
+  expect(fresh).toMatchObject({ title: 'Drawing', label: 'Drawing', icon: 'book', deadline: '07:15', added_on: THU, removed_on: null })
+  expect(fresh.id).toMatch(/^[0-9a-f-]{36}$/)
+  expect(old).toMatchObject({ id: 'meditation', title: 'Meditation', icon: 'lotus', deadline: '10:30', removed_on: THU })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('31.12 new name, Past too: the same item is renamed', async () => {
+  await show(local('08:59'))
+  openEdit('Meditation')
+  rename('Drawing')
+  pick('Past too')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledTimes(1))
+  expect(saveItem.mock.calls[0][0]).toMatchObject({ id: 'meditation', title: 'Drawing', removed_on: null })
+})
+
+test('31.12 already ticked today: the change starts tomorrow and today keeps its tick', async () => {
+  await show(local('08:59'), { meditation: true })
+  openEdit('Meditation')
+  rename('Drawing')
+  pick('From tomorrow')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledTimes(2))
+  expect(saveItem.mock.calls.map((c) => [c[0].title, c[0].added_on, c[0].removed_on])).toEqual([['Drawing', '2026-12-25', null], ['Meditation', expect.any(String), '2026-12-25']])
+  expect(await screen.findByRole('status')).toHaveTextContent('Meditation is done today · Drawing starts tomorrow')
+})
+
+test('31.12 no question for a new icon or time, or for an item that began today', async () => {
+  itemRows.v = [READ]
+  await show(local('08:59'))
+  openEdit('Meditation')
+  fireEvent.input(field('Time'), { target: { value: '07:15' } })
+  pick('Save')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'meditation', deadline: '07:15' })))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  openEdit('Read 20 pages')
+  rename('Read 30 pages')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1', title: 'Read 30 pages', removed_on: null })))
+})
+
+test('31.12 a refused save keeps the pop-up open, and the second try uses the same new id', async () => {
+  saveItem.mockRejectedValueOnce(new Error('boom'))
+  await show(local('08:59'))
+  openEdit('Meditation')
+  rename('Drawing')
+  pick('From today')
+  await waitFor(() => expect(within(dialog()).getByRole('alert')).toHaveTextContent('boom'))
+  pick('From today')
+  await waitFor(() => expect(saveItem).toHaveBeenCalledTimes(3))
+  expect(saveItem.mock.calls[1][0].id).toBe(saveItem.mock.calls[0][0].id)
+})
+
+test('31.12 an item already replaced from tomorrow does not open again today', async () => {
+  itemRows.v = [{ ...READ, added_on: '2026-12-21', removed_on: '2026-12-25' }]
+  await show(local('08:59'))
+  openEdit('Read 20 pages')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('status')).toHaveTextContent('Read 20 pages ends today')
 })
