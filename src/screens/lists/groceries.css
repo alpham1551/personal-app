@@ -114,17 +114,35 @@
 .gl-row__text:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .groc-repo { display: contents; }
 
-/* 2.01.2027: Prepare / Shop. Shop shows only the list: ticked rows stay, grey and crossed out, at the bottom. */
-.groc-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 2.01.2027: a shopping trip is its own screen: no Lists title or circles, ticked rows grey and crossed out at the bottom. */
+.lists:has(.trip) .lists__head, .lists:has(.trip) .todos__rings { display: none; }
+.trip__back { border: 0; background: transparent; padding: 0; font: 400 15px Geist, sans-serif; cursor: pointer; }
 .gl-row__n { flex: none; min-width: 44px; text-align: right; font: 700 16px Geist, sans-serif; }
 .gl-row.is-bought { background: #111315; color: #9BA3AF; }
 .gl-row.is-bought .gl-row__text { color: inherit; cursor: default; }
 .gl-row.is-bought .gl-row__name { text-decoration: line-through; }
 
-/* 20.12: archive rows (src/ui/Archive): crossed-out name + "ticked …" + ×qty, all grey, then + (back on the list). */
-.groc-arch { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px 6px 12px; background: #111315; }
-.groc-arch__gap { flex: none; width: 44px; }
-.groc-arch__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.groc-arch .arch__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.groc-arch__sub { font-size: 12px; }
-.groc-arch__qty { flex: none; font-size: 13px; font-weight: 700; }
+/* Start / Resume / End: docked in the console, right above the bottom bar, as the calories on Today. */
+.trip-dock { position: fixed; z-index: 11; left: 18px; right: 18px; bottom: calc(12px + 64px + env(safe-area-inset-bottom)); }
+/* No opening slide on Lists: while it runs, the docked button would sit behind the bar and then jump. */
+.screen > .lists__panel > .todos { animation: none; }
+.trip-dock .btn-primary { width: 100%; min-height: 52px; }
+.screen:has(.trip-dock) { padding-bottom: calc(106px + 52px + 24px); }
+body:has(.trip-dock) .bottom-bar { padding-top: calc(52px + 16px); }
+body:has(.trip-dock)::after { height: calc(12px + 64px + 52px + 16px + 28px + env(safe-area-inset-bottom)); }
+body:has(.trip-dock) :is(.groc-toast, .today__undo, .offline-banner) { bottom: calc(12px + 64px + 52px + 24px + env(safe-area-inset-bottom)); }
+
+/* Past trips: one card per trip, closed; open = what was bought. */
+.past { display: flex; flex-direction: column; gap: 8px; }
+.past__trip { background: #16181B; border-radius: var(--r-row); }
+.past__head { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 6px 20px 6px 12px; border: 0; background: transparent; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer; }
+.past__head:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
+.past__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.past__day { font-size: 16px; font-weight: 600; }
+.past__sub { font-size: 12px; color: #9BA3AF; }
+.past__chev { color: #9BA3AF; transition: transform .2s; }
+.past__trip.is-open .past__chev { transform: rotate(180deg); }
+.past__row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 12px; border-top: 1px solid #2C3038; }
+.past__name { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.past__qty { flex: none; font-size: 13px; font-weight: 700; color: #9BA3AF; }
+.past__gap { flex: none; width: 44px; }

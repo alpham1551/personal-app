@@ -14,11 +14,16 @@ export type Item = {
   queued?: true
 }
 /**
- * 20.12: one tick = one archive line ("bought now"); the same item ticked twice = 2 lines. Shopping trips are gone:
- * day = the Bucharest date of the tick (it stands for a "trip" in auto-add). item_id null = item deleted before
- * migration 0017 made deletes cascade.
+ * One tick = one line ("bought now"); the same item ticked twice = 2 lines. day = the Bucharest date of the tick
+ * (auto-add counts those). trip_id = the shopping trip it was bought on, set when that trip ends (2.01.2027); lines
+ * ticked before trips came back have none. item_id null = item deleted before migration 0017 made deletes cascade.
  */
-export type TripLine = { id: string; item_id: string | null; name: string; qty: number; bought_at: string; day: string }
+export type TripLine = { id: string; item_id: string | null; name: string; qty: number; bought_at: string; day: string; trip_id?: string | null }
+/** 2.01.2027: a shopping trip under way, kept on the phone that started it until it ends. */
+export type OpenTrip = { id: string; started_at: string }
+/** A finished trip as the server keeps it. */
+export type Trip = { id: string; finished_at: string; day: string }
+export type PastTrip = { key: string; at: string; lines: TripLine[] }
 /** The how-often filter was removed; items still carry frequency_id in the database. */
 export type Filter = { category: string | 'all' }
 export type Section = { group: Group; items: Item[]; onList: number }
@@ -48,6 +53,28 @@ export function repoOrder(items: Item[], groups: Group[]): (a: string | null, b:
   const of = (id: string | null) => (id && rank.get(id)) || [Infinity, Infinity]
   const cmp = (x: number, y: number) => (x === y ? 0 : x < y ? -1 : 1)
   return (a, b) => cmp(of(a)[0], of(b)[0]) || cmp(of(a)[1], of(b)[1])
+}
+
+/** What was ticked since the trip under way began. */
+export const boughtOn = (trip: OpenTrip, lines: TripLine[]): TripLine[] =>
+  lines.filter((l) => l.item_id && !l.trip_id && Date.parse(l.bought_at) >= Date.parse(trip.started_at))
+
+/** A trip nobody ended: 12 h after it began it ends by itself, so the next one starts clean. */
+export const tripExpired = (trip: OpenTrip, now: Date): boolean => !(now.getTime() - Date.parse(trip.started_at) < DAY_MS / 2)
+
+/** Past trips, newest first. Lines without a trip (ticked before 2.01.2027) are bundled by the day they were ticked. */
+export function pastTrips(lines: TripLine[]): PastTrip[] {
+  const by = new Map<string, PastTrip>()
+  for (const l of lines) {
+    const key = l.trip_id ?? `day:${l.day}`
+    const t = by.get(key)
+    if (!t) by.set(key, { key, at: l.bought_at, lines: [l] })
+    else {
+      t.lines.push(l)
+      if (Date.parse(l.bought_at) > Date.parse(t.at)) t.at = l.bought_at
+    }
+  }
+  return [...by.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
 
 const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean)

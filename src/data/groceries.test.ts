@@ -54,7 +54,7 @@ test('loadGroceries reads groups, items, archive lines ticked in the last 30 day
   // 20.12: straight from grocery_trip_line by its own tick time, no longer through grocery_trip.
   expect(fake.v.calls.some((c: any) => c.table === 'grocery_trip')).toBe(false)
   const lines = fake.v.calls.find((c: any) => c.table === 'grocery_trip_line')
-  expect(fake.v.op(lines, 'select')).toEqual(['id,item_id,name,qty,bought_at,day'])
+  expect(fake.v.op(lines, 'select')).toEqual(['id,item_id,name,qty,bought_at,day,trip_id'])
   expect(fake.v.op(lines, 'gte')).toEqual(['bought_at', '2026-11-19T08:00:00.000Z'])
   // got is no longer read.
   expect(fake.v.op(fake.v.calls.find((c: any) => c.table === 'grocery_item'), 'select')[0]).not.toMatch(/got/)
@@ -182,6 +182,22 @@ test('the same item ticked twice keeps two archive lines', async () => {
   const b = ticked({ ...apples, qty: 2 }, new Date(NOW.getTime() + 3_600_000), ID(702))
   await g.saveTick(b.line, b.item)
   expect(g.peekGroceries()!.lines.map((l) => [l.id, l.qty])).toEqual([[ID(701), 1], [ID(702), 2]])
+})
+
+test('saveTrip saves the trip, then points its lines to it; offline it waits behind the ticks', async () => {
+  const t = ticked({ ...apples, qty: 1 })
+  const trip = { id: ID(900), finished_at: NOW.toISOString(), day: '2026-12-19' }
+  const g = await import('./groceries')
+  setOnline(false)
+  await g.saveTick(t.line, t.item)
+  expect(await g.saveTrip(trip, [t.line.id])).toBe('queued')
+  expect(g.peekGroceries()?.lines ?? (await g.loadGroceries(NOW)).lines).toEqual([{ ...t.line, trip_id: ID(900) }])
+  setOnline(true)
+  await g.flushGroceries()
+  expect(tables()).toEqual(['grocery_trip_line', 'grocery_item', 'grocery_trip', 'grocery_trip_line'])
+  const last = fake.v.calls.at(-1)
+  expect(fake.v.op(last, 'update')).toEqual([{ trip_id: ID(900) }])
+  expect(fake.v.op(last, 'in')).toEqual(['id', [t.line.id]])
 })
 
 test('deleting an item drops its archive lines from the saved copy (cascade, 20.12)', async () => {

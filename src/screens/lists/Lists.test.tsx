@@ -13,7 +13,7 @@ const clearTodoRefusals = vi.hoisted(() => vi.fn())
 const saveListLook = vi.hoisted(() => vi.fn())
 const resetLooks = vi.hoisted(() => vi.fn())
 vi.mock('../../data/groceries', () => ({
-  loadGroceries, runAutoAdd, saveItem, peekGroceries: () => null, deleteItem: vi.fn(), saveGroup: vi.fn(), deleteGroup: vi.fn(), saveTick: vi.fn(), saveUntick: vi.fn(),
+  loadGroceries, runAutoAdd, saveItem, peekGroceries: () => null, deleteItem: vi.fn(), saveGroup: vi.fn(), deleteGroup: vi.fn(), saveTick: vi.fn(), saveUntick: vi.fn(), saveTrip: vi.fn(),
   groceryRefusals, clearGroceryRefusals,
 }))
 vi.mock('../../data/todos', () => ({ listTodos, saveTodo, peekTodos: () => null, deleteTodo: vi.fn(), todoRefusals, clearTodoRefusals }))

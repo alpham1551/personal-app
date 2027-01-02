@@ -1,15 +1,14 @@
 import './groceries.css'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { deleteItem, loadGroceries, peekGroceries, runAutoAdd, saveItem, saveTick, saveUntick } from '../../data/groceries'
+import { deleteItem, loadGroceries, peekGroceries, runAutoAdd, saveItem, saveTick, saveTrip, saveUntick } from '../../data/groceries'
 import { ringShare } from '../../lists/archive'
 import { LISTS_CHANGED } from '../../lists/events'
 import {
-  enterTop, nextName, repoOrder, same, sections, shoppingSaturday, suggest, tickItem, untickItem, validName,
-  type Group, type Item, type TripLine,
+  boughtOn, enterTop, nextName, pastTrips, repoOrder, same, sections, shoppingSaturday, suggest, tickItem, tripExpired, untickItem, validName,
+  type Group, type Item, type OpenTrip, type TripLine,
 } from '../../lists/groceries'
 import { norm } from '../../lists/norm'
 import { bucharestDate } from '../../health/measure'
-import { Archive } from '../../ui/Archive'
 import { Checkbox } from '../../ui/Checkbox'
 import { Ring } from '../../ui/Ring'
 import { SwipeRow } from '../../ui/SwipeRow'
@@ -34,11 +33,16 @@ function dayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MON[m - 1]} ${y}`
 }
-/** 2.01.2027: Shop stays on for the day it was turned on, also when the phone closes the app in the store. */
-const SHOP_DAY = 'groceries:shop-day'
-function savedShopDay(): string | null {
-  try { return localStorage.getItem(SHOP_DAY) } catch { return null }
+/** 2.01.2027: the trip under way stays on this phone until it is ended, also when the phone closes the app in the store. */
+const TRIP = 'groceries:trip'
+function savedTrip(): OpenTrip | null {
+  try {
+    const t = JSON.parse(localStorage.getItem(TRIP) ?? 'null')
+    return t?.id && t.started_at ? t : null
+  } catch { return null }
 }
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })
+const nItems = (n: number) => `${n} item${n === 1 ? '' : 's'}`
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /**
@@ -64,9 +68,12 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   /** 20.12: archive lines (one per tick), ticked in the last 30 days. */
   const [lines, setLines] = useState<TripLine[]>(() => peekGroceries()?.lines ?? [])
   const now = useNow()
-  const today = bucharestDate(now)
-  const [shopDay, setShopDay] = useState(savedShopDay)
-  const shopping = shopDay === today
+  const [trip, setTripState] = useState(savedTrip)
+  /** The list can be opened in the middle of a trip (to add something forgotten); the trip waits. */
+  const [away, setAway] = useState(false)
+  const shopping = trip !== null && !away
+  const [ending, setEnding] = useState(false) // End trip tapped once while something is still to buy
+  const [openPast, setOpenPast] = useState<string | null>(null)
   const itemsRef = useRef<Item[]>(items ?? [])
   /** 20.12 round 4: the repository shows one category at a time, none at the start. */
   const [repoCat, setRepoCat] = useState<string | null>(null)
@@ -80,7 +87,7 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const [offerUndo, undoLine] = useUndo()
   const addRef = useRef<HTMLInputElement>(null)
   const editBtn = useRef<HTMLButtonElement>(null)
-  const wantAdd = useRef(false) // focus the add bar once Prepare has drawn it
+  const wantAdd = useRef(false) // focus the add bar once the list screen has drawn it
   const focusNext = useRef<(() => HTMLElement | null | undefined) | null>(null)
   const chain = useRef<Promise<unknown>>(Promise.resolve())
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -88,10 +95,28 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const busy = useRef(0) // this screen's saves that have not settled yet
   const behind = useRef<'server' | 'device' | null>(null) // what the list skipped while a save was out
 
-  function setShopping(on: boolean) {
-    setShopDay(on ? today : null)
+  function setTrip(t: OpenTrip | null) {
+    setTripState(t)
+    try { if (t) localStorage.setItem(TRIP, JSON.stringify(t)); else localStorage.removeItem(TRIP) } catch { /* no storage */ }
+  }
+  function shop() {
+    if (!trip) setTrip({ id: crypto.randomUUID(), started_at: new Date().toISOString() })
+    setAway(false)
+    setEnding(false)
     setQ('')
-    try { if (on) localStorage.setItem(SHOP_DAY, today); else localStorage.removeItem(SHOP_DAY) } catch { /* no storage */ }
+    window.scrollTo?.(0, 0)
+  }
+  /** What was bought becomes one past trip; what was not stays on the list. Nothing bought = no trip kept. */
+  function endTrip(t: OpenTrip, at: string) {
+    const mine = boughtOn(t, lines).map((l) => l.id)
+    setTrip(null)
+    setAway(false)
+    setEnding(false)
+    if (!mine.length) return
+    setError('')
+    setLines((ls) => ls.map((l) => (mine.includes(l.id) ? { ...l, trip_id: t.id } : l)))
+    void persist(() => saveTrip({ id: t.id, finished_at: at, day: bucharestDate(new Date(at)) }, mine))
+    say(`Trip saved · ${nItems(mine.length)}`)
   }
   const setItems = (next: Item[]) => { itemsRef.current = next; setItemsState(next) }
   const show = (g: { groups: Group[]; items: Item[]; lines: TripLine[] }) => { setGroups(g.groups); setItems(g.items); setLines(g.lines) }
@@ -129,18 +154,16 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const loaded = items !== null
   useEffect(() => {
     if (!loaded) return
-    // The add bar and the repository are only in Prepare.
+    // The add bar and the repository are not on the trip screen.
     if (params.add === '1') {
-      setShopping(false)
+      setAway(true)
       if (addRef.current) addRef.current.focus()
       else wantAdd.current = true
     }
     if (!params.item) return
+    setAway(true)
     const target = itemsRef.current.find((i) => i.id === params.item)
-    if (target && target.qty === 0) { // shown only once its category is open
-      setShopping(false)
-      setRepoCat(target.category_id)
-    }
+    if (target && target.qty === 0) setRepoCat(target.category_id) // shown only once its category is open
     const sel = CSS.escape(params.item)
     const scroll = setTimeout(() => {
       const el = document.querySelector(`[data-item="${sel}"], [data-repo="${sel}"]`) as HTMLElement | null
@@ -156,6 +179,12 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     wantAdd.current = false
     addRef.current?.focus()
   }, [shopping])
+
+  useEffect(() => {
+    if (!loaded || !trip || !tripExpired(trip, now)) return
+    const last = boughtOn(trip, lines).reduce((m, l) => (Date.parse(l.bought_at) > Date.parse(m) ? l.bought_at : m), trip.started_at)
+    endTrip(trip, last)
+  }, [loaded, trip, now])
 
   // After a sheet or editor closes, focus a trigger that still exists (its opener may be gone).
   useEffect(() => {
@@ -228,8 +257,8 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     offerUndo(`${i.name} off the list`, () => { const cur = byId(i.id); if (cur) change({ ...cur, qty: i.qty, auto_added: i.auto_added }) })
   }
   /**
-   * 20.12: the checkbox (only in Shop) = bought now. The row moves under what is left (the item stays in the repository),
-   * one archive line is added; Undo (5 s) is the same as unticking that line in the archive.
+   * The checkbox (only on a trip) = bought now: one line is added, the row moves under what is left. Unticking the
+   * row there takes it back.
    */
   function tick(i: Item) {
     const cur = byId(i.id)
@@ -239,9 +268,8 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     setItems(itemsRef.current.map((x) => (x.id === cur.id ? t.item : x)))
     setLines((ls) => [...ls, t.line])
     void persist(() => saveTick(t.line, t.item))
-    offerUndo('Bought', () => untick(t.line))
   }
-  /** 20.12 untick: the line leaves the archive, its quantity goes back on the list (added to any re-added since). */
+  /** 20.12 untick: the line goes, its quantity goes back on the list (added to any re-added since). */
   function untick(line: TripLine) {
     const cur = line.item_id ? byId(line.item_id) : undefined
     if (!cur) return // the item was deleted: its lines went with it
@@ -251,7 +279,15 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     setLines((ls) => ls.filter((l) => l.id !== line.id))
     void persist(() => saveUntick(line, next))
   }
-  /** Trash in the repository: the item is deleted, its archive lines too (20.12). Undo saves the item back with the same id. */
+  /** + on a past trip: the same quantity goes on the list again; the trip stays as it was. */
+  function again(l: TripLine) {
+    const cur = l.item_id ? byId(l.item_id) : undefined
+    if (!cur) return
+    const next = untickItem(l, cur)
+    change(next)
+    say(`${next.name} ×${next.qty}`)
+  }
+  /** Trash in the repository: the item is deleted, its lines on past trips too (20.12). Undo saves the item back with the same id. */
   function remove(i: Item) {
     setError('')
     setItems(itemsRef.current.filter((x) => x.id !== i.id))
@@ -336,8 +372,10 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
 
   const order = repoOrder(items ?? [], groups)
   const list = (items ?? []).filter((i) => i.qty > 0).sort((a, b) => order(a.id, b.id))
-  /** Shop: everything ticked today stays on the list, crossed out, under what is left. */
-  const bought = shopping ? lines.filter((l) => l.item_id && l.day === today).sort((a, b) => order(a.item_id, b.item_id)) : []
+  /** On a trip, everything ticked stays in view, crossed out, under what is left. */
+  const bought = trip ? boughtOn(trip, lines).sort((a, b) => order(a.item_id, b.item_id)) : []
+  const past = pastTrips(lines.filter((l) => !bought.includes(l)))
+  const total = list.length + bought.length
   const auto = list.filter((i) => i.auto_added).length
 
   // Nothing is reported while loading, so the parent draws an empty ring, not a full one (20.12).
@@ -355,16 +393,53 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
 
   if (!items) return <div class="groc">{header}{status}<p class="soon">Loading…</p></div>
 
+  // 2.01.2027: a trip is its own screen (groceries.css hides the Lists title and circles): tick and untick, nothing else.
+  if (shopping) return (
+    <div class="groc trip">
+      <button type="button" class="wo-back trip__back" onClick={() => { setAway(true); setEnding(false) }}>‹ Groceries</button>
+      <h1 class="screen__title">Shopping<span class="screen__cursor">_</span></h1>
+      {status}
+      <div class="wo-prog" role="progressbar" aria-label="Items bought" aria-valuemin={0} aria-valuemax={total} aria-valuenow={bought.length}>
+        <span class="wo-prog__fill" style={{ width: `${total ? Math.round(bought.length / total * 100) : 0}%` }} />
+      </div>
+      <div class="wo-prog__text"><span>{bought.length} of {total} bought</span><span>since {clock(trip.started_at)}</span></div>
+      <div class="gl" data-testid="current-list">
+        {list.map((i) => (
+          <div key={i.id} data-item={i.id} class="gl-row">
+            <span class="gl-row__text">
+              <span class="gl-row__name">{i.name}</span>
+              <span class="gl-row__cat">{catName(i.category_id)}</span>
+            </span>
+            <span class="gl-row__n">×{i.qty}</span>
+            <Checkbox checked={false} name={i.name} onChange={() => tick(i)} />
+          </div>
+        ))}
+        {bought.map((l) => (
+          <div key={l.id} class="gl-row is-bought" data-bought={l.item_id}>
+            <span class="gl-row__text">
+              <span class="gl-row__name">{l.name}</span>
+              <span class="gl-row__cat">{catName(byId(l.item_id!)?.category_id ?? '')}</span>
+            </span>
+            <span class="gl-row__n">×{l.qty}</span>
+            <Checkbox checked name={l.name} onChange={() => untick(l)} />
+          </div>
+        ))}
+      </div>
+      <div class="trip-dock">
+        <button type="button" class="btn-primary"
+          onClick={() => { if (list.length && !ending) setEnding(true); else endTrip(trip, new Date().toISOString()) }}>
+          {ending && list.length ? `${list.length} not bought. Tap again to end` : 'End trip'}
+        </button>
+      </div>
+    </div>
+  )
+
   const sugg = suggest(q, items)
   return (
     <div class="groc">
       {header}
       {status}
-      <div class="seg3 groc-mode" role="group" aria-label="Groceries mode">
-        <button type="button" class={shopping ? '' : 'is-on'} aria-pressed={shopping ? 'false' : 'true'} onClick={() => setShopping(false)}>Prepare</button>
-        <button type="button" class={shopping ? 'is-on' : ''} aria-pressed={shopping ? 'true' : 'false'} onClick={() => setShopping(true)}>Shop</button>
-      </div>
-      {!shopping && <div class="groc-add">
+      <div class="groc-add">
         <form class="groc-add__bar" role="search" onSubmit={(e) => { e.preventDefault(); onTopEnter() }}>
           <input ref={addRef} class="groc-add__input" value={q} placeholder="Find or add an item, press Enter" aria-label="Add a grocery item"
             enterKeyHint="enter" autoComplete="off"
@@ -380,7 +455,7 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
             ))}
           </div>
         )}
-      </div>}
+      </div>
 
       <h2 class="section-label"><span aria-hidden="true" class="section-label__pixels"><span /><span /></span>On the list<span class="section-label__n">{list.length} to buy</span></h2>
       <div class="gl" data-testid="current-list">
@@ -391,26 +466,13 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
                 <span class="gl-row__name">{i.name}</span>
                 <span class="gl-row__cat">{catName(i.category_id)}</span>
               </button>
-              {/* 2.01.2027: only Shop ticks; Prepare changes the quantity, edits or trashes. */}
-              {shopping
-                ? <><span class="gl-row__n">×{i.qty}</span><Checkbox checked={false} name={i.name} onChange={() => tick(i)} /></>
-                : stepper(i)}
+              {stepper(i)}
             </div>
           </SwipeRow>
         ))}
-        {bought.map((l) => (
-          <div key={l.id} class="gl-row is-bought" data-bought={l.item_id}>
-            <span class="gl-row__text">
-              <span class="gl-row__name">{l.name}</span>
-              <span class="gl-row__cat">{catName(byId(l.item_id!)?.category_id ?? '')}</span>
-            </span>
-            <span class="gl-row__n">×{l.qty}</span>
-            <Checkbox checked name={l.name} onChange={() => untick(l)} />
-          </div>
-        ))}
       </div>
 
-      {!shopping && <div class="groc-repo" data-testid="repository">
+      <div class="groc-repo" data-testid="repository">
       <SectionLabel text="Repository" />
       {/* One toggle per category, none on at the start. Tap = show only that category; tap again = hide. */}
       <div class="groc-toggles" role="group" aria-label="Repository category">
@@ -442,20 +504,44 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
           ))}
         </section>
       ))}
-      </div>}
+      </div>
 
-      {/* 20.12: the last thing on the screen. + puts a line back on the list (no boxes in Prepare); a line of a deleted item (before migration 0017) has none. */}
-      {!shopping && <Archive items={lines} tickedAt={(l) => l.bought_at} itemKey={(l) => l.id} now={now} putBack="Tap + to put an item back on the list."
-        renderRow={(l, label) => (
-          <div class="groc-arch">
-            <span class="groc-arch__text">
-              <span class="arch__name">{l.name}</span>
-              <span class="groc-arch__sub">{label}</span>
-            </span>
-            <span class="groc-arch__qty">×{l.qty}</span>
-            {l.item_id ? <button type="button" class="groc-btn" aria-label={`Put ${l.name} back on the list`} onClick={() => untick(l)}>+</button> : <span class="groc-arch__gap" />}
-          </div>
-        )} />}
+      {/* 2.01.2027: one entry per shopping trip, the last thing on the screen. Tap = what was bought; + = buy it again. */}
+      <div class="past" data-testid="past-trips">
+        <SectionLabel text="Past trips" />
+        {past.length === 0 && <p class="soon">No trips yet</p>}
+        {past.map((t) => {
+          const open = openPast === t.key
+          return (
+            <section key={t.key} class={`past__trip${open ? ' is-open' : ''}`}>
+              <button type="button" class="past__head" aria-expanded={open ? 'true' : 'false'} onClick={() => setOpenPast(open ? null : t.key)}>
+                <span class="past__text">
+                  <span class="past__day">{dayLabel(bucharestDate(new Date(t.at)))}</span>
+                  <span class="past__sub">{clock(t.at)} · {nItems(t.lines.length)}</span>
+                </span>
+                <span class="past__chev" aria-hidden="true">▾</span>
+              </button>
+              {open && [...t.lines].sort((a, b) => order(a.item_id, b.item_id)).map((l) => (
+                <div key={l.id} class="past__row">
+                  <span class="past__name">{l.name}</span>
+                  <span class="past__qty">×{l.qty}</span>
+                  {/* A line of an item deleted before migration 0017 cannot be bought again. */}
+                  {l.item_id ? <button type="button" class="groc-btn" aria-label={`Buy ${l.name} again`} onClick={() => again(l)}>+</button> : <span class="past__gap" />}
+                </div>
+              ))}
+            </section>
+          )
+        })}
+        {past.length > 0 && <p class="arch__note">Trips are deleted for good after 30 days.</p>}
+      </div>
+
+      {(trip || list.length > 0) && (
+        <div class="trip-dock">
+          <button type="button" class="btn-primary" onClick={shop}>
+            {trip ? `Resume shopping · ${bought.length} of ${total}` : `Start shopping · ${nItems(list.length)}`}
+          </button>
+        </div>
+      )}
 
       {sheet && (
         <GroceryItemSheet item={sheet} items={items} groups={groups} onClose={closeSheet}

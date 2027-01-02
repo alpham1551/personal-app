@@ -2,7 +2,7 @@
 import { supabase } from './supabase'
 import { clearRefusals, createLog, isNetworkError, listRefusals, messageOf, recordRefusal } from './outbox'
 import { listsChanged } from '../lists/events'
-import { autoAddCandidates, shoppingSaturday, type Group, type Item, type TripLine } from '../lists/groceries'
+import { autoAddCandidates, shoppingSaturday, type Group, type Item, type Trip, type TripLine } from '../lists/groceries'
 import { isExpired } from '../lists/archive'
 import { bucharestDate } from '../health/measure'
 
@@ -10,8 +10,8 @@ export type Groceries = { groups: Group[]; items: Item[]; lines: TripLine[]; aut
 
 /** 20.12: `got` (shopping mode) is gone from the app but still written as false for one release. */
 type ItemRow = Omit<Item, 'queued'> & { got: false }
-/** 20.12: one archive line per tick; trip_id stays null (trips are gone, migration 0017). */
-type LineRow = { id: string; item_id: string | null; name: string; qty: number; bought_at: string; day: string; trip_id: null }
+/** One line per tick; trip_id is filled when its shopping trip ends (2.01.2027). */
+type LineRow = { id: string; item_id: string | null; name: string; qty: number; bought_at: string; day: string; trip_id: string | null }
 /** Before 20.12 a line belonged to a finished trip. */
 type OldLineRow = { id: string; trip_id: string; item_id: string | null; name: string; qty: number }
 type TripRow = { id: string; finished_at: string; day: string }
@@ -23,6 +23,8 @@ type Op =
   | { op: 'line'; line: LineRow }
   | { op: 'delLine'; id: string }
   | { op: 'autoadd'; week: string }
+  /** 2.01.2027: a trip ended: the trip itself, then its lines point to it. */
+  | { op: 'endTrip'; trip: Trip; lines: string[] }
   /** 20.12: only from a phone that queued a trip on the old app; sent as plain lines (tripLines), never dropped. */
   | { op: 'trip'; trip: TripRow; lines: OldLineRow[] }
 /** The trip op of the old keyed outbox also carried the cleared items. */
@@ -36,12 +38,12 @@ const itemRow = (i: Item): ItemRow => ({
   id: i.id, name: i.name, category_id: i.category_id, frequency_id: i.frequency_id,
   position: i.position, qty: i.qty, got: false, auto_added: i.auto_added,
 })
-const lineRow = (l: TripLine): LineRow => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, bought_at: l.bought_at, day: l.day, trip_id: null })
+const lineRow = (l: TripLine): LineRow => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, bought_at: l.bought_at, day: l.day, trip_id: l.trip_id ?? null })
 /** 20.12: a queued old trip's lines carry the trip's finish time and day, so the trip itself is no longer needed. */
 const tripLines = (o: { trip: TripRow; lines: OldLineRow[] }): LineRow[] =>
   o.lines.map((l) => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, bought_at: o.trip.finished_at, day: o.trip.day, trip_id: null }))
 const toLine = (r: any): TripLine => ({
-  id: r.id, item_id: r.item_id ?? null, name: r.name, qty: Number(r.qty), bought_at: r.bought_at, day: r.day,
+  id: r.id, item_id: r.item_id ?? null, name: r.name, qty: Number(r.qty), bought_at: r.bought_at, day: r.day, ...(r.trip_id ? { trip_id: r.trip_id } : {}),
 })
 const groupRow = (g: Group): Group => ({ id: g.id, kind: g.kind, name: g.name, position: g.position })
 
@@ -60,6 +62,10 @@ async function send(o: Op): Promise<void> {
     case 'autoadd': return check(supabase.from('settings').upsert({ grocery_autoadd_week: o.week }, { onConflict: 'user_id' }))
     case 'line': return check(supabase.from('grocery_trip_line').upsert(o.line, { onConflict: 'id' }))
     case 'delLine': return check(supabase.from('grocery_trip_line').delete().eq('id', o.id))
+    case 'endTrip':
+      await check(supabase.from('grocery_trip').upsert(o.trip, { onConflict: 'id' }))
+      // An update, not an upsert: a line deleted meanwhile (its item is gone) must not come back.
+      return check(supabase.from('grocery_trip_line').update({ trip_id: o.trip.id }).in('id', o.lines))
     case 'trip':
       if (o.lines.length) await check(supabase.from('grocery_trip_line').upsert(tripLines(o), { onConflict: 'id' }))
   }
@@ -75,7 +81,7 @@ const keyOf = (o: Op): string => {
     // Tick and untick of one line share a key; they are never adjacent (each carries an item op after the line op).
     case 'line': return `line:${o.line.id}`
     case 'delLine': return `line:${o.id}`
-    case 'trip': return `trip:${o.trip.id}`
+    case 'endTrip': case 'trip': return `trip:${o.trip.id}`
   }
 }
 
@@ -175,6 +181,9 @@ function apply(g: Groceries, ops: Op[], mark: boolean): Groceries {
     else if (o.op === 'autoadd') autoaddWeek = o.week
     else if (o.op === 'line') lines.set(o.line.id, toLine(o.line))
     else if (o.op === 'delLine') lines.delete(o.id)
+    else if (o.op === 'endTrip') {
+      for (const id of o.lines) { const l = lines.get(id); if (l) lines.set(id, { ...l, trip_id: o.trip.id }) }
+    }
     else for (const l of tripLines(o)) lines.set(l.id, toLine(l))
   }
   return {
@@ -210,7 +219,7 @@ export async function loadGroceries(now: Date = new Date()): Promise<Groceries> 
       supabase.from('grocery_group').select('id,kind,name,position').order('position', { ascending: true }),
       supabase.from('grocery_item').select('id,name,category_id,frequency_id,position,qty,auto_added').order('position', { ascending: true }),
       // 20.12: lines by their own tick time (migration 0017), no longer through their trip.
-      supabase.from('grocery_trip_line').select('id,item_id,name,qty,bought_at,day').gte('bought_at', since),
+      supabase.from('grocery_trip_line').select('id,item_id,name,qty,bought_at,day,trip_id').gte('bought_at', since),
       supabase.from('settings').select('grocery_autoadd_week').maybeSingle(),
     ])
     for (const r of [groups, items, lines, settings]) if (r.error) throw r.error
@@ -298,6 +307,11 @@ export function saveTick(line: TripLine, item: Item): Promise<'saved' | 'queued'
 /** 20.12 untick (Undo or archive): the line goes, the item comes back with its quantity (untickItem). */
 export function saveUntick(line: TripLine, item: Item): Promise<'saved' | 'queued'> {
   return saveOps([{ op: 'delLine', id: line.id }, { op: 'item', item: itemRow(item) }])
+}
+
+/** 2.01.2027: ends a shopping trip: its lines become one entry in the trip history. */
+export function saveTrip(trip: Trip, lineIds: string[]): Promise<'saved' | 'queued'> {
+  return saveOp({ op: 'endTrip', trip, lines: lineIds })
 }
 
 let running: Promise<number> | null = null
