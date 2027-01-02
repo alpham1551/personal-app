@@ -4,10 +4,11 @@ import { deleteItem, loadGroceries, peekGroceries, runAutoAdd, saveItem, saveTic
 import { ringShare } from '../../lists/archive'
 import { LISTS_CHANGED } from '../../lists/events'
 import {
-  enterTop, nextName, same, sections, shoppingSaturday, suggest, tickItem, untickItem, validName,
+  enterTop, nextName, repoOrder, same, sections, shoppingSaturday, suggest, tickItem, untickItem, validName,
   type Group, type Item, type TripLine,
 } from '../../lists/groceries'
 import { norm } from '../../lists/norm'
+import { bucharestDate } from '../../health/measure'
 import { Archive } from '../../ui/Archive'
 import { Checkbox } from '../../ui/Checkbox'
 import { Ring } from '../../ui/Ring'
@@ -32,6 +33,11 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 function dayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MON[m - 1]} ${y}`
+}
+/** 2.01.2027: Shop stays on for the day it was turned on, also when the phone closes the app in the store. */
+const SHOP_DAY = 'groceries:shop-day'
+function savedShopDay(): string | null {
+  try { return localStorage.getItem(SHOP_DAY) } catch { return null }
 }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -58,6 +64,9 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   /** 20.12: archive lines (one per tick), ticked in the last 30 days. */
   const [lines, setLines] = useState<TripLine[]>(() => peekGroceries()?.lines ?? [])
   const now = useNow()
+  const today = bucharestDate(now)
+  const [shopDay, setShopDay] = useState(savedShopDay)
+  const shopping = shopDay === today
   const itemsRef = useRef<Item[]>(items ?? [])
   /** 20.12 round 4: the repository shows one category at a time, none at the start. */
   const [repoCat, setRepoCat] = useState<string | null>(null)
@@ -71,6 +80,7 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const [offerUndo, undoLine] = useUndo()
   const addRef = useRef<HTMLInputElement>(null)
   const editBtn = useRef<HTMLButtonElement>(null)
+  const wantAdd = useRef(false) // focus the add bar once Prepare has drawn it
   const focusNext = useRef<(() => HTMLElement | null | undefined) | null>(null)
   const chain = useRef<Promise<unknown>>(Promise.resolve())
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -78,6 +88,11 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const busy = useRef(0) // this screen's saves that have not settled yet
   const behind = useRef<'server' | 'device' | null>(null) // what the list skipped while a save was out
 
+  function setShopping(on: boolean) {
+    setShopDay(on ? today : null)
+    setQ('')
+    try { if (on) localStorage.setItem(SHOP_DAY, today); else localStorage.removeItem(SHOP_DAY) } catch { /* no storage */ }
+  }
   const setItems = (next: Item[]) => { itemsRef.current = next; setItemsState(next) }
   const show = (g: { groups: Group[]; items: Item[]; lines: TripLine[] }) => { setGroups(g.groups); setItems(g.items); setLines(g.lines) }
   /** A save made elsewhere in the app (the search bar) is already on this device: no network needed. */
@@ -114,10 +129,18 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
   const loaded = items !== null
   useEffect(() => {
     if (!loaded) return
-    if (params.add === '1') addRef.current?.focus()
+    // The add bar and the repository are only in Prepare.
+    if (params.add === '1') {
+      setShopping(false)
+      if (addRef.current) addRef.current.focus()
+      else wantAdd.current = true
+    }
     if (!params.item) return
     const target = itemsRef.current.find((i) => i.id === params.item)
-    if (target && target.qty === 0) setRepoCat(target.category_id) // shown only once its category is open
+    if (target && target.qty === 0) { // shown only once its category is open
+      setShopping(false)
+      setRepoCat(target.category_id)
+    }
     const sel = CSS.escape(params.item)
     const scroll = setTimeout(() => {
       const el = document.querySelector(`[data-item="${sel}"], [data-repo="${sel}"]`) as HTMLElement | null
@@ -127,6 +150,12 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     const t = setTimeout(() => setFlash(''), 2000)
     return () => { clearTimeout(t); clearTimeout(scroll) }
   }, [loaded, params.add, params.item])
+
+  useEffect(() => {
+    if (shopping || !wantAdd.current) return
+    wantAdd.current = false
+    addRef.current?.focus()
+  }, [shopping])
 
   // After a sheet or editor closes, focus a trigger that still exists (its opener may be gone).
   useEffect(() => {
@@ -305,7 +334,10 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     setRepoCat((c) => (c && ids.has(c) ? c : null))
   }
 
-  const list = (items ?? []).filter((i) => i.qty > 0)
+  const order = repoOrder(items ?? [], groups)
+  const list = (items ?? []).filter((i) => i.qty > 0).sort((a, b) => order(a.id, b.id))
+  /** Shop: everything ticked today stays on the list, crossed out, under what is left. */
+  const bought = shopping ? lines.filter((l) => l.item_id && l.day === today).sort((a, b) => order(a.item_id, b.item_id)) : []
   const auto = list.filter((i) => i.auto_added).length
 
   // Nothing is reported while loading, so the parent draws an empty ring, not a full one (20.12).
@@ -328,7 +360,11 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     <div class="groc">
       {header}
       {status}
-      <div class="groc-add">
+      <div class="seg3 groc-mode" role="group" aria-label="Groceries mode">
+        <button type="button" class={shopping ? '' : 'is-on'} aria-pressed={shopping ? 'false' : 'true'} onClick={() => setShopping(false)}>Prepare</button>
+        <button type="button" class={shopping ? 'is-on' : ''} aria-pressed={shopping ? 'true' : 'false'} onClick={() => setShopping(true)}>Shop</button>
+      </div>
+      {!shopping && <div class="groc-add">
         <form class="groc-add__bar" role="search" onSubmit={(e) => { e.preventDefault(); onTopEnter() }}>
           <input ref={addRef} class="groc-add__input" value={q} placeholder="Find or add an item, press Enter" aria-label="Add a grocery item"
             enterKeyHint="enter" autoComplete="off"
@@ -344,11 +380,11 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       <h2 class="section-label"><span aria-hidden="true" class="section-label__pixels"><span /><span /></span>On the list<span class="section-label__n">{list.length} to buy</span></h2>
       <div class="gl" data-testid="current-list">
-        {list.length === 0 ? <p class="soon">Nothing to buy</p> : [...list].sort((a, b) => a.name.localeCompare(b.name)).map((i) => (
+        {list.length === 0 ? <p class="soon">Nothing to buy</p> : list.map((i) => (
           <SwipeRow key={i.id} label={i.name} onEdit={() => setSheet(i)} onTrash={() => takeOff(i)}>
             <div data-item={i.id} class={`gl-row${flash === i.id ? ' is-flash' : ''}`}>
               <Checkbox checked={false} name={i.name} onChange={() => tick(i)} />
@@ -356,13 +392,23 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
                 <span class="gl-row__name">{i.name}</span>
                 <span class="gl-row__cat">{catName(i.category_id)}</span>
               </button>
-              {stepper(i)}
+              {shopping ? <span class="gl-row__n">×{i.qty}</span> : stepper(i)}
             </div>
           </SwipeRow>
         ))}
+        {bought.map((l) => (
+          <div key={l.id} class="gl-row is-bought" data-bought={l.item_id}>
+            <Checkbox checked name={l.name} onChange={() => untick(l)} />
+            <span class="gl-row__text">
+              <span class="gl-row__name">{l.name}</span>
+              <span class="gl-row__cat">{catName(byId(l.item_id!)?.category_id ?? '')}</span>
+            </span>
+            <span class="gl-row__n">×{l.qty}</span>
+          </div>
+        ))}
       </div>
 
-      <div class="groc-repo" data-testid="repository">
+      {!shopping && <div class="groc-repo" data-testid="repository">
       <SectionLabel text="Repository" />
       {/* One toggle per category, none on at the start. Tap = show only that category; tap again = hide. */}
       <div class="groc-toggles" role="group" aria-label="Repository category">
@@ -394,10 +440,10 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
           ))}
         </section>
       ))}
-      </div>
+      </div>}
 
       {/* 20.12: the last thing on the screen. A line of a deleted item (before migration 0017) has no box. */}
-      <Archive items={lines} tickedAt={(l) => l.bought_at} itemKey={(l) => l.id} now={now}
+      {!shopping && <Archive items={lines} tickedAt={(l) => l.bought_at} itemKey={(l) => l.id} now={now}
         renderRow={(l, label) => (
           <div class="groc-arch">
             {l.item_id ? <Checkbox checked name={l.name} onChange={() => untick(l)} /> : <span class="groc-arch__gap" />}
@@ -407,7 +453,7 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
             </span>
             <span class="groc-arch__qty">×{l.qty}</span>
           </div>
-        )} />
+        )} />}
 
       {sheet && (
         <GroceryItemSheet item={sheet} items={items} groups={groups} onClose={closeSheet}

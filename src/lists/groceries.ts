@@ -41,6 +41,15 @@ export function sections(items: Item[], groups: Group[], filter: Filter): Sectio
   })
 }
 
+/** 2.01.2027: compares rows by the repository's order: its categories, then the items inside each. Unknown ones last. */
+export function repoOrder(items: Item[], groups: Group[]): (a: string | null, b: string | null) => number {
+  const cats = new Map(groups.filter((g) => g.kind === 'category').map((g) => [g.id, g.position]))
+  const rank = new Map(items.map((i) => [i.id, [cats.get(i.category_id) ?? Infinity, i.position]]))
+  const of = (id: string | null) => (id && rank.get(id)) || [Infinity, Infinity]
+  const cmp = (x: number, y: number) => (x === y ? 0 : x < y ? -1 : 1)
+  return (a, b) => cmp(of(a)[0], of(b)[0]) || cmp(of(a)[1], of(b)[1])
+}
+
 const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean)
 /**
  * The typed text is this item's name, any case, no diacritics. 21.12: names are "Romanian / English"

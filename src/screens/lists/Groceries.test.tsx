@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import type { Group, Item, TripLine } from '../../lists/groceries'
 
 const loadGroceries = vi.hoisted(() => vi.fn())
@@ -32,6 +32,7 @@ let items: Item[]
 let lines: TripLine[]
 
 beforeEach(() => {
+  localStorage.clear()
   items = [
     it('i1', 'Test apples', 'c-a', 1, 0, { frequency_id: 'f-1' }),
     it('i2', 'Test pears', 'c-a', 2, 3, { auto_added: true }),
@@ -198,11 +199,60 @@ const line = (id: string, item: Item, qty: number, hoursAgo: number): TripLine =
 }
 const archive = () => screen.getByRole('button', { name: /^Archive · \d+/ })
 
-test('no shopping mode: no switch, no Finish trip, no "in the cart"', async () => {
+// --- 2.01.2027: Prepare / Shop ---
+const mode = (name: 'Prepare' | 'Shop') => screen.getByRole('button', { name })
+const names = () => [...screen.getByTestId('current-list').querySelectorAll('.gl-row')]
+  .map((r) => `${r.classList.contains('is-bought') ? 'x ' : ''}${r.querySelector('.gl-row__name')!.textContent}`)
+
+test('the list follows the repository: category order, then the order inside each category', async () => {
+  items = [it('i9', 'A last', 'c-c', 1, 1), it('i8', 'B second', 'c-a', 9, 1), it('i7', 'Z first', 'c-a', 2, 1), it('i6', 'C middle', 'c-b', 5, 1)]
   await show()
-  expect(screen.queryByRole('switch')).toBeNull()
-  expect(screen.queryByRole('button', { name: /finish trip/i })).toBeNull()
-  expect(document.body.textContent).not.toMatch(/in the cart/i)
+  expect(names()).toEqual(['Z first', 'B second', 'C middle', 'A last'])
+})
+
+test('Shop: ticked rows stay, crossed out, under what is left, both in repository order; untick moves them back', async () => {
+  items = [it('i1', 'Test apples', 'c-a', 1, 1), it('i2', 'Test pears', 'c-a', 2, 3), it('i3', 'Test bread', 'c-b', 3, 1)]
+  await show()
+  expect(mode('Prepare')).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(mode('Shop'))
+  expect(screen.queryByPlaceholderText('Find or add an item, press Enter')).toBeNull()
+  expect(screen.queryByTestId('repository')).toBeNull()
+  expect(cur().queryByRole('button', { name: /^One (more|less)/ })).toBeNull()
+  fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
+  expect(names()).toEqual(['Test apples', 'Test bread', 'x Test pears'])
+  fireEvent.click(cur().getByRole('button', { name: 'Tick off Test apples' }))
+  expect(names()).toEqual(['Test bread', 'x Test apples', 'x Test pears'])
+  await waitFor(() => expect(saveTick).toHaveBeenCalledTimes(2))
+  fireEvent.click(cur().getByRole('button', { name: 'Untick Test pears' }))
+  expect(names()).toEqual(['Test pears', 'Test bread', 'x Test apples'])
+  await waitFor(() => expect(saveUntick.mock.calls[0][1]).toMatchObject({ id: 'i2', qty: 3 }))
+  // Back to Prepare: what was bought is off the list, in the archive.
+  fireEvent.click(mode('Prepare'))
+  expect(names()).toEqual(['Test pears', 'Test bread'])
+  expect(archive()).toHaveTextContent('Archive · 1')
+})
+
+test('Shop survives the app being closed the same day, not the next day; older ticks are not shown', async () => {
+  lines = [line('l1', items[0], 1, 3 * 24)]
+  await show()
+  fireEvent.click(mode('Shop'))
+  cleanup()
+  render(<Groceries />)
+  await screen.findByTestId('current-list')
+  expect(mode('Shop')).toHaveAttribute('aria-pressed', 'true')
+  expect(names()).toEqual(['Test pears', 'Test bread'])
+  cleanup()
+  localStorage.setItem('groceries:shop-day', '2026-01-01')
+  await show()
+  expect(mode('Prepare')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a link to add an item leaves Shop and focuses the add bar', async () => {
+  await show()
+  fireEvent.click(mode('Shop'))
+  cleanup()
+  render(<Groceries params={{ add: '1' }} />)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('Find or add an item, press Enter')))
 })
 
 test('the checkbox ticks: row leaves the list at once, line + item saved, "Bought · Undo" puts it back', async () => {
@@ -529,7 +579,7 @@ test('F7 order: hero, add bar, current list (qty > 0, category in grey, − qty 
   const bar = screen.getByPlaceholderText('Find or add an item, press Enter')
   expect(bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(list.compareDocumentPosition(screen.getByTestId('repository')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect([...list.querySelectorAll('.gl-row__name')].map((n) => n.textContent)).toEqual(['Test bread', 'Test pears'])
+  expect([...list.querySelectorAll('.gl-row__name')].map((n) => n.textContent)).toEqual(['Test pears', 'Test bread']) // the repository's order, not A to Z (2.01.2027)
   expect(within(list.querySelector('[data-item="i2"]') as HTMLElement).getByText('Test aisle A')).toHaveClass('gl-row__cat')
   expect(cur().getByRole('button', { name: 'One less Test pears' })).toBeInTheDocument()
   expect(cur().queryByText('Test apples')).toBeNull()

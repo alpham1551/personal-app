@@ -114,6 +114,13 @@
 .gl-row__text:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }
 .groc-repo { display: contents; }
 
+/* 2.01.2027: Prepare / Shop. Shop shows only the list: ticked rows stay, grey and crossed out, at the bottom. */
+.groc-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gl-row__n { flex: none; min-width: 44px; padding-right: 12px; text-align: right; font: 700 16px Geist, sans-serif; }
+.gl-row.is-bought { background: #111315; color: #9BA3AF; }
+.gl-row.is-bought .gl-row__text { color: inherit; cursor: default; }
+.gl-row.is-bought .gl-row__name { text-decoration: line-through; }
+
 /* 20.12: archive rows (src/ui/Archive): box (untick) + crossed-out name + "ticked …" + ×qty, all grey. */
 .groc-arch { display: flex; align-items: center; min-height: 56px; padding-right: 12px; background: #111315; }
 .groc-arch__gap { flex: none; width: 56px; }
