@@ -61,8 +61,7 @@
 .wo-sets__n { font-size: 13px; font-weight: 700; text-align: center; }
 .wo-sets input { min-height: 44px; width: 100%; border: 0; border-bottom: 2px solid #3A3F45; background: #202328; color: #FFFFFF; padding: 0 8px; font: 400 16px Geist, sans-serif; }
 .wo-sets input::placeholder { color: #6B737C; }
-.wo-tick { width: 44px; height: 44px; border: 0; background: #2C3038; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.wo-tick[aria-pressed='true'] { background: #1666E0; }
+.wo-tick { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .wo-addset { min-height: 44px; border: 1px dashed #3A3F45; background: transparent; color: #FFFFFF; font: 600 14px Geist, sans-serif; cursor: pointer; }
 .wo-last { margin: 0; font-size: 13px; color: #9BA3AF; }
 .wo-sheet-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

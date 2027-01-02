@@ -60,8 +60,12 @@ button, input, select, textarea, .dd { border-radius: var(--r-ctl); }
 
 /* ---- Tick: a circle that fills while pressed --------------------------------------------- */
 .tick__box { width: 28px; height: 28px; border-radius: 50%; border-color: #9BA3AF; transition: transform 90ms var(--ease), background-color 90ms, border-color 90ms; }
-.tick:active .tick__box { transform: scale(.9); background: #FFFFFF; border-color: #FFFFFF; }
+.tick__box { flex: none; }
+.tick:active .tick__box, .cb:active .tick__box, .wo-tick:active .tick__box, .gr-check:active .tick__box { transform: scale(.9); background: #FFFFFF; border-color: #FFFFFF; }
 .tick__box.is-on { border-color: #FFFFFF; }
+/* The grey ring disappears on a yellow row: dark there. A ticked row in a list is dimmed, as on Life energy. */
+.todo-row--today .tick__box:not(.is-on) { border-color: #0B0C0C; }
+.todo-row--archived .tick__box, .gl-row.is-bought .tick__box { opacity: .5; }
 .meas-card .tick__box { width: 34px; height: 34px; border-width: 2.5px; border-color: #FFFFFF; }
 
 /* ---- The console: bottom bar (all screens) ------------------------------------------------ */

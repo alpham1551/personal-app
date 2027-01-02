@@ -8,6 +8,7 @@ import { average, byDate, checkName, metOn, SCORES, scoreTone, sortGroups, type 
 import { bucharestDate } from '../../health/measure'
 import { addDays, daysBetween } from '../../lists/todos'
 import { DatePicker, toIso, toParts, yearRange, type Parts } from '../../ui/DatePicker'
+import { TickBox } from '../../ui/Checkbox'
 import { Icon } from '../../ui/icons'
 import { SwipeRow } from '../../ui/SwipeRow'
 import { useUndo } from '../../ui/useUndo'
@@ -247,7 +248,7 @@ function PeopleSheet({ g, friends, onError, onClose }: { g: SocialGroup; friends
             <button key={f.id} type="button" class="gr-check" aria-pressed={on ? 'true' : 'false'}
               onClick={() => ticks.toggle(f.id)}>
               <span class="fr-drow__text">{displayName(f)}{f.circle && <small>{f.circle}</small>}</span>
-              <span class="gr-check__box">{on && <Icon name="check" size={18} />}</span>
+              <TickBox on={on} />
             </button>
           )
         })}
@@ -312,7 +313,7 @@ export function FriendGroups({ friend }: { friend: Friend }) {
               return (
                 <button key={g.id} type="button" class="gr-check" aria-pressed={on ? 'true' : 'false'}
                   onClick={() => { setErr(''); ticks.toggle(g.id) }}>
-                  <span class="fr-drow__text">{g.name}</span><span class="gr-check__box">{on && <Icon name="check" size={18} />}</span>
+                  <span class="fr-drow__text">{g.name}</span><TickBox on={on} />
                 </button>
               )
             })}

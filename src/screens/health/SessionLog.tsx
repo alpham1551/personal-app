@@ -3,7 +3,7 @@ import { useSaved } from '../../data/useSaved'
 import { deleteWorkout, listWorkouts, peekWorkouts, saveWorkout, WORKOUTS_CHANGED, type SetLog, type Workout } from '../../data/workouts'
 import { bucharestDate } from '../../health/measure'
 import { lastSets, setsText } from '../../health/workouts'
-import { Icon } from '../../ui/icons'
+import { TickBox } from '../../ui/Checkbox'
 import { fmtDay, parseNum } from './workoutFormat'
 import './workouts.css'
 
@@ -160,7 +160,7 @@ export function SessionLog({ id }: { id: string }) {
                       done: true,
                       reps: s.reps || (h?.reps != null ? String(h.reps) : ''),
                     }, true)}>
-                    <Icon name="check" size={20} color={s.done ? '#FFFFFF' : '#6B737C'} />
+                    <TickBox on={s.done} />
                   </button>,
                 ]
               })}

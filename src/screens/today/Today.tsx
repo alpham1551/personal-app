@@ -19,6 +19,7 @@ import { listWeeks, peekWeeks, type Week } from '../../data/measurements'
 import { energyDay, type CheckId } from '../../health/checks'
 import { bucharestDate, currentWeek, MEASURE_KEYS, measureStart, type Measures } from '../../health/measure'
 import { measurementsCard, todos, type Todo } from '../../today/firstThing'
+import { TickBox } from '../../ui/Checkbox'
 import { Icon } from '../../ui/icons'
 import { iconOf } from '../../health/checkIcons'
 import { useEnergyItems } from '../../data/useEnergyItems'
@@ -139,7 +140,7 @@ export function Today({ now: nowProp }: { now?: Date } = {}) {
     const end = (t: Todo) => t.check
       ? (
         <button type="button" class="tick" aria-label={`Mark ${t.title} done`} onClick={() => tick(t.check!, t.title)}>
-          <span class="tick__box" />
+          <TickBox />
         </button>
       )
       : <span class="go" aria-hidden="true"><Icon name="right" size={22} /></span>

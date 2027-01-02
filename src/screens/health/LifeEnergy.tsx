@@ -7,6 +7,7 @@ import { allItems, EMPTY_DAY, energyDay, pastEnergy, type CheckId, type DayCheck
 import { bucharestDate } from '../../health/measure'
 import { addDaysIso, workoutDays } from '../../health/workouts'
 import { useHold } from '../../ui/useHold'
+import { TickBox } from '../../ui/Checkbox'
 import { Icon } from '../../ui/icons'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { longDate, type CellState } from '../../ui/HistoryChart'
@@ -173,7 +174,7 @@ export function LifeEnergy({ now: nowProp }: { now?: Date } = {}) {
               <button type="button" class="then__link then__edit" aria-label={`Edit ${it.title}`} aria-describedby={`due-${it.id}`} onClick={() => edit(it.id)}>{inner}</button>
               <button type="button" class="tick" aria-pressed={done ? 'true' : 'false'}
                 aria-label={done ? `Untick ${it.title}` : `Mark ${it.title} done`} onClick={() => toggle(it.id as CheckId)}>
-                <span class={`tick__box${done ? ' is-on' : ''}`}>{done && <Icon name="check" size={22} color="#0B0C0C" />}</span>
+                <TickBox on={done} />
               </button>
             </div>
           )

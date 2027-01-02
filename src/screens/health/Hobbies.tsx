@@ -11,6 +11,7 @@ import { bucharestDate } from '../../health/measure'
 import { longDate, type CellState } from '../../ui/HistoryChart'
 import { HistoryGrid } from '../../ui/HistoryGrid'
 import { addDays, daysOf, weekdayIdx } from '../../ui/historyPeriod'
+import { TickBox } from '../../ui/Checkbox'
 import { Icon } from '../../ui/icons'
 import { SectionLabel } from '../../ui/SectionLabel'
 import { useNow } from '../../ui/useNow'
@@ -122,7 +123,7 @@ export function Hobbies({ now: nowProp }: { now?: Date } = {}) {
                 </button>
                 <button type="button" class="tick" aria-pressed={done ? 'true' : 'false'}
                   aria-label={done ? `Untick ${h.title}` : `Mark ${h.title} done`} onClick={() => toggle(h.id)}>
-                  <span class={`tick__box${done ? ' is-on' : ''}`}>{done && <Icon name="check" size={22} color="#0B0C0C" />}</span>
+                  <TickBox on={done} />
                 </button>
               </div>
             )

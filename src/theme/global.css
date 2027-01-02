@@ -325,11 +325,9 @@ a { color: inherit; }
 .dmy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.25fr); gap: 8px; }
 .dmy .dd { font-size: 16px; }
 
-/* 20.12: list checkbox (Checkbox). Border = the row's text colour (white on red, ink on yellow); ticked = brand blue.
+/* 20.12: list checkbox (Checkbox); its look is .tick__box, as on Today (2.01.2027).
    "button.cb" so it keeps its 56 px inside a SwipeRow (.sw__row > button is full width). */
 button.cb { flex: none; width: 56px; min-height: 44px; align-self: stretch; padding: 0; border: 0; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
-.cb__box { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 7px; display: grid; place-items: center; }
-.cb.is-checked .cb__box { background: #1666E0; border-color: #1666E0; }
 .cb:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 
 /* 20.12: "Archive · N ▾" (Archive), the last thing on each list screen, grey and collapsed by default. */
