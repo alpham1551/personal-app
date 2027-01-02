@@ -17,17 +17,22 @@ test('names the action and reports the new state', () => {
   expect(onChange).toHaveBeenLastCalledWith(false)
 })
 
-test('a press on the box never starts a SwipeRow drag (20.12)', () => {
+test('a swipe may start on the box and never ticks it; a plain tap does (2.01.2027)', () => {
   const onSwipeStart = vi.fn(), onChange = vi.fn()
   render(<SwipeRow label="Milk" onEdit={() => {}} onTrash={() => {}} onSwipeStart={onSwipeStart}>
-    <div><Checkbox checked={false} name="Milk" onChange={onChange} /><button type="button">Milk</button></div>
+    <div><button type="button">Milk</button><Checkbox checked={false} name="Milk" onChange={onChange} /></div>
   </SwipeRow>)
   const box = screen.getByRole('button', { name: 'Tick off Milk' })
   fireEvent.pointerDown(box, { button: 0, clientX: 30, clientY: 100, pointerId: 1 })
   fireEvent.pointerMove(box, { clientX: -100, clientY: 100, pointerId: 1 })
   fireEvent.pointerUp(box, { clientX: -100, clientY: 100, pointerId: 1 })
-  expect(onSwipeStart).not.toHaveBeenCalled()
+  fireEvent.click(box) // the click that ends the swipe
+  expect(onSwipeStart).toHaveBeenCalledTimes(1)
+  expect(screen.getByTestId('swipe-row')).toHaveClass('is-open')
+  expect(onChange).not.toHaveBeenCalled()
+  fireEvent.click(box) // a tap on an open row only closes it
   expect(screen.getByTestId('swipe-row')).not.toHaveClass('is-open')
+  expect(onChange).not.toHaveBeenCalled()
   fireEvent.click(box)
   expect(onChange).toHaveBeenCalledWith(true)
 })

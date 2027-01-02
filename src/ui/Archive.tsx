@@ -13,15 +13,17 @@ type Props<T> = {
   now: Date
   /** Deep link into an archived item: open the archive and outline that row. */
   forceOpen?: boolean
+  /** How an item is put back; the default fits rows with a checkbox. */
+  putBack?: string
   found?: string | null
 }
 
 /**
  * "Archive · N ▾" (20.12): the last thing on a list screen, collapsed by default, grey, so it never gets in
  * the way. Open = 3 sections by when the item was ticked (Last 24 hours, Last 7 days, Last month).
- * The only action on a row is its checkbox (untick), drawn by renderRow.
+ * The only action on a row puts the item back (untick, or + in groceries), drawn by renderRow.
  */
-export function Archive<T>({ items, tickedAt, itemKey, renderRow, now, forceOpen = false, found = null }: Props<T>) {
+export function Archive<T>({ items, tickedAt, itemKey, renderRow, now, forceOpen = false, found = null, putBack = 'Tick the box to put an item back.' }: Props<T>) {
   const [open, setOpen] = useState(forceOpen)
   useEffect(() => { if (forceOpen) setOpen(true) }, [forceOpen])
   const id = useId()
@@ -49,7 +51,7 @@ export function Archive<T>({ items, tickedAt, itemKey, renderRow, now, forceOpen
               ) : <p class="arch__empty">Nothing</p>}
             </div>
           ))}
-          <p class="arch__note">Tick the box to put an item back. Items are deleted for good 30 days after you ticked them.</p>
+          <p class="arch__note">{putBack} Items are deleted for good 30 days after you ticked them.</p>
         </div>
       )}
     </section>

@@ -246,8 +246,8 @@ function PeopleSheet({ g, friends, onError, onClose }: { g: SocialGroup; friends
           return (
             <button key={f.id} type="button" class="gr-check" aria-pressed={on ? 'true' : 'false'}
               onClick={() => ticks.toggle(f.id)}>
-              <span class="gr-check__box">{on && <Icon name="check" size={18} />}</span>
               <span class="fr-drow__text">{displayName(f)}{f.circle && <small>{f.circle}</small>}</span>
+              <span class="gr-check__box">{on && <Icon name="check" size={18} />}</span>
             </button>
           )
         })}
@@ -312,7 +312,7 @@ export function FriendGroups({ friend }: { friend: Friend }) {
               return (
                 <button key={g.id} type="button" class="gr-check" aria-pressed={on ? 'true' : 'false'}
                   onClick={() => { setErr(''); ticks.toggle(g.id) }}>
-                  <span class="gr-check__box">{on && <Icon name="check" size={18} />}</span><span class="fr-drow__text">{g.name}</span>
+                  <span class="fr-drow__text">{g.name}</span><span class="gr-check__box">{on && <Icon name="check" size={18} />}</span>
                 </button>
               )
             })}

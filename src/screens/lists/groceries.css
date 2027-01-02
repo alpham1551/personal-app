@@ -104,9 +104,9 @@
 
 /* F7: the current list sits under the add bar (name, category in grey, − qty +), the repository below. */
 .gl { display: flex; flex-direction: column; gap: 6px; }
-.gl-row { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 4px 6px 0; background: #16181B; }
-/* 20.12: the checkbox (56 px, src/ui/Checkbox) leads the row; it replaces the row's left padding. */
-.gl-row > .cb { margin-right: -10px; }
+.gl-row { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 4px 6px 12px; background: #16181B; }
+/* 2.01.2027: in Shop the checkbox (56 px, src/ui/Checkbox) ends the row; it replaces the row's gap and right padding. */
+.gl-row > .cb { margin: 0 -4px 0 -10px; }
 .gl-row.is-flash { outline: 2px solid #2F8CFF; outline-offset: -2px; }
 .gl-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: transparent; color: #FFFFFF; text-align: left; padding: 0; font: inherit; cursor: pointer; min-height: 44px; justify-content: center; }
 .gl-row__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
@@ -116,14 +116,14 @@
 
 /* 2.01.2027: Prepare / Shop. Shop shows only the list: ticked rows stay, grey and crossed out, at the bottom. */
 .groc-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gl-row__n { flex: none; min-width: 44px; padding-right: 12px; text-align: right; font: 700 16px Geist, sans-serif; }
+.gl-row__n { flex: none; min-width: 44px; text-align: right; font: 700 16px Geist, sans-serif; }
 .gl-row.is-bought { background: #111315; color: #9BA3AF; }
 .gl-row.is-bought .gl-row__text { color: inherit; cursor: default; }
 .gl-row.is-bought .gl-row__name { text-decoration: line-through; }
 
-/* 20.12: archive rows (src/ui/Archive): box (untick) + crossed-out name + "ticked …" + ×qty, all grey. */
-.groc-arch { display: flex; align-items: center; min-height: 56px; padding-right: 12px; background: #111315; }
-.groc-arch__gap { flex: none; width: 56px; }
+/* 20.12: archive rows (src/ui/Archive): crossed-out name + "ticked …" + ×qty, all grey, then + (back on the list). */
+.groc-arch { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px 6px 12px; background: #111315; }
+.groc-arch__gap { flex: none; width: 44px; }
 .groc-arch__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .groc-arch .arch__name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .groc-arch__sub { font-size: 12px; }

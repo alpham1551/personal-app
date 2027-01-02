@@ -48,7 +48,7 @@
 .todo-group__name { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 12px/1 Geist, sans-serif; letter-spacing: .26em; text-transform: uppercase; }
 .todo-group__count { font-size: 12px; color: #9BA3AF; }
 
-/* 20.12: row = checkbox (left, 56 px) + body button (tap = edit sheet). The row carries the colour, so the box shows on red and yellow. */
+/* 20.12: row = body button (tap = edit sheet) + checkbox (right since 2.01.2027, 56 px). The row carries the colour, so the box shows on red and yellow. */
 .todo-row {
   width: 100%; min-height: 62px; display: flex; align-items: stretch; background: #16181B; color: #FFFFFF;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -58,7 +58,7 @@
 .todo-row--later { background: #1666E0; }
 .todo-row.is-found { outline: 3px solid #2F8CFF; outline-offset: 2px; }
 .todo-row__body {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 0; border: 0;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 12px; border: 0;
   background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
 }
 .todo-row__body:focus-visible { outline: 2px solid #2F8CFF; outline-offset: 2px; }

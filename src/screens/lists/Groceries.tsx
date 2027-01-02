@@ -228,7 +228,7 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
     offerUndo(`${i.name} off the list`, () => { const cur = byId(i.id); if (cur) change({ ...cur, qty: i.qty, auto_added: i.auto_added }) })
   }
   /**
-   * 20.12: the checkbox = bought now. The row leaves the list at once (the item stays in the repository),
+   * 20.12: the checkbox (only in Shop) = bought now. The row moves under what is left (the item stays in the repository),
    * one archive line is added; Undo (5 s) is the same as unticking that line in the archive.
    */
   function tick(i: Item) {
@@ -387,23 +387,25 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
         {list.length === 0 ? <p class="soon">Nothing to buy</p> : list.map((i) => (
           <SwipeRow key={i.id} label={i.name} onEdit={() => setSheet(i)} onTrash={() => takeOff(i)}>
             <div data-item={i.id} class={`gl-row${flash === i.id ? ' is-flash' : ''}`}>
-              <Checkbox checked={false} name={i.name} onChange={() => tick(i)} />
               <button type="button" class="gl-row__text groc-row__name" onClick={() => setSheet(i)}>
                 <span class="gl-row__name">{i.name}</span>
                 <span class="gl-row__cat">{catName(i.category_id)}</span>
               </button>
-              {shopping ? <span class="gl-row__n">×{i.qty}</span> : stepper(i)}
+              {/* 2.01.2027: only Shop ticks; Prepare changes the quantity, edits or trashes. */}
+              {shopping
+                ? <><span class="gl-row__n">×{i.qty}</span><Checkbox checked={false} name={i.name} onChange={() => tick(i)} /></>
+                : stepper(i)}
             </div>
           </SwipeRow>
         ))}
         {bought.map((l) => (
           <div key={l.id} class="gl-row is-bought" data-bought={l.item_id}>
-            <Checkbox checked name={l.name} onChange={() => untick(l)} />
             <span class="gl-row__text">
               <span class="gl-row__name">{l.name}</span>
               <span class="gl-row__cat">{catName(byId(l.item_id!)?.category_id ?? '')}</span>
             </span>
             <span class="gl-row__n">×{l.qty}</span>
+            <Checkbox checked name={l.name} onChange={() => untick(l)} />
           </div>
         ))}
       </div>
@@ -442,16 +444,16 @@ export function Groceries({ params = {}, onHero }: GroceriesProps) {
       ))}
       </div>}
 
-      {/* 20.12: the last thing on the screen. A line of a deleted item (before migration 0017) has no box. */}
-      {!shopping && <Archive items={lines} tickedAt={(l) => l.bought_at} itemKey={(l) => l.id} now={now}
+      {/* 20.12: the last thing on the screen. + puts a line back on the list (no boxes in Prepare); a line of a deleted item (before migration 0017) has none. */}
+      {!shopping && <Archive items={lines} tickedAt={(l) => l.bought_at} itemKey={(l) => l.id} now={now} putBack="Tap + to put an item back on the list."
         renderRow={(l, label) => (
           <div class="groc-arch">
-            {l.item_id ? <Checkbox checked name={l.name} onChange={() => untick(l)} /> : <span class="groc-arch__gap" />}
             <span class="groc-arch__text">
               <span class="arch__name">{l.name}</span>
               <span class="groc-arch__sub">{label}</span>
             </span>
             <span class="groc-arch__qty">×{l.qty}</span>
+            {l.item_id ? <button type="button" class="groc-btn" aria-label={`Put ${l.name} back on the list`} onClick={() => untick(l)}>+</button> : <span class="groc-arch__gap" />}
           </div>
         )} />}
 

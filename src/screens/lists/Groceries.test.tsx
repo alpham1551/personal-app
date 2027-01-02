@@ -255,22 +255,35 @@ test('a link to add an item leaves Shop and focuses the add bar', async () => {
   await waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText('Find or add an item, press Enter')))
 })
 
-test('the checkbox ticks: row leaves the list at once, line + item saved, "Bought · Undo" puts it back', async () => {
+test('Prepare has no checkbox, on the list or in the archive; only Shop ticks (2.01.2027)', async () => {
+  lines = [line('l1', items[0], 2, 3)]
   await show()
+  fireEvent.click(archive())
+  expect(screen.queryByRole('button', { name: /^(Tick off|Untick) / })).toBeNull()
+  expect(document.querySelector('.cb')).toBeNull()
+  fireEvent.click(mode('Shop'))
+  expect(cur().getAllByRole('button', { name: /^Tick off / })).toHaveLength(2)
+  // The box is the last thing in the row.
+  for (const r of screen.getByTestId('current-list').querySelectorAll('.gl-row')) expect(r.lastElementChild).toHaveClass('cb')
+})
+
+test('the checkbox ticks: line + item saved, "Bought · Undo" puts it back', async () => {
+  await show()
+  fireEvent.click(mode('Shop'))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
-  expect(cur().queryByText('Test pears')).toBeNull()
+  expect(names()).toEqual(['Test bread', 'x Test pears'])
   await waitFor(() => expect(saveTick).toHaveBeenCalledTimes(1))
   const [sent, item] = saveTick.mock.calls[0] as [TripLine, Item]
   expect(sent).toMatchObject({ item_id: 'i2', name: 'Test pears', qty: 3 })
   expect(item).toMatchObject({ id: 'i2', qty: 0, auto_added: false })
   expect(document.querySelector('.groc-head__title')).toHaveTextContent('1 to buy')
-  expect(archive()).toHaveTextContent('Archive · 1')
   expect(screen.getByRole('status')).toHaveTextContent('Bought · Undo')
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  expect(cur().getByText('Test pears')).toBeInTheDocument()
+  expect(names()).toEqual(['Test pears', 'Test bread'])
   await waitFor(() => expect(saveUntick).toHaveBeenCalledTimes(1))
   expect(saveUntick.mock.calls[0][0]).toMatchObject({ id: sent.id })
   expect(saveUntick.mock.calls[0][1]).toMatchObject({ id: 'i2', qty: 3 })
+  fireEvent.click(mode('Prepare'))
   expect(archive()).toHaveTextContent('Archive · 0')
 })
 
@@ -309,27 +322,27 @@ test('archive: collapsed at the very bottom; 3 sections by tick time; rows cross
   const first = screen.getByText('ticked 3 h ago').closest('.groc-arch') as HTMLElement
   expect(within(first).getByText('Test apples')).toHaveClass('arch__name')
   expect(within(first).getByText('×2')).toBeInTheDocument()
-  expect(within(first).getByRole('button', { name: 'Untick Test apples' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(first).getByRole('button', { name: 'Put Test apples back on the list' })).toBeInTheDocument()
   expect(screen.getAllByText(/^ticked \w{3} \d{1,2} \w{3} \d{4}$/)).toHaveLength(2)
   // The archive is the last thing in the screen.
   const all = [...document.querySelectorAll('.groc > *')]
   expect(all.at(-1)).toHaveClass('arch')
 })
 
-test('untick from the archive: the line goes, its quantity goes back on the list (added to what is there)', async () => {
+test('+ in the archive: the line goes, its quantity goes back on the list (added to what is there)', async () => {
   lines = [line('l1', items[0], 2, 3), line('l2', items[1], 4, 30)]
   await show()
   fireEvent.click(archive())
-  fireEvent.click(screen.getByRole('button', { name: 'Untick Test apples' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Put Test apples back on the list' }))
   expect(cur().getByText('Test apples')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Untick Test pears' })) // pears are already on the list ×3
+  fireEvent.click(screen.getByRole('button', { name: 'Put Test pears back on the list' })) // pears are already on the list ×3
   await waitFor(() => expect(saveUntick).toHaveBeenCalledTimes(2))
   expect(saveUntick.mock.calls.map((c) => [c[0].id, c[1].id, c[1].qty])).toEqual([['l1', 'i1', 2], ['l2', 'i2', 7]])
   expect(within(row('Test pears')).getByText('7')).toBeInTheDocument()
   expect(archive()).toHaveTextContent('Archive · 0')
 })
 
-test('a line of a deleted item shows without a checkbox', async () => {
+test('a line of a deleted item has no + to put it back', async () => {
   lines = [{ ...line('l1', items[0], 2, 3), item_id: null, name: 'Test gone' }]
   await show()
   fireEvent.click(archive())
@@ -339,18 +352,23 @@ test('a line of a deleted item shows without a checkbox', async () => {
 
 test('the same item ticked twice = two archive rows', async () => {
   await show()
+  fireEvent.click(mode('Shop'))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
+  fireEvent.click(mode('Prepare'))
   openCat('Test aisle A')
   fireEvent.click(repo().getByRole('button', { name: 'One more Test pears' }))
+  fireEvent.click(mode('Shop'))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
   await waitFor(() => expect(saveTick).toHaveBeenCalledTimes(2))
   expect(saveTick.mock.calls[0][0].id).not.toBe(saveTick.mock.calls[1][0].id)
+  fireEvent.click(mode('Prepare'))
   expect(archive()).toHaveTextContent('Archive · 2')
 })
 
 test('hero ring = 5 / (5 + items to buy): 2 → 71%, 0 → 100%', async () => {
   await show()
   expect(screen.getByRole('img', { name: 'Groceries left: 71%' })).toBeInTheDocument()
+  fireEvent.click(mode('Shop'))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test bread' }))
   expect(screen.getByRole('img', { name: 'Groceries left: 100%' })).toBeInTheDocument()
@@ -488,21 +506,23 @@ test('a save made elsewhere while one of its own is out shows once that one is b
 
 test('an answer that lands while a save is out does not undo the tick', async () => {
   await show()
+  fireEvent.click(mode('Shop'))
   let land!: (v: unknown) => void
   loadGroceries.mockReturnValueOnce(new Promise((r) => { land = r }))
   comeBack() // a refresh starts: the server still has the pears on the list
   let saved!: (v: string) => void
   saveTick.mockReturnValueOnce(new Promise((r) => { saved = r }))
   fireEvent.click(cur().getByRole('button', { name: 'Tick off Test pears' }))
-  expect(cur().queryByText('Test pears')).toBeNull()
+  expect(names()).toEqual(['Test bread', 'x Test pears'])
   land({ groups, items, lines: [], autoaddWeek: '2026-12-19' })
   await settle()
-  expect(cur().queryByText('Test pears')).toBeNull()
+  expect(names()).toEqual(['Test bread', 'x Test pears'])
   const calls = loadGroceries.mock.calls.length
   items = items.map((i) => (i.id === 'i2' ? { ...i, qty: 0 } : i))
   lines = [line('l-sent', items[1], 3, 0)]
   saved('saved')
   await waitFor(() => expect(loadGroceries.mock.calls.length).toBe(calls + 1)) // the skipped refresh is made up
+  fireEvent.click(mode('Prepare'))
   expect(cur().queryByText('Test pears')).toBeNull()
   expect(archive()).toHaveTextContent('Archive · 1')
 })

@@ -307,7 +307,6 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
               return (
                 <SwipeRow key={t.id} label={t.title} onEdit={() => openSheet(t)} onTrash={() => void trash(t)}>
                   <div data-status={status} class={`todo-row todo-row--${status}${found === t.id ? ' is-found' : ''}`}>
-                    <Checkbox checked={false} name={t.title} onChange={() => tick(t)} />
                     <button id={`todo-${t.id}`} type="button" class="todo-row__body" onClick={() => openSheet(t)}
                       onContextMenu={(e) => { e.preventDefault(); openSheet(t) }}>
                       <span class="icon-box todo-row__icon"><Icon name={todoIcon(t)} size={20} /></span>
@@ -317,6 +316,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
                       </span>
                       <span class="todo-row__chip">{dueChip(t, today)}</span>
                     </button>
+                    <Checkbox checked={false} name={t.title} onChange={() => tick(t)} />
                   </div>
                 </SwipeRow>
               )
@@ -330,7 +330,6 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
           forceOpen={linkedArchived} found={found || null}
           renderRow={(t, label) => (
             <div class="todo-row todo-row--archived">
-              <Checkbox checked name={t.title} onChange={() => untick(t)} />
               <span id={`todo-${t.id}`} class="todo-row__body">
                 <span class="icon-box todo-row__icon"><Icon name={todoIcon(t)} size={20} /></span>
                 <span class="todo-row__text">
@@ -338,6 +337,7 @@ export function Todos({ params = {}, now: nowProp, initial = 'Task' }: Props) {
                   <span class="todo-row__sub">{label}</span>
                 </span>
               </span>
+              <Checkbox checked name={t.title} onChange={() => untick(t)} />
             </div>
           )} />
       )}

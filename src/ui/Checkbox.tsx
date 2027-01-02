@@ -8,15 +8,17 @@ type Props = {
 }
 
 /**
- * The box on the left of every list row (20.12): only this box ticks an item off, a tap on the row edits it.
+ * The box at the right end of a row, as everywhere in the app (2.01.2027): only this box ticks an item off,
+ * a tap on the rest of the row edits it.
  * 56 px wide, at least 44 px tall. The border follows the row's text colour, so it shows on the red (late)
- * and yellow (soon) rows; ticked = brand blue. A press here never starts a SwipeRow drag.
+ * and yellow (soon) rows; ticked = brand blue. A swipe may start on it (it sits where a swipe left begins);
+ * SwipeRow swallows the click that ends the swipe, so it never ticks.
  */
 export function Checkbox({ checked, name, onChange }: Props) {
   return (
     <button type="button" class={`cb${checked ? ' is-checked' : ''}`} aria-pressed={checked ? 'true' : 'false'}
       aria-label={checked ? `Untick ${name}` : `Tick off ${name}`}
-      onPointerDown={(e) => e.stopPropagation()} onClick={() => onChange(!checked)}>
+      onClick={() => onChange(!checked)}>
       <span class="cb__box" aria-hidden="true">{checked && <Icon name="check" size={16} />}</span>
     </button>
   )
